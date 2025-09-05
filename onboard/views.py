@@ -34,3 +34,10 @@ def setup_password_view(request, user_id):
         form = PasswordSetupForm()
 
     return render(request, 'onboard/set_password.html', {'form': form, 'user': user})
+
+#This is where we have to add the html for the hostel block view
+
+def hostel_blocks_view(request):
+    from onboard.models import HostelBlock
+    blocks = HostelBlock.objects.all()
+    return render(request, 'onboard/hostel_blocks.html', {'blocks': blocks})
