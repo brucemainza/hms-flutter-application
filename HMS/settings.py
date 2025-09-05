@@ -44,6 +44,11 @@ INSTALLED_APPS = [
 
 CORS_ALLOWED_ORIGINS = []
 AUTH_USER_MODEL = 'onboard.User'
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    )
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
