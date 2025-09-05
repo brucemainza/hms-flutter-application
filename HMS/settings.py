@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 ]
 
 CORS_ALLOWED_ORIGINS = []
+AUTH_USER_MODEL = 'onboard.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
