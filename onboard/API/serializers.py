@@ -4,7 +4,7 @@ from ..models import User, HostelBlock, Room, bedspace
 class UserSignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['name', 'dob', 'email', 'phone', 'address', 'university', 'profile_picture']
+        fields = ['name', 'dob', 'email', 'phone', 'address', 'university', 'profile_picture', 'role']
 
 class PasswordSetupSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
