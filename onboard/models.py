@@ -13,6 +13,12 @@ class CustomUserManager(BaseUserManager):
         return user
 
 class User(AbstractBaseUser):
+    ROLE_CHOICES = [
+        ('student', 'Student'),
+        ('Admin', 'Admin'),
+        ('SuperAdmin', 'SuperAdmin'),
+    ]
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=30)
     last_name = models.CharField(max_length=30)
