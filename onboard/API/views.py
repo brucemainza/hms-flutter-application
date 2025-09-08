@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from ..models import User, HostelBlock, Room, bedspace
 from .serializers import *
+from ..permissions import IsAdminUser, IsSuperAdmin, IsStudentUser
 
 class UserSignupAPIView(generics.CreateAPIView):
     serializer_class = UserSignupSerializer
@@ -44,3 +45,38 @@ class BedspaceListView(generics.ListAPIView):
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
         return bedspace.objects.filter(room_id=room_id)
+    
+
+class FinancialReportView(generics.GenericAPIView):
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request, *args, **kwargs):
+        # Placeholder for financial report logic
+        report_data = {
+            "total_revenue": 100000,
+            "total_expenses": 50000,
+            "net_profit": 50000
+        }
+        return Response(report_data, status=status.HTTP_200_OK)
+
+class DamageReportView(generics.GenericAPIView):
+    permission_classes = [IsAdminUser | IsSuperAdmin]
+
+    def get(self, request, *args, **kwargs):
+        # Placeholder for damage report logic
+        damage_reports = [
+            {"id": 1, "description": "Broken window in Room 101", "status": "Pending"},
+            {"id": 2, "description": "Leaking faucet in Room 202", "status": "In Progress"},
+        ]
+        return Response(damage_reports, status=status.HTTP_200_OK)
+    
+class BedspaceApplicationView(generics.GenericAPIView):
+    permission_classes = [IsStudentUser]
+    serializer_class = BedspaceSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(occupant=request.user)
+        return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
+    
