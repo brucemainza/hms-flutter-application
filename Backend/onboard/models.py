@@ -56,3 +56,4 @@ class bedspace(models.Model):
     is_occupied = models.BooleanField(default=False)
     occupant = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
 
+#Hello Debs
