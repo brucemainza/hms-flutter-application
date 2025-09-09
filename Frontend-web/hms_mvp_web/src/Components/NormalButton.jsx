@@ -1,37 +1,17 @@
 import PropTypes from "prop-types";
-import React, { useReducer } from "react";
+import React from "react";
 import "./NormalButton.css";
 
-export const NormalButton = ({ button, className, mode = "light" }) => {
-    const [state, dispatch] = useReducer(reducer, {
-        button: button || "default",
-    });
-
+export const NormalButton = ({ children = "Get Started", className = "", mode = "light" }) => {
     return (
-        <button
-            className={`normal-button ${state.button} ${mode} ${className}`}
-            onClick={() => {
-                dispatch("click");
-            }}
-        >
-            <div className="text-wrapper">Get Started</div>
+        <button className={`normal-button ${mode} ${className}`}>
+            <div className="text-wrapper">{children}</div>
         </button>
     );
 };
 
-function reducer(state, action) {
-    switch (action) {
-        case "click":
-            return {
-                ...state,
-                button: "pressed",
-            };
-        default:
-            return state;
-    }
-}
-
 NormalButton.propTypes = {
-    button: PropTypes.oneOf(["pressed", "hover", "default"]),
+    children: PropTypes.node,
+    className: PropTypes.string,
     mode: PropTypes.oneOf(["light", "dark"]),
 };
