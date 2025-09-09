@@ -1,0 +1,64 @@
+.normal-button {
+    all: unset;
+    align-items: center;
+    border-radius: 5px;
+    box-sizing: border-box;
+    display: flex;
+    gap: 10px;
+    height: 64px;
+    justify-content: center;
+    overflow: hidden;
+    padding: 40px 20px;
+    position: relative;
+    width: 368px;
+    cursor: pointer;
+}
+
+/* Text inside button */
+.normal-button .text-wrapper {
+    font-family: "Inter", sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: normal;
+    text-align: center;
+    white-space: nowrap;
+    width: fit-content;
+}
+
+/* 🌞 Light mode button */
+.normal-button.light .text-wrapper {
+    color: #f5f7fa;
+}
+
+.normal-button.light.default {
+    background-color: #007bfe;
+    box-shadow: inset 0px 4px 4px #009dff, 0px 2px 3px #1a2b3d33;
+}
+
+.normal-button.light.hover {
+    background-color: #007bfecc;
+    box-shadow: inset 0px 4px 4px #009dff, 0px 2px 3px #1a2b3d33;
+}
+
+.normal-button.light.pressed {
+    background-color: #1a2b3d;
+}
+
+/* 🌙 Dark mode button */
+.normal-button.dark .text-wrapper {
+    color: #1f2226;
+}
+
+.normal-button.dark.default {
+    background-color: #97c8fc;
+    box-shadow: inset 0px 4px 4px #b2d7ff, 0px 2px 3px #55769933;
+}
+
+.normal-button.dark.hover {
+    background-color: #cce4ff;
+    box-shadow: inset 0px 4px 4px #b2d7ff, 0px 2px 3px #55769933;
+}
+
+.normal-button.dark.pressed {
+    background-color: #5f8ebf;
+}
