@@ -16,4 +16,4 @@ class IsSuperAdmin(BasePermission):
 class IsStudentUser(BasePermission):
     def has_permission(self, request, view):
         # User must be authenticated and have role 'student'
-        return request.user and request.user.is_authenticated and request.user.role ==
+        return request.user and request.user.is_authenticated and request.user.role == 'student'
