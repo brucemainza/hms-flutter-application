@@ -23,14 +23,14 @@ class User(AbstractBaseUser):
         ('SuperAdmin', 'SuperAdmin'),
     ]
     GENDER_CHOICES = [
-        ('Male', 'M'),
-        ('Feamle', 'F'),
-        ('Not Specified', 'N'),
+        ('M', 'Male'),
+        ('F', 'Female'),
+        ('N', 'Not Specified'),
     ]
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255, null = True, blank = False)
-    Gender = models.CharField(max_length=13, choices= GENDER_CHOICES, default='Not Specified')
+    Gender = models.CharField(max_length=13, choices= GENDER_CHOICES, default='N')
     dob = models.DateField(null=True, blank= False)
     phone = models.CharField(max_length=20, null=True, blank= False)
     Emergency_contact = models.CharField(max_length=20, null=True, blank =False)
