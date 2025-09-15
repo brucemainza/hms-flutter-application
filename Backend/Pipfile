@@ -5,10 +5,10 @@ name = "pypi"
 
 [packages]
 django-cors-headers = "*"
+django-rest-framework = "*"
+django = "*"
 djangorestframework = "*"
 djangorestframework-simplejwt = "*"
-django = "*"
-django-rest-framework = "*"
 
 [dev-packages]
 
