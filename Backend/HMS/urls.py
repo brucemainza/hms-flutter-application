@@ -20,5 +20,6 @@ from django.urls import include, path
 #This is where we put the urls for our onboard app
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('onboard/', include('onboard.API.urls')),
+    path('api/', include('onboard.API.urls')),
+    path('onboard/', include('onboard.urls')),
 ]

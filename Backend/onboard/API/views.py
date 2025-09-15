@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from ..models import User, HostelBlock, Room, bedspace
 from .serializers import *
 from ..permissions import IsAdminUser, IsSuperAdmin, IsStudentUser
+from rest_framework.views import APIView
 
 class UserSignupAPIView(generics.CreateAPIView):
     serializer_class = UserSignupSerializer
@@ -12,6 +13,21 @@ class UserSignupAPIView(generics.CreateAPIView):
         user = serializer.save()
         user.set_unusable_password()
         user.save()
+
+class RegisterUserView(APIView):
+    def post(self, request):
+        user_serializer = UserSignupSerializer(data=request.data)
+        password_serializer = PasswordSetupSerializer(data=request.data)
+        if user_serializer.is_valid() and password_serializer.is_valid():
+            user = user_serializer.save()
+            password = password_serializer.validated_data['password']
+            user.set_password(password)
+            user.save()
+            return Response({"detail": "User registered successfully"}, status=status.HTTP_201_CREATED)
+        errors = {}
+        errors.update(user_serializer.errors)
+        errors.update(password_serializer.errors)
+        return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
 class PasswordSetupAPIView(generics.GenericAPIView):
     serializer_class = PasswordSetupSerializer

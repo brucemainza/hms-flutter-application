@@ -1,6 +1,25 @@
 from django.shortcuts import redirect, render
-
+from .models import User
 from onboard.forms import UserSignupForm
+
+
+    
+def register_user(request):
+    if request.method == 'POST':
+        email = request.POST.get['email']
+        name = request.POST.get['name']
+
+        password = request.POST['password']
+        confirm_password = request.POST['confirm_password']
+
+        if password != confirm_password:
+                return render(request, 'onboard/register.html', {'error': 'Passwords do not match'})
+                pass
+            
+        user = User.objects.create_user(email=email, name=name, password=password)
+        user.set_unusable_password()
+
+    return render(request, 'onboard/register.html', {'message': 'User registered successfully. Please set up your password.'})
 
 # View for user signup
 def signup_view(request):

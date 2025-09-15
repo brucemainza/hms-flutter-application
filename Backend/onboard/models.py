@@ -55,6 +55,7 @@ class User(AbstractBaseUser):
     def __str__(self):
         # String representation of the user
         return self.email
+            
     
 # Model representing a hostel block
 class HostelBlock(models.Model):

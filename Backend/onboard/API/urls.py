@@ -7,4 +7,5 @@ urlpatterns = [
     path('api/hostel_blocks/', HostelBlockListView.as_view(), name='api_hostel_blocks'),
     path('api/hostel_blocks/<int:block_id>/rooms/', RoomListView.as_view(), name='api_rooms'),
     path('api/rooms/<int:room_id>/bedspaces/', BedspaceListView.as_view(), name='api_bedspaces'),
+    path('register/', RegisterUserView.as_view(), name='register'),
 ]
