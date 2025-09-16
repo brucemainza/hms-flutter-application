@@ -14,32 +14,22 @@ export default function HeaderBack({ onPress = () => {}, close = false }) {
 
 const styles = StyleSheet.create({
   container: {
-    height: 72, // Increased height
-    justifyContent: "flex-end", // Lower the button
+    height: 60, // Slightly reduced height
+    justifyContent: "flex-end",
     paddingLeft: 8,
-    paddingBottom: 8, // Lower the button
+    paddingBottom: 0, // Lower the button a bit
   },
   touch: {
-    width: 48, // Bigger touch area
-    height: 48,
+    width: 36, // Slightly reduced size
+    height: 36,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 24,
-    // backgroundColor: "#F3F4F6", // Removed grey background
+    borderRadius: 18,
   },
   icon: {
-    fontSize: 44, // Enlarged icon size
+    fontSize: 32, // Slightly reduced icon size
     color: "#111827",
     fontWeight: "bold",
-    lineHeight: 44,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "flex-end", // Lower items
-    paddingTop: 12,
-    paddingHorizontal: 0,
-    marginBottom: 8,
-    justifyContent: "flex-start",
-    height: 72, // Match HeaderBack height
+    lineHeight: 32,
   },
 });

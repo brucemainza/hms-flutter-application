@@ -4,7 +4,6 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "rea
 import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
-import InfoCard from "../components/InfoCard";
 import Colors from "../constants/colors";
 
 export default function Onboarding4() {
@@ -17,47 +16,42 @@ export default function Onboarding4() {
       <View style={styles.container}>
         <ProgressBar step={4} total={4} />
         <Text style={styles.header}>Review Your Details</Text>
-        <Text style={styles.sub}>Please confirm that your information is correct. These details will be used in your hostel application.</Text>
+        <Text style={styles.sub}>
+          Please confirm that your information is correct. These details will be used in your hostel application.
+        </Text>
 
-        {/* Profile Picture */}
         {params.profileImage ? (
           <View style={{ alignItems: "center", marginBottom: 16 }}>
-            <Image
-              source={{ uri: params.profileImage }}
-              style={styles.profileImage}
-            />
+            <Image source={{ uri: params.profileImage }} style={styles.profileImage} />
             <Text style={{ color: Colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
           </View>
         ) : null}
 
-        <InfoCard
-          title={params.name || ""}
-          lines={[
-            `${params.dob || ""}  ${params.gender || ""}`,
-            params.email || "",
-            params.phone || "",
-            params.residence || "",
-            `${params.emergencyName || ""} (${params.emergencyPhone || ""})`
-          ]}
-          onEdit={() => router.back()}
-        />
+        <View style={styles.infoSection}>
+          <Text style={styles.infoTitle}>Personal Details</Text>
+          <Text style={styles.infoLine}>Full Name: {params.name || ""}</Text>
+          <Text style={styles.infoLine}>Date of Birth: {params.dob || ""}</Text>
+          <Text style={styles.infoLine}>Gender: {params.gender || ""}</Text>
+        </View>
 
-        <InfoCard
-          title={params.institution || ""}
-          lines={[
-            params.program || "",
-            params.studentId ? `Student ID: ${params.studentId}` : ""
-          ]}
-          onEdit={() => router.back()}
-        />
+        <View style={styles.infoSection}>
+          <Text style={styles.infoTitle}>Contact Details</Text>
+          <Text style={styles.infoLine}>Email: {params.email || ""}</Text>
+          <Text style={styles.infoLine}>Phone Number: {params.phone || ""}</Text>
+          <Text style={styles.infoLine}>Residential Address: {params.residence || ""}</Text>
+          <Text style={styles.infoLine}>Emergency Contact Name: {params.emergencyName || ""}</Text>
+          <Text style={styles.infoLine}>Emergency Contact Phone: {params.emergencyPhone || ""}</Text>
+        </View>
 
-        {/* Student ID Image */}
+        <View style={styles.infoSection}>
+          <Text style={styles.infoTitle}>Student Details</Text>
+          <Text style={styles.infoLine}>Institution: {params.institution || ""}</Text>
+          <Text style={styles.infoLine}>Program of Study: {params.program || ""}</Text>
+        </View>
+
         {params.studentIdImage ? (
           <View style={{ alignItems: "center", marginTop: 16 }}>
-            <Image
-              source={{ uri: params.studentIdImage }}
-              style={styles.studentIdImage}
-            />
+            <Image source={{ uri: params.studentIdImage }} style={styles.studentIdImage} />
             <Text style={{ color: Colors.textMuted, marginTop: 4 }}>Student ID</Text>
           </View>
         ) : null}
@@ -99,5 +93,22 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 2,
     borderColor: Colors.primary,
+  },
+  infoSection: {
+    marginBottom: 16,
+    backgroundColor: "#F6F8FA",
+    borderRadius: 8,
+    padding: 12,
+  },
+  infoTitle: {
+    fontWeight: "700",
+    color: Colors.textDark,
+    marginBottom: 6,
+    fontSize: 15,
+  },
+  infoLine: {
+    color: Colors.textMuted,
+    fontSize: 14,
+    marginBottom: 2,
   },
 });
