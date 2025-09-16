@@ -1,0 +1,38 @@
+/* src/styles/globals.css */
+:root {
+  /* Normal Palette */
+  --color-primary: #007BFF;
+  --color-bg: #FFFFFF;
+  --color-text-strong: #1A2B3D;
+  --color-text-weak: #576778;
+  --color-stroke-strong: #8294A8;
+  --color-stroke-weak: #E6ECF2;
+  --color-fill: #F5F7FA;
+  --color-raised: #FFFFFF;
+  --color-overlay: #FFFFFF;
+  --color-depth: #E6ECF2;
+
+  /* Semantic Colors */
+  --color-success: #228C3A;
+  --color-warning: #D9A406;
+  --color-error: #BF0012;
+  --color-notification: #007BFF;
+}
+
+.dark {
+  --color-primary: #97C8FC;
+  --color-bg: #131619;
+  --color-text-strong: #FFFFFF;
+  --color-text-weak: #CED3D9;
+  --color-stroke-strong: #959DA6;
+  --color-stroke-weak: #363B40;
+  --color-fill: #1F2226;
+  --color-raised: #1D2126;
+  --color-overlay: #292E33;
+  --color-depth: #1F2226;
+
+  --color-success: #41D964;
+  --color-warning: #FFCF40;
+  --color-error: #FF4052;
+  --color-notification: #97C8FC;
+}
