@@ -10,11 +10,11 @@ export default function Onboarding2() {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [residence, setResidence] = useState("");
-  const [emergencyName, setEmergencyName] = useState("");
-  const [emergencyPhone, setEmergencyPhone] = useState("");
+  const [email, setEmail] = useState(params.email || "");
+  const [phone, setPhone] = useState(params.phone || "");
+  const [residence, setResidence] = useState(params.residence || "");
+  const [emergencyName, setEmergencyName] = useState(params.emergencyName || "");
+  const [emergencyPhone, setEmergencyPhone] = useState(params.emergencyPhone || "");
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>

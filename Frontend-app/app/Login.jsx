@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
 import Colors from "../constants/colors";
 
 export default function Login() {
@@ -19,30 +20,33 @@ export default function Login() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Welcome Back!</Text>
-      <Text style={styles.subtitle}>
-        Log in to continue your hostel search and manage your applications.
-      </Text>
+        <Text style={styles.subtitle}>
+          Log in to continue your hostel search and manage your applications.
+        </Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Username"
-        value={username}
-        onChangeText={setUsername}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
+        <Text style={styles.fieldLabel}>Username</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Username"
+          value={username}
+          onChangeText={setUsername}
+        />
+        
+        <Text style={styles.fieldLabel}>Password</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
 
       <View style={styles.rememberRow}>
         <TouchableOpacity
-          style={styles.customCheckbox}
+          style={[styles.customCheckbox, { backgroundColor: rememberMe ? Colors.primary : "#fff" }]}
           onPress={() => setRememberMe(!rememberMe)}
         >
-          {rememberMe && <View style={styles.checked} />}
+          {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
         </TouchableOpacity>
         <Text style={styles.rememberText}>Remember me</Text>
       </View>
@@ -84,6 +88,13 @@ const styles = StyleSheet.create({
   buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
   footerText: { textAlign: "center", marginTop: 16 },
   signUp: { color: Colors.primary, fontWeight: "bold" },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 6,
+    marginTop: 4,
+  },
   customCheckbox: {
     width: 20,
     height: 20,
@@ -93,12 +104,5 @@ const styles = StyleSheet.create({
     marginRight: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
-  },
-  checked: {
-    width: 12,
-    height: 12,
-    backgroundColor: Colors.primary,
-    borderRadius: 2,
   },
 });

@@ -13,7 +13,7 @@ export default function Congratulations() {
       <HeaderBack onPress={() => router.replace("/")} close />
       <View style={styles.centeredContent}>
         <Text style={styles.title}>You're All Set!</Text>
-        <Image source={require("../assets/icon.png")} style={styles.image} />
+        <Image source={require("../assets/congrats.png")} style={styles.image} />
         <Text style={styles.subtitle}>
           Your profile is ready. Start exploring hostels that match your preferences and apply with ease.
         </Text>
@@ -43,8 +43,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   image: {
-    width: 80,
-    height: 80,
+    width: 150,
+    height: 150,
     borderRadius: 40,
     marginBottom: 16,
   },

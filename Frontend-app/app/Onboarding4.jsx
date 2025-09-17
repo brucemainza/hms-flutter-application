@@ -28,14 +28,56 @@ export default function Onboarding4() {
         ) : null}
 
         <View style={styles.infoSection}>
-          <Text style={styles.infoTitle}>Personal Details</Text>
+          <View style={styles.infoHeader}>
+            <Text style={styles.infoTitle}>Personal Details</Text>
+            <TouchableOpacity onPress={() => router.push({
+              pathname: "/Onboarding1",
+              params: {
+                name: params.name,
+                dob: params.dob,
+                gender: params.gender,
+                profileImage: params.profileImage,
+                email: params.email,
+                phone: params.phone,
+                residence: params.residence,
+                emergencyName: params.emergencyName,
+                emergencyPhone: params.emergencyPhone,
+                institution: params.institution,
+                program: params.program,
+                studentIdImage: params.studentIdImage
+              }
+            })}>
+              <Text style={styles.editText}>Edit</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.infoLine}>Full Name: {params.name || ""}</Text>
           <Text style={styles.infoLine}>Date of Birth: {params.dob || ""}</Text>
           <Text style={styles.infoLine}>Gender: {params.gender || ""}</Text>
         </View>
 
         <View style={styles.infoSection}>
-          <Text style={styles.infoTitle}>Contact Details</Text>
+          <View style={styles.infoHeader}>
+            <Text style={styles.infoTitle}>Contact Details</Text>
+            <TouchableOpacity onPress={() => router.push({
+              pathname: "/Onboarding2",
+              params: {
+                name: params.name,
+                dob: params.dob,
+                gender: params.gender,
+                profileImage: params.profileImage,
+                email: params.email,
+                phone: params.phone,
+                residence: params.residence,
+                emergencyName: params.emergencyName,
+                emergencyPhone: params.emergencyPhone,
+                institution: params.institution,
+                program: params.program,
+                studentIdImage: params.studentIdImage
+              }
+            })}>
+              <Text style={styles.editText}>Edit</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.infoLine}>Email: {params.email || ""}</Text>
           <Text style={styles.infoLine}>Phone Number: {params.phone || ""}</Text>
           <Text style={styles.infoLine}>Residential Address: {params.residence || ""}</Text>
@@ -44,7 +86,28 @@ export default function Onboarding4() {
         </View>
 
         <View style={styles.infoSection}>
-          <Text style={styles.infoTitle}>Student Details</Text>
+          <View style={styles.infoHeader}>
+            <Text style={styles.infoTitle}>Student Details</Text>
+            <TouchableOpacity onPress={() => router.push({
+              pathname: "/Onboarding3",
+              params: {
+                name: params.name,
+                dob: params.dob,
+                gender: params.gender,
+                profileImage: params.profileImage,
+                email: params.email,
+                phone: params.phone,
+                residence: params.residence,
+                emergencyName: params.emergencyName,
+                emergencyPhone: params.emergencyPhone,
+                institution: params.institution,
+                program: params.program,
+                studentIdImage: params.studentIdImage
+              }
+            })}>
+              <Text style={styles.editText}>Edit</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.infoLine}>Institution: {params.institution || ""}</Text>
           <Text style={styles.infoLine}>Program of Study: {params.program || ""}</Text>
         </View>
@@ -100,15 +163,25 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
   },
+  infoHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
   infoTitle: {
     fontWeight: "700",
     color: Colors.textDark,
-    marginBottom: 6,
     fontSize: 15,
   },
   infoLine: {
     color: Colors.textMuted,
     fontSize: 14,
     marginBottom: 2,
+  },
+  editText: {
+    color: Colors.primary,
+    fontWeight: "600",
+    fontSize: 14,
   },
 });

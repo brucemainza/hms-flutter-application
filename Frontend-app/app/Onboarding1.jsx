@@ -1,7 +1,7 @@
 // app/Onboarding1.jsx
 import React, { useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, Platform, KeyboardAvoidingView, TextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
@@ -11,10 +11,11 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 
 export default function Onboarding1() {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [dob, setDob] = useState("");
-  const [gender, setGender] = useState("");
-  const [profileImage, setProfileImage] = useState(null);
+  const params = useLocalSearchParams();
+  const [name, setName] = useState(params.name || "");
+  const [dob, setDob] = useState(params.dob || "");
+  const [gender, setGender] = useState(params.gender || "");
+  const [profileImage, setProfileImage] = useState(params.profileImage || null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
 

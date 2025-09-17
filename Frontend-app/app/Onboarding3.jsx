@@ -11,9 +11,9 @@ export default function Onboarding3() {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  const [institution, setInstitution] = useState("");
-  const [program, setProgram] = useState("");
-  const [studentIdImage, setStudentIdImage] = useState(null);
+  const [institution, setInstitution] = useState(params.institution || "");
+  const [program, setProgram] = useState(params.program || "");
+  const [studentIdImage, setStudentIdImage] = useState(params.studentIdImage || null);
 
   const pickStudentId = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
