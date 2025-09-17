@@ -100,28 +100,26 @@ export default function Onboarding1() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Gender</Text>
-              <View style={[styles.smallInput, styles.inputWithIcon]}>
-                <TouchableOpacity
-                  style={{ flex: 1, padding: 12 }}
-                  onPress={() => setShowGenderDropdown((prev) => !prev)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={{ color: gender ? Colors.textDark : Colors.textMuted }}>
-                    {gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}
-                  </Text>
-                </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.smallInput, styles.inputWithIcon]}
+                onPress={() => setShowGenderDropdown((prev) => !prev)}
+                activeOpacity={0.8}
+              >
+                <Text style={{ color: gender ? Colors.textDark : Colors.textMuted }}>
+                  {gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}
+                </Text>
                 <MaterialIcons name="arrow-drop-down" size={26} color={Colors.textMuted} />
-                {showGenderDropdown && (
-                  <View style={styles.dropdown}>
-                    <TouchableOpacity onPress={() => { setGender("male"); setShowGenderDropdown(false); }}>
-                      <Text style={styles.dropdownItem}>Male</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
-                      <Text style={styles.dropdownItem}>Female</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
+              </TouchableOpacity>
+              {showGenderDropdown && (
+                <View style={styles.dropdown}>
+                  <TouchableOpacity onPress={() => { setGender("male"); setShowGenderDropdown(false); }}>
+                    <Text style={styles.dropdownItem}>Male</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
+                    <Text style={styles.dropdownItem}>Female</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </View>
 
@@ -157,8 +155,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", marginBottom: 12 },
   smallInput: { flex: 1, borderWidth: 1, borderColor: Colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: "#fff", minHeight: 48 },
   inputWithIcon: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dropdown: { position: "absolute", top: 48, left: 0, right: 0, backgroundColor: "#fff", borderWidth: 1, borderColor: Colors.border, borderRadius: 6, zIndex: 10, elevation: 3 },
-  dropdownItem: { padding: 12, fontSize: 14, color: Colors.textDark },
+  dropdown: { position: "absolute", top: 68, left: 0, right: 0, backgroundColor: "#fff", borderWidth: 1, borderColor: Colors.border, borderRadius: 6, zIndex: 10, elevation: 3 },
+  dropdownItem: { padding: 15, fontSize: 14, color: Colors.textDark },
   next: { backgroundColor: Colors.primary, paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
   nextText: { color: "#fff", fontWeight: "700" },
 });
