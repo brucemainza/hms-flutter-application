@@ -5,6 +5,7 @@ export default {
   background: "#FFFFFF",
   textDark: "#111827",
   textMuted: "#6B7280",
+  muted: "#6B7280",      // alias for textMuted for backward compatibility
   border: "#E5E7EB",
   card: "#F8FAFC"
 };
