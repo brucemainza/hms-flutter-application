@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 
 export default function GroupSearch() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [searchText, setSearchText] = useState("");
 
@@ -41,7 +43,7 @@ export default function GroupSearch() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
@@ -118,7 +120,7 @@ export default function GroupSearch() {
       </ScrollView>
 
       {/* Apply Button */}
-      <View style={styles.applyButtonContainer}>
+      <View style={[styles.applyButtonContainer, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity 
           style={[
             styles.applyButton,

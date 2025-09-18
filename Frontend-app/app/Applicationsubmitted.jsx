@@ -2,10 +2,12 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 
 export default function ApplicationSubmitted() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const handleContinueExploring = () => {
     // Navigate back to search page or main screen
@@ -18,7 +20,7 @@ export default function ApplicationSubmitted() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {/* Close Button */}
       <View style={styles.header}>
         <TouchableOpacity 

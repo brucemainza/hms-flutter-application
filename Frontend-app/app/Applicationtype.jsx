@@ -9,7 +9,7 @@ export default function ApplicationType() {
 
   const handleApplyAlone = () => {
     // Navigate to individual application flow
-    router.push("/individual-application");
+    router.push("/Applicationsubmitted");
   };
 
   const handleApplyGroup = () => {
@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
   titleSection: {
     alignItems: "center",
     paddingHorizontal: 20,
-    marginBottom: 40,
+    marginBottom: 5,
+    marginTop: 50,
   },
   title: {
     fontSize: 28,

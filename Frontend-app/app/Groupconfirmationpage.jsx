@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 
 export default function GroupConfirmationPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [userConfirmed, setUserConfirmed] = useState(false);
 
   const groupMembers = [
@@ -93,7 +95,7 @@ export default function GroupConfirmationPage() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
@@ -133,7 +135,7 @@ export default function GroupConfirmationPage() {
       </ScrollView>
 
       {/* Submit Button */}
-      <View style={styles.submitButtonContainer}>
+      <View style={[styles.submitButtonContainer, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity 
           style={styles.submitButton}
           onPress={handleSubmitApplication}

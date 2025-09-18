@@ -2,11 +2,13 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 
 export default function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   
   // Debug log to see current pathname
   console.log("Current pathname:", pathname);
@@ -30,7 +32,7 @@ export default function BottomNav() {
   };
 
   return (
-    <View style={styles.navbar}>
+    <View style={[styles.navbar, { paddingBottom: insets.bottom + 8 }]}>
       {tabs.map((tab) => (
         <TouchableOpacity
           key={tab.name}
@@ -70,7 +72,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingBottom: 20, // Add extra padding for safe area
   },
   tab: { 
     alignItems: "center",

@@ -2,12 +2,14 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 
 const { width } = Dimensions.get('window');
 
 export default function SearchView() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   const images = [1, 2, 3, 4]; // 4 images as shown in pagination dots
@@ -21,7 +23,7 @@ export default function SearchView() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header with Close Button */}
       <View style={styles.header}>
         <TouchableOpacity 
@@ -126,7 +128,7 @@ export default function SearchView() {
       </ScrollView>
 
       {/* Bottom Action Buttons */}
-      <View style={styles.actionButtons}>
+      <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity 
           style={styles.applyButton}
           onPress={() => router.push("/Applicationtype")}
@@ -156,7 +158,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   closeButton: {
-    padding: 8,
+    padding: 1,
+    bottom:30,
+    
   },
   scrollView: {
     flex: 1,

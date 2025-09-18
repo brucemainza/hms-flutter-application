@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../constants/colors";
 import BottomNav from "../components/BottomNav";
 
@@ -14,9 +15,10 @@ const hostels = [
 
 export default function Search() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
@@ -41,6 +43,7 @@ export default function Search() {
         data={hostels}
         keyExtractor={(item) => item.id}
         numColumns={2}
+        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         renderItem={({ item }) => (
           <View style={styles.card}>
             {/* Image Placeholder */}
@@ -88,7 +91,6 @@ const styles = StyleSheet.create({
   container: { 
     flex: 1, 
     backgroundColor: Colors.background,
-    paddingBottom: 70 
   },
   header: {
     flexDirection: "row",
