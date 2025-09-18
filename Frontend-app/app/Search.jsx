@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity } from "r
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 import BottomNav from "../components/BottomNav";
 
 const hostels = [
@@ -16,25 +16,30 @@ const hostels = [
 export default function Search() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="menu" size={24} color={Colors.textDark} />
+          <Ionicons name="menu" size={24} color={colors.textDark} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="notifications-outline" size={24} color={Colors.textDark} />
+          <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={Colors.textMuted} style={styles.searchIcon} />
-        <TextInput style={styles.search} placeholder="Search..." />
+      <View style={[styles.searchContainer, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
+        <TextInput 
+          style={[styles.search, { color: colors.textDark }]} 
+          placeholder="Search..." 
+          placeholderTextColor={colors.placeholder}
+        />
         <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="options-outline" size={20} color={Colors.textMuted} />
+          <Ionicons name="options-outline" size={20} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -48,7 +53,7 @@ export default function Search() {
           <View style={styles.card}>
             {/* Image Placeholder */}
             <View style={styles.imagePlaceholder}>
-              <Ionicons name="images-outline" size={24} color={Colors.textMuted} />
+              <Ionicons name="images-outline" size={24} color={colors.textMuted} />
             </View>
             
             {/* Price and Availability */}
@@ -90,7 +95,6 @@ export default function Search() {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -98,7 +102,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
   },
   headerButton: {
     padding: 8,
@@ -106,9 +109,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 8,
     marginHorizontal: 16,
     marginBottom: 16,
@@ -121,16 +122,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
-    color: Colors.textDark,
   },
   filterButton: {
     padding: 4,
   },
   card: {
     flex: 1,
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 8,
     margin: 6,
     padding: 12,
@@ -157,7 +155,6 @@ const styles = StyleSheet.create({
   price: { 
     fontWeight: "bold", 
     fontSize: 18,
-    color: Colors.textDark,
   },
   availabilityPill: {
     backgroundColor: "#E3F2FD",
@@ -166,19 +163,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   availabilityText: {
-    color: Colors.primary,
     fontSize: 10,
     fontWeight: "500",
   },
   name: { 
     fontSize: 14,
     fontWeight: "500",
-    color: Colors.textDark,
     marginBottom: 4,
   },
   beds: { 
     fontSize: 12, 
-    color: Colors.textMuted, 
     marginBottom: 8,
   },
   bottomRow: {
@@ -192,11 +186,9 @@ const styles = StyleSheet.create({
   },
   rating: {
     fontSize: 12,
-    color: Colors.textMuted,
     marginLeft: 2,
   },
   viewButton: { 
-    backgroundColor: Colors.primary, 
     borderRadius: 6, 
     paddingHorizontal: 12,
     paddingVertical: 6,

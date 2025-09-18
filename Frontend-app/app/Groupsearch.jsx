@@ -3,11 +3,12 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function GroupSearch() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [searchText, setSearchText] = useState("");
 
@@ -43,28 +44,29 @@ export default function GroupSearch() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="menu" size={24} color={Colors.textDark} />
+          <Ionicons name="menu" size={24} color={colors.textDark} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="notifications-outline" size={24} color={Colors.textDark} />
+          <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={Colors.textMuted} style={styles.searchIcon} />
+      <View style={[styles.searchContainer, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
         <TextInput 
-          style={styles.search} 
+          style={[styles.search, { color: colors.textDark }]} 
           placeholder="Search..." 
+          placeholderTextColor={colors.placeholder}
           value={searchText}
           onChangeText={setSearchText}
         />
         <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="options-outline" size={20} color={Colors.textMuted} />
+          <Ionicons name="options-outline" size={20} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -72,13 +74,13 @@ export default function GroupSearch() {
         {/* Contact List */}
         <View style={styles.contactsContainer}>
           {filteredContacts.map((contact) => (
-            <View key={contact.id} style={styles.contactItem}>
-              <View style={styles.profilePicture}>
-                <Ionicons name="images-outline" size={24} color={Colors.textMuted} />
+            <View key={contact.id} style={[styles.contactItem, { borderBottomColor: colors.border }]}>
+              <View style={[styles.profilePicture, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="images-outline" size={24} color={colors.textMuted} />
               </View>
               <View style={styles.contactInfo}>
-                <Text style={styles.contactName}>{contact.name}</Text>
-                <Text style={styles.contactPhone}>{contact.phone}</Text>
+                <Text style={[styles.contactName, { color: colors.textDark }]}>{contact.name}</Text>
+                <Text style={[styles.contactPhone, { color: colors.textMuted }]}>{contact.phone}</Text>
               </View>
               <TouchableOpacity 
                 style={styles.addButton}
@@ -87,7 +89,7 @@ export default function GroupSearch() {
               >
                 <Text style={[
                   styles.addButtonText,
-                  isContactSelected(contact.id) && styles.addButtonDisabled
+                  { color: isContactSelected(contact.id) ? colors.textMuted : colors.primary }
                 ]}>
                   {isContactSelected(contact.id) ? "Added" : "Add"}
                 </Text>
@@ -99,15 +101,15 @@ export default function GroupSearch() {
         {/* Selected Contacts */}
         {selectedContacts.length > 0 && (
           <View style={styles.selectedContainer}>
-            <Text style={styles.selectedTitle}>Selected Contacts</Text>
+            <Text style={[styles.selectedTitle, { color: colors.textDark }]}>Selected Contacts</Text>
             <View style={styles.selectedContacts}>
               {selectedContacts.map((contact) => (
                 <View key={contact.id} style={styles.selectedContact}>
-                  <View style={styles.selectedProfilePicture}>
-                    <Ionicons name="images-outline" size={20} color={Colors.textMuted} />
+                  <View style={[styles.selectedProfilePicture, { backgroundColor: colors.inputBackground }]}>
+                    <Ionicons name="images-outline" size={20} color={colors.textMuted} />
                   </View>
                   <TouchableOpacity 
-                    style={styles.removeButton}
+                    style={[styles.removeButton, { backgroundColor: colors.primary }]}
                     onPress={() => removeContact(contact.id)}
                   >
                     <Ionicons name="close" size={12} color="#fff" />
@@ -120,11 +122,11 @@ export default function GroupSearch() {
       </ScrollView>
 
       {/* Apply Button */}
-      <View style={[styles.applyButtonContainer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.applyButtonContainer, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity 
           style={[
             styles.applyButton,
-            selectedContacts.length === 0 && styles.applyButtonDisabled
+            { backgroundColor: selectedContacts.length === 0 ? colors.border : colors.primary }
           ]}
           onPress={handleApplyAsGroup}
           disabled={selectedContacts.length === 0}
@@ -139,7 +141,6 @@ export default function GroupSearch() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -147,7 +148,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
   },
   headerButton: {
     padding: 8,
@@ -155,9 +155,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 8,
     marginHorizontal: 16,
     marginBottom: 16,
@@ -170,7 +168,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
-    color: Colors.textDark,
   },
   filterButton: {
     padding: 4,
@@ -187,13 +184,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   profilePicture: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: "#F3F4F6",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
@@ -204,12 +199,10 @@ const styles = StyleSheet.create({
   contactName: {
     fontSize: 16,
     fontWeight: "bold",
-    color: Colors.textDark,
     marginBottom: 4,
   },
   contactPhone: {
     fontSize: 14,
-    color: Colors.textMuted,
   },
   addButton: {
     paddingHorizontal: 16,
@@ -217,12 +210,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   addButtonText: {
-    color: Colors.primary,
     fontSize: 14,
     fontWeight: "500",
-  },
-  addButtonDisabled: {
-    color: Colors.textMuted,
   },
   selectedContainer: {
     marginBottom: 20,
@@ -230,7 +219,6 @@ const styles = StyleSheet.create({
   selectedTitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: Colors.textDark,
     marginBottom: 12,
   },
   selectedContacts: {
@@ -246,7 +234,6 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: "#F3F4F6",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -257,25 +244,18 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   applyButtonContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
   },
   applyButton: {
-    backgroundColor: Colors.primary,
     paddingVertical: 16,
     borderRadius: 8,
     alignItems: "center",
-  },
-  applyButtonDisabled: {
-    backgroundColor: Colors.border,
   },
   applyButtonText: {
     color: "#fff",

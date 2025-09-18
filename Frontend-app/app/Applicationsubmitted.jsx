@@ -3,11 +3,12 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-na
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function ApplicationSubmitted() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const handleContinueExploring = () => {
     // Navigate back to search page or main screen
@@ -20,35 +21,35 @@ export default function ApplicationSubmitted() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <SafeAreaView style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colors.background }]}>
       {/* Close Button */}
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.closeButton}
           onPress={handleClose}
         >
-          <Ionicons name="close" size={24} color={Colors.textDark} />
+          <Ionicons name="close" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       {/* Main Content */}
       <View style={styles.content}>
         {/* Title */}
-        <Text style={styles.title}>Application Submitted!</Text>
+        <Text style={[styles.title, { color: colors.textDark }]}>Application Submitted!</Text>
 
         {/* Icon Placeholder */}
         <View style={styles.iconPlaceholder}>
-          <Ionicons name="checkmark-circle-outline" size={80} color={Colors.textMuted} />
+          <Ionicons name="checkmark-circle-outline" size={80} color={colors.textMuted} />
         </View>
 
         {/* Description Text */}
-        <Text style={styles.description}>
+        <Text style={[styles.description, { color: colors.textMuted }]}>
           We've sent your application to the hostel Landlord. You'll be notified once your status is updated. Meanwhile, feel free to continue exploring other options.
         </Text>
 
         {/* Continue Button */}
         <TouchableOpacity 
-          style={styles.continueButton}
+          style={[styles.continueButton, { backgroundColor: colors.primary }]}
           onPress={handleContinueExploring}
         >
           <Text style={styles.continueButtonText}>Continue Exploring</Text>
@@ -61,7 +62,6 @@ export default function ApplicationSubmitted() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -83,7 +83,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: Colors.textDark,
     textAlign: "center",
     marginBottom: 40,
   },
@@ -98,14 +97,12 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 16,
-    color: Colors.textDark,
     textAlign: "center",
     lineHeight: 24,
     marginBottom: 40,
     paddingHorizontal: 10,
   },
   continueButton: {
-    backgroundColor: Colors.primary,
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 8,

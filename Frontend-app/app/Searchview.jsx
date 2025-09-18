@@ -3,13 +3,14 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 
 export default function SearchView() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   const images = [1, 2, 3, 4]; // 4 images as shown in pagination dots
@@ -23,30 +24,30 @@ export default function SearchView() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header with Close Button */}
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.closeButton}
           onPress={() => router.back()}
         >
-          <Ionicons name="close" size={24} color={Colors.textDark} />
+          <Ionicons name="close" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Image Carousel */}
-        <View style={styles.imageContainer}>
+        <View style={[styles.imageContainer, { backgroundColor: colors.inputBackground }]}>
           <TouchableOpacity style={[styles.navArrow, styles.leftArrow]} onPress={prevImage}>
-            <Ionicons name="chevron-back" size={24} color={Colors.textDark} />
+            <Ionicons name="chevron-back" size={24} color={colors.textDark} />
           </TouchableOpacity>
           
           <View style={styles.imagePlaceholder}>
-            <Ionicons name="images-outline" size={48} color={Colors.textMuted} />
+            <Ionicons name="images-outline" size={48} color={colors.textMuted} />
           </View>
           
           <TouchableOpacity style={[styles.navArrow, styles.rightArrow]} onPress={nextImage}>
-            <Ionicons name="chevron-forward" size={24} color={Colors.textDark} />
+            <Ionicons name="chevron-forward" size={24} color={colors.textDark} />
           </TouchableOpacity>
         </View>
 
@@ -57,7 +58,7 @@ export default function SearchView() {
               key={index}
               style={[
                 styles.dot,
-                index === currentImageIndex ? styles.activeDot : styles.inactiveDot
+                { backgroundColor: index === currentImageIndex ? colors.textDark : colors.border }
               ]}
             />
           ))}
@@ -68,7 +69,7 @@ export default function SearchView() {
           {/* Name and Price Row */}
           <View style={styles.namePriceRow}>
             <View style={styles.nameSection}>
-              <Text style={styles.name}>Kalingalinga Bh</Text>
+              <Text style={[styles.name, { color: colors.textDark }]}>Kalingalinga Bh</Text>
               <View style={styles.ratingRow}>
                 <View style={styles.stars}>
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -80,64 +81,64 @@ export default function SearchView() {
                     />
                   ))}
                 </View>
-                <Text style={styles.ratingText}>
-                  4.0 <Text style={styles.reviewsLink}>(20 reviews)</Text>
+                <Text style={[styles.ratingText, { color: colors.textDark }]}>
+                  4.0 <Text style={[styles.reviewsLink, { color: colors.primary }]}>(20 reviews)</Text>
                 </Text>
               </View>
             </View>
-            <Text style={styles.price}>K1,000</Text>
+            <Text style={[styles.price, { color: colors.textDark }]}>K1,000</Text>
           </View>
 
           {/* Location */}
           <View style={styles.locationRow}>
             <View style={styles.locationInfo}>
-              <Ionicons name="location-outline" size={16} color={Colors.textMuted} />
-              <Text style={styles.locationText}>20 mins from campus</Text>
+              <Ionicons name="location-outline" size={16} color={colors.textMuted} />
+              <Text style={[styles.locationText, { color: colors.textMuted }]}>20 mins from campus</Text>
             </View>
             <TouchableOpacity>
-              <Text style={styles.mapLink}>View Map</Text>
+              <Text style={[styles.mapLink, { color: colors.primary }]}>View Map</Text>
             </TouchableOpacity>
           </View>
 
           {/* Feature Tags */}
           <View style={styles.tagsContainer}>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Wifi</Text>
+            <View style={[styles.tag, { backgroundColor: colors.inputBackground }]}>
+              <Text style={[styles.tagText, { color: colors.textDark }]}>Wifi</Text>
             </View>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Solar</Text>
+            <View style={[styles.tag, { backgroundColor: colors.inputBackground }]}>
+              <Text style={[styles.tagText, { color: colors.textDark }]}>Solar</Text>
             </View>
           </View>
 
           {/* Bedspaces */}
           <View style={styles.bedspacesRow}>
-            <Ionicons name="bed-outline" size={16} color={Colors.textMuted} />
-            <Text style={styles.bedspacesText}>6 bedspaces available</Text>
-          </View>
+            <Ionicons name="bed-outline" size={16} color={colors.textMuted} />
+            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>6 bedspaces available</Text>
+      </View>
 
           {/* Amenities List */}
           <View style={styles.amenitiesContainer}>
-            <Text style={styles.amenitiesTitle}>Key Features:</Text>
+            <Text style={[styles.amenitiesTitle, { color: colors.textDark }]}>Key Features:</Text>
             <View style={styles.amenitiesList}>
-              <Text style={styles.amenityItem}>• 24 hr Water Supply</Text>
-              <Text style={styles.amenityItem}>• Hired Weekday Cleaner</Text>
-              <Text style={styles.amenityItem}>• 4 people per room</Text>
+              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• 24 hr Water Supply</Text>
+              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• Hired Weekday Cleaner</Text>
+              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• 4 people per room</Text>
             </View>
           </View>
         </View>
       </ScrollView>
 
       {/* Bottom Action Buttons */}
-      <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity 
-          style={styles.applyButton}
+          style={[styles.applyButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push("/Applicationtype")}
         >
           <Text style={styles.applyButtonText}>Apply</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.saveButton}>
+        <TouchableOpacity style={[styles.saveButton, { backgroundColor: colors.primary }]}>
           <Ionicons name="bookmark-outline" size={24} color="#fff" />
-        </TouchableOpacity>
+      </TouchableOpacity>
       </View>
     </View>
   );
@@ -146,7 +147,6 @@ export default function SearchView() {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -155,7 +155,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 16,
-    backgroundColor: Colors.background,
   },
   closeButton: {
     padding: 1,
@@ -170,7 +169,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: 250,
-    backgroundColor: "#F3F4F6",
     marginHorizontal: 16,
     marginBottom: 8,
     borderRadius: 12,
@@ -204,12 +202,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginHorizontal: 4,
   },
-  activeDot: {
-    backgroundColor: Colors.textDark,
-  },
-  inactiveDot: {
-    backgroundColor: Colors.border,
-  },
   detailsContainer: {
     paddingHorizontal: 16,
     paddingBottom: 100, // Space for action buttons
@@ -226,7 +218,6 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 24,
     fontWeight: "bold",
-    color: Colors.textDark,
     marginBottom: 8,
   },
   ratingRow: {
@@ -239,16 +230,13 @@ const styles = StyleSheet.create({
   },
   ratingText: {
     fontSize: 14,
-    color: Colors.textDark,
   },
   reviewsLink: {
-    color: Colors.primary,
     textDecorationLine: "underline",
   },
   price: {
     fontSize: 24,
     fontWeight: "bold",
-    color: Colors.textDark,
   },
   locationRow: {
     flexDirection: "row",
@@ -262,12 +250,10 @@ const styles = StyleSheet.create({
   },
   locationText: {
     fontSize: 14,
-    color: Colors.textMuted,
     marginLeft: 4,
   },
   mapLink: {
     fontSize: 14,
-    color: Colors.primary,
     textDecorationLine: "underline",
   },
   tagsContainer: {
@@ -275,7 +261,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tag: {
-    backgroundColor: "#F3F4F6",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -283,7 +268,6 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    color: Colors.textDark,
     fontWeight: "500",
   },
   bedspacesRow: {
@@ -293,7 +277,6 @@ const styles = StyleSheet.create({
   },
   bedspacesText: {
     fontSize: 14,
-    color: Colors.textMuted,
     marginLeft: 4,
   },
   amenitiesContainer: {
@@ -302,7 +285,6 @@ const styles = StyleSheet.create({
   amenitiesTitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: Colors.textDark,
     marginBottom: 8,
   },
   amenitiesList: {
@@ -310,7 +292,6 @@ const styles = StyleSheet.create({
   },
   amenityItem: {
     fontSize: 14,
-    color: Colors.textDark,
     marginBottom: 4,
     lineHeight: 20,
   },
@@ -318,9 +299,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
     position: "absolute",
     bottom: 0,
     left: 0,
@@ -328,7 +307,6 @@ const styles = StyleSheet.create({
   },
   applyButton: {
     flex: 1,
-    backgroundColor: Colors.primary,
     paddingVertical: 16,
     borderRadius: 12,
     marginRight: 12,
@@ -340,7 +318,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   saveButton: {
-    backgroundColor: Colors.primary,
     width: 56,
     height: 56,
     borderRadius: 12,

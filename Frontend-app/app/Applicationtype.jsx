@@ -2,10 +2,11 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function ApplicationType() {
   const router = useRouter();
+  const { colors } = useTheme();
 
   const handleApplyAlone = () => {
     // Navigate to individual application flow
@@ -18,35 +19,35 @@ export default function ApplicationType() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.closeButton}
           onPress={() => router.back()}
         >
-          <Ionicons name="close" size={24} color={Colors.textDark} />
+          <Ionicons name="close" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       {/* Title Section */}
       <View style={styles.titleSection}>
-        <Text style={styles.title}>Application Type</Text>
-        <Text style={styles.subtitle}>How would you like to apply?</Text>
+        <Text style={[styles.title, { color: colors.textDark }]}>Application Type</Text>
+        <Text style={[styles.subtitle, { color: colors.textDark }]}>How would you like to apply?</Text>
       </View>
 
       {/* Application Options */}
       <View style={styles.optionsContainer}>
         {/* Apply Alone Card */}
-        <View style={styles.optionCard}>
+        <View style={[styles.optionCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.iconContainer}>
-            <Ionicons name="person-outline" size={48} color={Colors.textMuted} />
+            <Ionicons name="person-outline" size={48} color={colors.textMuted} />
           </View>
-          <Text style={styles.description}>
+          <Text style={[styles.description, { color: colors.textMuted }]}>
             Just for you. submit your personal application.
           </Text>
           <TouchableOpacity 
-            style={styles.actionButton}
+            style={[styles.actionButton, { backgroundColor: colors.primary }]}
             onPress={handleApplyAlone}
           >
             <Text style={styles.buttonText}>Apply Alone</Text>
@@ -54,15 +55,15 @@ export default function ApplicationType() {
         </View>
 
         {/* Apply as a Group Card */}
-        <View style={styles.optionCard}>
+        <View style={[styles.optionCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.iconContainer}>
-            <Ionicons name="people-outline" size={48} color={Colors.textMuted} />
+            <Ionicons name="people-outline" size={48} color={colors.textMuted} />
           </View>
-          <Text style={styles.description}>
+          <Text style={[styles.description, { color: colors.textMuted }]}>
             Apply together with friends and secure rooms as a group.
           </Text>
           <TouchableOpacity 
-            style={styles.actionButton}
+            style={[styles.actionButton, { backgroundColor: colors.primary }]}
             onPress={handleApplyGroup}
           >
             <Text style={styles.buttonText}>Apply as a Group</Text>
@@ -76,7 +77,6 @@ export default function ApplicationType() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -98,13 +98,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: Colors.textDark,
     marginBottom: 8,
     textAlign: "center",
   },
   subtitle: {
     fontSize: 16,
-    color: Colors.textDark,
     textAlign: "center",
   },
   optionsContainer: {
@@ -113,9 +111,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   optionCard: {
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 12,
     padding: 24,
     marginBottom: 20,
@@ -131,13 +127,11 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    color: Colors.textMuted,
     textAlign: "center",
     marginBottom: 24,
     lineHeight: 20,
   },
   actionButton: {
-    backgroundColor: Colors.primary,
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 8,

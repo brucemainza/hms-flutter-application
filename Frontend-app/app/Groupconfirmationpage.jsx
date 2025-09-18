@@ -3,11 +3,12 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-nati
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function GroupConfirmationPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [userConfirmed, setUserConfirmed] = useState(false);
 
   const groupMembers = [
@@ -63,14 +64,14 @@ export default function GroupConfirmationPage() {
     if (member.isCurrentUser) {
       if (userConfirmed) {
         return (
-          <View style={[styles.statusPill, styles.confirmedPill]}>
+          <View style={[styles.statusPill, { backgroundColor: colors.primary }]}>
             <Text style={styles.confirmedText}>Confirmed</Text>
           </View>
         );
       } else {
         return (
           <TouchableOpacity onPress={handleConfirmUser}>
-            <Text style={styles.confirmLink}>Confirm</Text>
+            <Text style={[styles.confirmLink, { color: colors.primary }]}>Confirm</Text>
           </TouchableOpacity>
         );
       }
@@ -79,13 +80,13 @@ export default function GroupConfirmationPage() {
     switch (member.status) {
       case "pending":
         return (
-          <View style={[styles.statusPill, styles.pendingPill]}>
-            <Text style={styles.pendingText}>Pending</Text>
+          <View style={[styles.statusPill, { backgroundColor: colors.border }]}>
+            <Text style={[styles.pendingText, { color: colors.textMuted }]}>Pending</Text>
           </View>
         );
       case "confirmed":
         return (
-          <View style={[styles.statusPill, styles.confirmedPill]}>
+          <View style={[styles.statusPill, { backgroundColor: colors.primary }]}>
             <Text style={styles.confirmedText}>Confirmed</Text>
           </View>
         );
@@ -95,22 +96,22 @@ export default function GroupConfirmationPage() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="menu" size={24} color={Colors.textDark} />
+          <Ionicons name="menu" size={24} color={colors.textDark} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="notifications-outline" size={24} color={Colors.textDark} />
+          <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Title Section */}
         <View style={styles.titleSection}>
-          <Text style={styles.title}>Confirm Group Details</Text>
-          <Text style={styles.instructions}>
+          <Text style={[styles.title, { color: colors.textDark }]}>Confirm Group Details</Text>
+          <Text style={[styles.instructions, { color: colors.textMuted }]}>
             We've notified your group to confirm their details so that once they do, you can submit on everyone's behalf. Remind them to check their notifications.
           </Text>
         </View>
@@ -118,13 +119,13 @@ export default function GroupConfirmationPage() {
         {/* Group Members List */}
         <View style={styles.membersContainer}>
           {groupMembers.map((member) => (
-            <View key={member.id} style={styles.memberItem}>
-              <View style={styles.profilePicture}>
-                <Ionicons name="images-outline" size={24} color={Colors.textMuted} />
+            <View key={member.id} style={[styles.memberItem, { borderBottomColor: colors.border }]}>
+              <View style={[styles.profilePicture, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="images-outline" size={24} color={colors.textMuted} />
               </View>
               <View style={styles.memberInfo}>
-                <Text style={styles.memberName}>{member.name}</Text>
-                <Text style={styles.memberPhone}>{member.phone}</Text>
+                <Text style={[styles.memberName, { color: colors.textDark }]}>{member.name}</Text>
+                <Text style={[styles.memberPhone, { color: colors.textMuted }]}>{member.phone}</Text>
               </View>
               <View style={styles.statusContainer}>
                 {renderStatusIndicator(member)}
@@ -135,9 +136,9 @@ export default function GroupConfirmationPage() {
       </ScrollView>
 
       {/* Submit Button */}
-      <View style={[styles.submitButtonContainer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.submitButtonContainer, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity 
-          style={styles.submitButton}
+          style={[styles.submitButton, { backgroundColor: colors.primary }]}
           onPress={handleSubmitApplication}
         >
           <Text style={styles.submitButtonText}>Submit Application</Text>
@@ -150,7 +151,6 @@ export default function GroupConfirmationPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: "row",
@@ -158,7 +158,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
   },
   headerButton: {
     padding: 8,
@@ -174,13 +173,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    color: Colors.textDark,
     marginBottom: 12,
     textAlign: "center",
   },
   instructions: {
     fontSize: 14,
-    color: Colors.textMuted,
     textAlign: "center",
     lineHeight: 20,
     paddingHorizontal: 10,
@@ -194,13 +191,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   profilePicture: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: "#F3F4F6",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
@@ -211,18 +206,15 @@ const styles = StyleSheet.create({
   memberName: {
     fontSize: 16,
     fontWeight: "bold",
-    color: Colors.textDark,
     marginBottom: 4,
   },
   memberPhone: {
     fontSize: 14,
-    color: Colors.textMuted,
   },
   statusContainer: {
     alignItems: "flex-end",
   },
   confirmLink: {
-    color: Colors.primary,
     fontSize: 14,
     fontWeight: "500",
     textDecorationLine: "underline",
@@ -232,35 +224,25 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
   },
-  pendingPill: {
-    backgroundColor: "#FEF3C7", // Light yellow
-  },
-  confirmedPill: {
-    backgroundColor: "#D1FAE5", // Light green
-  },
   pendingText: {
-    color: "#D97706", // Darker yellow/orange
     fontSize: 12,
     fontWeight: "500",
   },
   confirmedText: {
-    color: "#059669", // Darker green
+    color: "#fff",
     fontSize: 12,
     fontWeight: "500",
   },
   submitButtonContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
   },
   submitButton: {
-    backgroundColor: Colors.primary,
     paddingVertical: 16,
     borderRadius: 8,
     alignItems: "center",
