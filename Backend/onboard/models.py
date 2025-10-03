@@ -29,15 +29,20 @@ class User(AbstractBaseUser):
     ]
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
-    name = models.CharField(max_length=255, null = True, blank = False)
-    Gender = models.CharField(max_length=13, choices= GENDER_CHOICES, default='N')
-    dob = models.DateField(null=True, blank= False)
-    phone = models.CharField(max_length=20, null=True, blank= False)
-    Emergency_contact = models.CharField(max_length=20, null=True, blank =False)
-    address = models.CharField(max_length=255, null=True, blank=False)
-    university = models.CharField(max_length=100, null=True, blank=False)
-    program = models.CharField(max_length=100, null=True, blank=False)
-    id_picture = models.ImageField(upload_to='id_pics/', null=True, blank= False)
+    first_name = models.CharField(max_length=30)
+    last_name = models.CharField(max_length=30)
+    dob = models.DateField(null=True, blank=True)
+    GENDER_CHOICES = [
+        ('male', 'Male'),
+        ('female', 'Female'),
+        ('other', 'Other'),
+    ]
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
+    phone = models.CharField(max_length=20, null=True, blank=True)
+    emergencyCont = models.CharField(max_length=20, null=True, blank=True)
+    address = models.CharField(max_length=255, null=True, blank=True)
+    university = models.CharField(max_length=100, null=True, blank=True)
+    studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True)
     profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
