@@ -29,8 +29,7 @@ class User(AbstractBaseUser):
     ]
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=30)
-    last_name = models.CharField(max_length=30)
+    name = models.CharField(max_length=255)
     dob = models.DateField(null=True, blank=True)
     GENDER_CHOICES = [
         ('male', 'Male'),
