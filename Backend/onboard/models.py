@@ -13,6 +13,18 @@ class CustomUserManager(BaseUserManager):
         user.set_password(password)
         user.save(using=self._db)
         return user
+    
+    def create_superuser(self, email, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('role', 'SuperAdmin')
+
+        if extra_fields.get('is_staff') is not True:
+            raise ValueError('Superuser must have is_staff=True.')
+        if extra_fields.get('is_superuser') is not True:
+            raise ValueError('Superuser must have is_superuser=True.')
+        
+        return self.create_user(email, password, **extra_fields)
 
 # Custom User model extending AbstractBaseUser
 class User(AbstractBaseUser):
@@ -27,6 +39,7 @@ class User(AbstractBaseUser):
         ('F', 'Female'),
         ('N', 'Not Specified'),
     ]
+    is_superuser = models.BooleanField(default=False)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
@@ -53,13 +66,9 @@ class User(AbstractBaseUser):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['name']
 
-    # Assign custom manager again (redundant, can be removed)
-    objects = CustomUserManager()
-
     def __str__(self):
         # String representation of the user
-        return self.email
-            
+        return self.email           
     
 # Model representing a hostel block
 class HostelBlock(models.Model):
