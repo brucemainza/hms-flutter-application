@@ -1,11 +1,42 @@
 from rest_framework import serializers
 from ..models import User, HostelBlock, Room, bedspace
+from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 
+def assign_landlord_permissions(user):
+    # HostelBlock permissions
+        hostelblock_ct = ContentType.objects.get_for_model(HostelBlock)
+        perms = Permission.objects.filter(content_type=hostelblock_ct)
+        user.user_permissions.add(*perms)
+
+    # Room permissions
+        room_ct = ContentType.objects.get_for_model(Room)
+        perms = Permission.objects.filter(content_type=room_ct)
+        user.user_permissions.add(*perms)
+
+    # User view permission
+        user_ct = ContentType.objects.get_for_model(User)
+        view_user_perm = Permission.objects.get(content_type=user_ct, codename='view_user')
+        user.user_permissions.add(view_user_perm)
+
+        user.save()
 class UserSignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['name', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'address', 'university', 'studentid', 'profile_picture', 'role']
 
+    def validate(self, data):
+        role = data.get('role')
+        if role == 'student':
+            required_fields = ['university','studentid','emergencyCont', 'dob']
+            for field in required_fields:
+                if not data.get(field):
+                    raise serializers.ValidationError({field: f"{field} is required for students."})
+        elif role == 'SuperAdmin':
+            #Add any specific validations for SuperAdmin if needed
+            pass
+        return data
+    
 class PasswordSetupSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
     confirm_password = serializers.CharField(write_only=True)

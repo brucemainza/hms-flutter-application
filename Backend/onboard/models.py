@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 
 # Custom manager for User model to handle user creation
 class CustomUserManager(BaseUserManager):
@@ -27,12 +27,12 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 # Custom User model extending AbstractBaseUser
-class User(AbstractBaseUser):
+class User(AbstractBaseUser, PermissionsMixin):
     # Define possible roles for users
     ROLE_CHOICES = [
         ('student', 'Student'),
-        ('Admin', 'Admin'),
-        ('SuperAdmin', 'SuperAdmin'),
+        ('Admin', 'Staff'),
+        ('SuperAdmin', 'Landlord'),
     ]
     GENDER_CHOICES = [
         ('M', 'Male'),
@@ -68,7 +68,13 @@ class User(AbstractBaseUser):
 
     def __str__(self):
         # String representation of the user
-        return self.email           
+        return self.email  
+
+    def has_perm(self, perm, obj=None):
+        return self.is_superuser
+
+    def has_module_perms(self, app_label):
+        return self.is_superuser         
     
 # Model representing a hostel block
 class HostelBlock(models.Model):

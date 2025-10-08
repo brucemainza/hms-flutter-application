@@ -5,6 +5,8 @@ from ..models import User, HostelBlock, Room, bedspace
 from .serializers import *
 from ..permissions import IsAdminUser, IsSuperAdmin, IsStudentUser
 from rest_framework.views import APIView
+from rest_framework.permissions import BasePermission
+
 
 class UserSignupAPIView(generics.CreateAPIView):
     serializer_class = UserSignupSerializer
@@ -28,6 +30,10 @@ class RegisterUserView(APIView):
         errors.update(user_serializer.errors)
         errors.update(password_serializer.errors)
         return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+
+class IsLandlordUser(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == 'SuperAdmin'
 
 class PasswordSetupAPIView(generics.GenericAPIView):
     serializer_class = PasswordSetupSerializer
@@ -64,7 +70,7 @@ class BedspaceListView(generics.ListAPIView):
     
 
 class FinancialReportView(generics.GenericAPIView):
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsLandlordUser]
 
     def get(self, request, *args, **kwargs):
         # Placeholder for financial report logic
