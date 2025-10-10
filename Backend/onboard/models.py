@@ -91,7 +91,7 @@ class HostelBlock(models.Model):
 
 # Model representing a room in a hostel block
 class Room(models.Model):
-    block = models.ForeignKey(HostelBlock, related_name='room_count', on_delete=models.CASCADE)
+    block = models.ForeignKey(HostelBlock, related_name='rooms', on_delete=models.CASCADE)
     room_number = models.CharField(max_length=10)
     capacity = models.IntegerField()
     is_occupied = models.BooleanField(default=False)
