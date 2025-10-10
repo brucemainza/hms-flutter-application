@@ -44,20 +44,53 @@ class PasswordSetupAPIView(generics.GenericAPIView):
         user.save()
         return Response({"detail": "Password set successfully"}, status=status.HTTP_200_OK)
     
+class HostelBlockListCreateView(generics.ListCreateAPIView):
+    queryset = HostelBlock.objects.all()
+    serializer_class = HostelBlockSerializer
+    permission_classes = [IsLandlordUser]
+    
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    permission_classes = [IsLandlordUser | IsStudentUser]
+    permission_classes = [AllowAny]
+
+class RoomListCreateView(generics.ListCreateAPIView):
+    queryset = Room.objects.all()
+    serializer_class = RoomSerializer
+    permission_classes = [IsLandlordUser]
+
+    def get_queryset(self):
+        block_id = self.kwargs.get('block_id')
+        return Room.objects.filter(block_id=block_id)
+    
+    def perform_create(self, serializer):
+        block_id = self.kwargs.get('block_id')
+        block = HostelBlock.objects.get(id=block_id)
+        serializer.save(block=block)
 
 class RoomListView(generics.ListAPIView):
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
     permission_classes = [IsLandlordUser | IsStudentUser]
 
+class BedspaceListCreateView(generics.ListCreateAPIView):
+    queryset = bedspace.objects.all()
+    serializer_class = BedspaceSerializer
+    permission_classes = [IsLandlordUser]
+
+    def get_queryset(self):
+        room_id = self.kwargs.get('room_id')
+        return bedspace.objects.filter(room_id=room_id)
+    
+    def perform_create(self, serializer):
+        room_id = self.kwargs.get('room_id')
+        room = Room.objects.get(id=room_id)
+        serializer.save(room=room)
+
 class BedspaceListView(generics.ListAPIView):
     queryset = bedspace.objects.all()
     serializer_class = BedspaceSerializer
-    permission_classes = [IsLandlordUser | IsStudentUser]
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
