@@ -1,11 +1,10 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import AllowAny
 from ..models import User, HostelBlock, Room, bedspace
 from .serializers import *
-from ..permissions import IsAdminUser, IsSuperAdmin, IsStudentUser
+from ..permissions import IsAdminUser, IsLandlordUser, IsStudentUser
 from rest_framework.views import APIView
-from rest_framework.permissions import BasePermission
 
 
 class UserSignupAPIView(generics.CreateAPIView):
@@ -31,10 +30,6 @@ class RegisterUserView(APIView):
         errors.update(password_serializer.errors)
         return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
-class IsLandlordUser(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.groups.filter(name='Landlord').exists()
-
 class PasswordSetupAPIView(generics.GenericAPIView):
     serializer_class = PasswordSetupSerializer
     permission_classes = [AllowAny]
@@ -52,7 +47,7 @@ class PasswordSetupAPIView(generics.GenericAPIView):
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    permission_classes = [IsLandlordUser]
+    permission_classes = [IsLandlordUser | IsStudentUser]
 
 class RoomListView(generics.ListAPIView):
     queryset = Room.objects.all()

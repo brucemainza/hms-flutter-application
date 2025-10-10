@@ -1,10 +1,9 @@
 from rest_framework.permissions import BasePermission
 
-# Permission class to check if user is an Admin
-class IsAdminUser(BasePermission):
+# Permission class to check if user is a Landlord
+class IsLandlordUser(BasePermission):
     def has_permission(self, request, view):
-        # User must be authenticated and have role 'Admin'
-        return request.user and request.user.is_authenticated and request.user.role == 'Admin'
+        return request.user.is_authenticated and request.user.groups.filter(name='Landlord').exists()
     
 # Permission class to check if user is a SuperAdmin
 class IsSuperAdmin(BasePermission):
