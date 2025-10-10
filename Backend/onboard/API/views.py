@@ -33,7 +33,7 @@ class RegisterUserView(APIView):
 
 class IsLandlordUser(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'SuperAdmin'
+        return request.user.is_authenticated and request.user.groups.filter(name='Landlord').exists()
 
 class PasswordSetupAPIView(generics.GenericAPIView):
     serializer_class = PasswordSetupSerializer
@@ -52,17 +52,17 @@ class PasswordSetupAPIView(generics.GenericAPIView):
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLandlordUser]
 
 class RoomListView(generics.ListAPIView):
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLandlordUser | IsStudentUser]
 
 class BedspaceListView(generics.ListAPIView):
     queryset = bedspace.objects.all()
     serializer_class = BedspaceSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLandlordUser | IsStudentUser]
 
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
@@ -82,7 +82,7 @@ class FinancialReportView(generics.GenericAPIView):
         return Response(report_data, status=status.HTTP_200_OK)
 
 class DamageReportView(generics.GenericAPIView):
-    permission_classes = [IsAdminUser | IsSuperAdmin]
+    permission_classes = [IsAdminUser | IsLandlordUser]
 
     def get(self, request, *args, **kwargs):
         # Placeholder for damage report logic

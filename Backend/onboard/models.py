@@ -86,18 +86,27 @@ class HostelBlock(models.Model):
     picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True)
     description = models.TextField(null=True, blank=True)
 
+    def __str__(self):
+        return self.name
+
 # Model representing a room in a hostel block
 class Room(models.Model):
-    block = models.ForeignKey(HostelBlock, on_delete=models.CASCADE)
+    block = models.ForeignKey(HostelBlock, related_name='room_count', on_delete=models.CASCADE)
     room_number = models.CharField(max_length=10)
     capacity = models.IntegerField()
     is_occupied = models.BooleanField(default=False)
     price_per_month = models.DecimalField(max_digits=8, decimal_places=2)
 
+    def __str__(self):
+        return f"{self.block.name} - Room {self.room_number}"
+
 # Model representing a bedspace in a room
 class bedspace(models.Model):
-    room = models.ForeignKey(Room, on_delete=models.CASCADE)
+    room = models.ForeignKey(Room, related_name='bedspaces', on_delete=models.CASCADE)
     bed_number = models.CharField(max_length=10)
     is_occupied = models.BooleanField(default=False)
     # Occupant is a foreign key to User, can be null or blank
     occupant = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.room} - Bed {self.bed_number}"
