@@ -2,6 +2,7 @@ from rest_framework import serializers
 from ..models import User, HostelBlock, Room, bedspace
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import Group
 
 def assign_landlord_permissions(user):
     # HostelBlock permissions
@@ -36,6 +37,16 @@ class UserSignupSerializer(serializers.ModelSerializer):
             #Add any specific validations for SuperAdmin if needed
             pass
         return data
+    
+    def create(self, validated_data):
+        role = validated_data.get('role')
+        user = super().create(validated_data)
+        if role:
+            group, created = Group.objects.get_or_create(name=role)
+            user.groups.add(group)
+            if role == 'SuperAdmin':
+                assign_landlord_permissions(user)
+        return user
     
 class PasswordSetupSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
