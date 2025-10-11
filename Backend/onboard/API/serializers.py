@@ -62,10 +62,22 @@ class HostelBlockSerializer(serializers.ModelSerializer):
         model = HostelBlock
         fields = '__all__'
 
+    def validate_name(self, value):
+        if HostelBlock.objects.filter(name=value).exists():
+            raise serializers.ValidationError("A hostel block with this name already exists.")
+        return value
+
 class RoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = Room
         fields = '__all__'
+
+    def validate(self, data):
+        block = data.get('block')  # or 'hostel_block' depending on your field name
+        room_number = data.get('room_number')
+        if Room.objects.filter(block=block, room_number=room_number).exists():
+            raise serializers.ValidationError("A room with this number already exists in this hostel block.")
+        return data
 
 class BedspaceSerializer(serializers.ModelSerializer):
     class Meta:

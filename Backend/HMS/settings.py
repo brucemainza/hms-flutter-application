@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'onboard',
+    'drf_yasg',
+    'django_filters',
 ]
 
 CORS_ALLOWED_ORIGINS = []
