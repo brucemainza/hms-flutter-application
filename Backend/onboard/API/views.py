@@ -1,10 +1,11 @@
-from rest_framework import generics, status
+from rest_framework import generics, status, filters
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from ..models import User, HostelBlock, Room, bedspace
 from .serializers import *
-from ..permissions import IsAdminUser, IsLandlordUser, IsStudentUser
+from ..permissions import *
 from rest_framework.views import APIView
+from django_filters.rest_framework import DjangoFilterBackend
 
 
 class UserSignupAPIView(generics.CreateAPIView):
@@ -52,7 +53,10 @@ class HostelBlockListCreateView(generics.ListCreateAPIView):
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsLandlordOrReadOnly]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ['name', 'location']  # Add fields you want to filter
+    search_fields = ['name', 'location']     # Add fields you want to search by
 
 class RoomListCreateView(generics.ListCreateAPIView):
     queryset = Room.objects.all()
@@ -71,7 +75,7 @@ class RoomListCreateView(generics.ListCreateAPIView):
 class RoomListView(generics.ListAPIView):
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
-    permission_classes = [IsLandlordUser | IsStudentUser]
+    permission_classes = [IsLandlordOrReadOnly]
 
 class BedspaceListCreateView(generics.ListCreateAPIView):
     queryset = bedspace.objects.all()
@@ -90,7 +94,7 @@ class BedspaceListCreateView(generics.ListCreateAPIView):
 class BedspaceListView(generics.ListAPIView):
     queryset = bedspace.objects.all()
     serializer_class = BedspaceSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsLandlordOrReadOnly]
 
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
@@ -130,3 +134,27 @@ class BedspaceApplicationView(generics.GenericAPIView):
         serializer.save(occupant=request.user)
         return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
     
+# Additional views for retrieving, updating, and deleting individual HostelBlocks, Rooms, and Bedspaces
+
+class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = HostelBlock.objects.all()
+    serializer_class = HostelBlockSerializer
+    permission_classes = [IsLandlordUser]
+
+class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Room.objects.all()
+    serializer_class = RoomSerializer
+    permission_classes = [IsLandlordUser]
+
+class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = bedspace.objects.all()
+    serializer_class = BedspaceSerializer
+    permission_classes = [IsLandlordUser]
+
+# This is so that users can view their own profile andcalso update it.
+
+class UserProfileView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserSignupSerializer
+    permission_classes = [AllowAny]
+    def get_object(self):
+        return self.request.user
