@@ -6,11 +6,11 @@ from onboard.forms import UserSignupForm
     
 def register_user(request):
     if request.method == 'POST':
-        email = request.POST.get['email']
-        name = request.POST.get['name']
+        email = request.POST.get('email')
+        name = request.POST.get('name')
 
-        password = request.POST['password']
-        confirm_password = request.POST['confirm_password']
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
 
         if password != confirm_password:
                 return render(request, 'onboard/register.html', {'error': 'Passwords do not match'})

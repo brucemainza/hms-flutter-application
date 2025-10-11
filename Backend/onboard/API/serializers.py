@@ -41,6 +41,16 @@ class UserSignupSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         role = validated_data.get('role')
         user = super().create(validated_data)
+        group_name = None
+        if role == 'student':
+            group_name = 'Student'
+        elif role == 'SuperAdmin':
+            group_name = 'Landlord'
+        elif role == 'Admin':
+            group_name = 'Staff'
+        if group_name:
+            group, created = Group.objects.get_or_create(name=group_name)
+            user.groups.add(group)
         if role:
             group, created = Group.objects.get_or_create(name=role)
             user.groups.add(group)

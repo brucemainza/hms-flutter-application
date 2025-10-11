@@ -27,10 +27,11 @@ class RegisterUserView(APIView):
             user.save()
             return Response({"detail": "User registered successfully"}, status=status.HTTP_201_CREATED)
         errors = {}
+        if not password_serializer.is_valid():
+            errors.update(password_serializer.errors)
         errors.update(user_serializer.errors)
-        errors.update(password_serializer.errors)
         return Response(errors, status=status.HTTP_400_BAD_REQUEST)
-
+  
 class PasswordSetupAPIView(generics.GenericAPIView):
     serializer_class = PasswordSetupSerializer
     permission_classes = [AllowAny]
