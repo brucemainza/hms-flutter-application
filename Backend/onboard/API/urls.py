@@ -16,4 +16,5 @@ urlpatterns = [
     path('api/rooms/<int:pk>/', RoomDetailView.as_view(), name='api_room_detail'),
     path('api/bedspace/<int:pk>/', BedspaceDetailView.as_view(), name='api_bedspace_detail'),
     path('api/profile/', UserProfileView.as_view(), name='api_user_profile'),
+    path('bedspaces/<int:bedspace_id>/assign/', AssignBedspaceView.as_view(), name='assign_bedspace'),
 ]

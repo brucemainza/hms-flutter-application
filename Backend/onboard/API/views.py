@@ -1,10 +1,12 @@
 from rest_framework import generics, status, filters
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.views import APIView
 from ..models import User, HostelBlock, Room, Bedspace
 from .serializers import *
 from ..permissions import *
-from rest_framework.views import APIView
+from ..service import assign_bedspace_to_user as assign_bedspace
+from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 
 
@@ -134,6 +136,20 @@ class BedspaceApplicationView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(occupant=request.user)
         return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
+    
+class AssignBedspaceView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, bedspace_id=None, *args, **kwargs):
+        bedspace_id = bedspace_id or request.data.get('bedspace_id')
+        if not bedspace_id:
+            return Response({"bedspace_id": "This field is required"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            bed = assign_bedspace(request.user, bedspace_id)
+        except ValidationError as exc:
+            payload = exc.message_dict if hasattr(exc, 'message_dict') else {'detail': str(exc)}
+            return Response(payload, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "Bedspace assigned successfully"}, status=status.HTTP_200_OK)
     
 # Additional views for retrieving, updating, and deleting individual HostelBlocks, Rooms, and Bedspaces
 
