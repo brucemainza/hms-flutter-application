@@ -20,7 +20,7 @@ class UserRegistrationTests(APITestCase):
             "confirm_password": "testpassword",
             "role": "student",
             "university": "Test University",
-            "studentid": SimpleUploadedFile("studentid.jpg", minimal_png, content_type="image/jpeg")
+            "studentid": SimpleUploadedFile("studentid.jpg", minimal_png, content_type="image/png")
         }
         response = self.client.post(url, data, format='multipart')
         print(response.data)  # Debugging line to print response data

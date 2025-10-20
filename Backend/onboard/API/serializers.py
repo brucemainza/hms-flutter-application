@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from ..models import User, HostelBlock, Room, bedspace
+from ..models import User, HostelBlock, Room, Bedspace
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import Group
@@ -91,7 +91,7 @@ class RoomSerializer(serializers.ModelSerializer):
 
 class BedspaceSerializer(serializers.ModelSerializer):
     class Meta:
-        model = bedspace
+        model = Bedspace
         fields = '__all__'
         read_only_fields = ('occupant',)
 

@@ -119,7 +119,7 @@ class Room(models.Model):
         return f"{self.block.name} - Room {self.room_number}"
 
 # Model representing a bedspace in a room
-class bedspace(models.Model):
+class Bedspace(models.Model):
     room = models.ForeignKey(Room, related_name='bedspaces', on_delete=models.CASCADE)
     bed_number = models.CharField(max_length=10)
     is_occupied = models.BooleanField(default=False)

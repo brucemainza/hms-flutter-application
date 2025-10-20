@@ -1,7 +1,7 @@
 from rest_framework import generics, status, filters
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from ..models import User, HostelBlock, Room, bedspace
+from ..models import User, HostelBlock, Room, Bedspace
 from .serializers import *
 from ..permissions import *
 from rest_framework.views import APIView
@@ -79,13 +79,13 @@ class RoomListView(generics.ListAPIView):
     permission_classes = [IsLandlordOrReadOnly]
 
 class BedspaceListCreateView(generics.ListCreateAPIView):
-    queryset = bedspace.objects.all()
+    queryset = Bedspace.objects.all()
     serializer_class = BedspaceSerializer
     permission_classes = [IsLandlordUser]
 
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
-        return bedspace.objects.filter(room_id=room_id)
+        return Bedspace.objects.filter(room_id=room_id)
     
     def perform_create(self, serializer):
         room_id = self.kwargs.get('room_id')
@@ -93,13 +93,13 @@ class BedspaceListCreateView(generics.ListCreateAPIView):
         serializer.save(room=room)
 
 class BedspaceListView(generics.ListAPIView):
-    queryset = bedspace.objects.all()
+    queryset = Bedspace.objects.all()
     serializer_class = BedspaceSerializer
     permission_classes = [IsLandlordOrReadOnly]
 
     def get_queryset(self):
         room_id = self.kwargs.get('room_id')
-        return bedspace.objects.filter(room_id=room_id)
+        return Bedspace.objects.filter(room_id=room_id)
     
 
 class FinancialReportView(generics.GenericAPIView):
@@ -148,7 +148,7 @@ class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsLandlordUser]
 
 class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = bedspace.objects.all()
+    queryset = Bedspace.objects.all()
     serializer_class = BedspaceSerializer
     permission_classes = [IsLandlordUser]
 
