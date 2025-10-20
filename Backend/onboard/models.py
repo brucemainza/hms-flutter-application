@@ -1,5 +1,18 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.core.exceptions import ValidationError
+
+GENDER_CHOICES = [
+        ('male', 'Male'),
+        ('female', 'Female'),
+        ('other', 'Not Specified'),
+    ]
+
+POLICY_CHOICES = [
+    ('co', 'Co-gender'),
+    ('male', 'Male-only'),
+    ('female', 'Female-only'),
+]
 
 # Custom manager for User model to handle user creation
 class CustomUserManager(BaseUserManager):
@@ -34,21 +47,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('Admin', 'Staff'),
         ('SuperAdmin', 'Landlord'),
     ]
-    GENDER_CHOICES = [
-        ('M', 'Male'),
-        ('F', 'Female'),
-        ('N', 'Not Specified'),
-    ]
     is_superuser = models.BooleanField(default=False)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
     dob = models.DateField(null=True, blank=True)
-    GENDER_CHOICES = [
-        ('male', 'Male'),
-        ('female', 'Female'),
-        ('other', 'Other'),
-    ]
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
     phone = models.CharField(max_length=20, null=True, blank=True)
     emergencyCont = models.CharField(max_length=20, null=True, blank=True)
@@ -81,6 +84,7 @@ class HostelBlock(models.Model):
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=255)
     room_count = models.IntegerField()
+    gender_policy = models.CharField(max_length=10, choices=POLICY_CHOICES, default='co')
     # Manager is a foreign key to User
     manager = models.ForeignKey(User, on_delete=models.CASCADE)
     picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True)
@@ -96,6 +100,20 @@ class Room(models.Model):
     capacity = models.IntegerField()
     is_occupied = models.BooleanField(default=False)
     price_per_month = models.DecimalField(max_digits=8, decimal_places=2)
+    assigned_gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
+    #Logic for assigning gender of the room based on the gender of the first occupant of that room
+    def refresh_assigned_gender(self):
+        """Recompute assigned_gender from current occupants."""
+        occupants = User.objects.filter(bedspace__room=self, bedspace__occupant__isnull=False).distinct()
+        genders = set(o.gender for o in occupants if o.gender)
+        if len(genders) == 0:
+            self.assigned_gender = None
+        elif len(genders) == 1:
+            self.assigned_gender = genders.pop()
+        else:
+            #Conflicting genders - keep as is or raise
+            raise ValidationError("Conflicting occupant genders in room")
+        self.save(update_fields=['assigned_gender'])
 
     def __str__(self):
         return f"{self.block.name} - Room {self.room_number}"
@@ -105,8 +123,41 @@ class bedspace(models.Model):
     room = models.ForeignKey(Room, related_name='bedspaces', on_delete=models.CASCADE)
     bed_number = models.CharField(max_length=10)
     is_occupied = models.BooleanField(default=False)
-    # Occupant is a foreign key to User, can be null or blank
-    occupant = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    #Occupant is a foreign key to User, can be null or blank
+    occupant = models.ForeignKey(User, related_name='bedspace', null=True, blank=True, on_delete=models.SET_NULL)
+    
+    def clean(self):
+        """Enforce gender rules before saving/assigning occupant"""
+        if self.occupant:
+            user_gender = self.occupant.gender
+            if not user_gender:
+                raise ValidationError({'occupant': 'Occupant must have gender set'})
+        
+            block_policy = self.room.block.gender_policy
+        #uni-gender block check
+            if block_policy in ('male', 'female') and user_gender != block_policy:
+                raise ValidationError({'occupant': f"Hostel block is {block_policy}-only."})
+        
+        #co-gender block: check/assign room.assigned_gender
+            if block_policy == 'co':
+                assigned = self.room.assigned_gender
+                if assigned and user_gender != assigned:
+                    raise ValidationError({'occupant': 'This room is assigned to the other gender.'})
+
+        #capacity check
+        occupied_count = self.room.bedspaces.filter(occupant__isnull=False).exclude(pk=self.pk if self.pk else None).count() 
+        if self.occupant and occupied_count >= self.room.capacity:
+            raise ValidationError({'occupant': 'Room capacity exceeded.'})
+           
+        return super().clean()
+    
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+        self.room.refresh_assigned_gender()
+        occupied_count = self.room.bedspaces.filter(occupant__isnull=False).count()
+        self.room.is_occupied = occupied_count > 0
+        self.room.save(update_fields=['is_occupied'])
 
     def __str__(self):
-        return f"{self.room} - Bed {self.bed_number}"
+        return f"{self.room.block.name} - Room {self.room.room_number} - Bed {self.bed_number}"

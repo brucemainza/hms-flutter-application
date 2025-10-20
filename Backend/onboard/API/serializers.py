@@ -93,4 +93,12 @@ class BedspaceSerializer(serializers.ModelSerializer):
     class Meta:
         model = bedspace
         fields = '__all__'
+        read_only_fields = ('occupant',)
+
+    def validate(self, data):
+        # occupant will be set from requst.user in view; allow passing user via context
+        occupant = data.get('occupant') or self.context('request').user
+        if not occupant or not getattr(occupant, 'gender', None):
+            raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
+        return data
 
