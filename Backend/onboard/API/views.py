@@ -2,6 +2,8 @@ from rest_framework import generics, status, filters
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth.forms import PasswordResetForm
 from ..models import User, HostelBlock, Room, Bedspace
 from .serializers import *
 from ..permissions import *
@@ -47,6 +49,43 @@ class PasswordSetupAPIView(generics.GenericAPIView):
         user.set_password(password)
         user.save()
         return Response({"detail": "Password set successfully"}, status=status.HTTP_200_OK)
+    
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated,]
+
+    def post(self, request, *args, **kwargs):
+        """
+        Blacklist the provided refresh token. Client must send {"refresh": "<token>"}.
+        """
+        refresh_token = request.data.get("refresh")
+        if not refresh_token:
+            return Response({"detail": "This field is required."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+        except Exception as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "Logout successful."}, status=status.HTTP_200_OK)
+    
+class PasswordResetView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        """
+        Accepts {"email": "..."} and uses Django's PasswordResetForm to send a reset email.
+        Email backend must be configured to send emails. tests use the console or locmem backend.
+        """
+        email = request.data.get('email')
+        if not email:
+            return Response({"email": "This field is required."}, status=status.HTTP_400_BAD_REQUEST)
+        form = PasswordResetForm(data={'email': email})
+        if form.is_valid():
+            form.save(
+                request=request,
+                use_https=request.is_secure(),
+            ) #uses configured EMAIL_BACKEND
+            return Response({"detail": "Password reset email sent."}, status=status.HTTP_200_OK)
+        return Response(form.errors, status=status.HTTP_400_BAD_REQUEST)
     
 class HostelBlockListCreateView(generics.ListCreateAPIView):
     queryset = HostelBlock.objects.all()

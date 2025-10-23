@@ -1,5 +1,9 @@
 from django.urls import path
 from .views import *
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
 
 urlpatterns = [
     path('api/signup/', UserSignupAPIView.as_view(), name='api_signup'),
@@ -17,4 +21,8 @@ urlpatterns = [
     path('api/bedspace/<int:pk>/', BedspaceDetailView.as_view(), name='api_bedspace_detail'),
     path('api/profile/', UserProfileView.as_view(), name='api_user_profile'),
     path('bedspaces/<int:bedspace_id>/assign/', AssignBedspaceView.as_view(), name='assign_bedspace'),
+    path('token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/logout/', LogoutView.as_view(), name='auth_logout'),
+    path('auth/password-reset/', PasswordResetView.as_view(), name='auth_password_reset'),
 ]

@@ -97,7 +97,7 @@ class BedspaceSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         # occupant will be set from requst.user in view; allow passing user via context
-        occupant = data.get('occupant') or self.context('request').user
+        occupant = data.get('occupant') or (self.context['request'].user if self.context.get('request') else None)
         if not occupant or not getattr(occupant, 'gender', None):
             raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
         return data
