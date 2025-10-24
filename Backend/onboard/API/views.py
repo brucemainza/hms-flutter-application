@@ -11,6 +11,40 @@ from ..service import assign_bedspace_to_user as assign_bedspace
 from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 
+class OnboardingOptionsView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        """
+        Returns a small JSON structure describing required/optional fields based on user role.
+        Client can use this to dynamically build onboarding forms.
+        """
+        # base fields any signup needs
+        common_required = ["email", "name", "password", "confirm_password", "role"]
+        # derive role choice from the User model (role field choices)
+        try:
+            role_chioces = User._meta.get_field('role').choices
+        except Exception:
+            # fallback if field not found
+            role_choices = [("student", "Student"), ("SuperAdmin", "Landlord"),]
+
+        roles = {}
+        for key, display in role_choices:
+            if key == "student":
+                roles[key] = {
+                    "display": display,
+                    "required_fields": common_required + ["university", "studentid"],
+                    "optional_fields": ["gender", "dob", "phone", "emergencyCont", "address", "profile_picture"]
+                }
+            elif key == "SuperAdmin":
+                roles[key] = {
+                    "display": display,
+                    "required_fields": common_required,
+                    "optional_fields": ["phone", "gender"]
+                }
+
+        return Response({"roles": roles})
+
 
 class UserSignupAPIView(generics.CreateAPIView):
     serializer_class = UserSignupSerializer
@@ -156,7 +190,7 @@ class FinancialReportView(generics.GenericAPIView):
         return Response(report_data, status=status.HTTP_200_OK)
 
 class DamageReportView(generics.GenericAPIView):
-    permission_classes = [IsAdminUser | IsLandlordUser]
+    permission_classes = [IsLandlordUser]
 
     def get(self, request, *args, **kwargs):
         # Placeholder for damage report logic

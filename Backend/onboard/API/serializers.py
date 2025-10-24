@@ -46,8 +46,6 @@ class UserSignupSerializer(serializers.ModelSerializer):
             group_name = 'Student'
         elif role == 'SuperAdmin':
             group_name = 'Landlord'
-        elif role == 'Admin':
-            group_name = 'Staff'
         if group_name:
             group, created = Group.objects.get_or_create(name=group_name)
             user.groups.add(group)
