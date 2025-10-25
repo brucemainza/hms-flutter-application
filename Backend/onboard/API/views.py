@@ -248,3 +248,25 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = [AllowAny]
     def get_object(self):
         return self.request.user
+
+class TenantRegisterView(APIView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request, *args, **kwargs):
+        data = request.data.copy()
+        data['role'] = 'student' # server-enforced role
+        serializer = UserSignupSerializer(data=data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "Tenant registered successfully"}, status=status.HTTP_201_CREATED)
+
+class LandlordRegisterView(APIView):
+    permission_classes = (AllowAny)
+
+    def post(self, request, *args, **kwargs):
+        data = request.data.copy()
+        data['role'] = 'SuperAdmin' # server-enforced role
+        serializer = UserSignupSerializer(data=data, context={'request', request})
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response({'detail': 'Landlord registered - pending verification'}, status=status.HTTP_201_CREATED)

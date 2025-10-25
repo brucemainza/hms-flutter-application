@@ -24,7 +24,7 @@ def assign_landlord_permissions(user):
 class UserSignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['name', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'address', 'university', 'studentid', 'profile_picture', 'role']
+        fields = ['name', 'gender', 'dob', 'email','nrc', 'phone', 'emergencyCont', 'address', 'university', 'studentid', 'profile_picture','ownership_proof', 'role']
 
     def validate(self, data):
         role = data.get('role')
@@ -35,7 +35,10 @@ class UserSignupSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({field: f"{field} is required for students."})
         elif role == 'SuperAdmin':
             #Add any specific validations for SuperAdmin if needed
-            pass
+            required_fields = ['nrc', 'ownership_proof']
+            for field in required_fields:
+                if not data.get(field):
+                    raise serializers.ValidationError({field: f"{field} is required for SuperAdmin."})
         return data
     
     def create(self, validated_data):

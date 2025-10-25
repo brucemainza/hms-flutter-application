@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.exceptions import ValidationError
+from .validators import *
 
 GENDER_CHOICES = [
         ('male', 'Male'),
@@ -50,14 +51,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
+    # nrc_number = models.IntegerField(max_length= 8)
     dob = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
     phone = models.CharField(max_length=20, null=True, blank=True)
     emergencyCont = models.CharField(max_length=20, null=True, blank=True)
     address = models.CharField(max_length=255, null=True, blank=True)
     university = models.CharField(max_length=100, null=True, blank=True)
-    studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True)
-    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True)
+    studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True, validators=[validate_image])
+    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True, validators=[validate_image])
+    ownership_proof = models.ImageField(upload_to='ownership_proofs/', null=True, blank=True, validators=[validate_image])
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
@@ -86,7 +89,7 @@ class HostelBlock(models.Model):
     gender_policy = models.CharField(max_length=10, choices=POLICY_CHOICES, default='co')
     # Manager is a foreign key to User
     manager = models.ForeignKey(User, on_delete=models.CASCADE)
-    picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True)
+    picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True, validators=[validate_image])
     description = models.TextField(null=True, blank=True)
 
     def __str__(self):

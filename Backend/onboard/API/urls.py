@@ -25,5 +25,7 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('auth/logout/', LogoutView.as_view(), name='auth_logout'),
     path('auth/password-reset/', PasswordResetView.as_view(), name='auth_password_reset'),
-    path("onboarding/options/", OnboardingOptionsView.as_view(), name="onboarding_options"),
+    path('onboarding/options/', OnboardingOptionsView.as_view(), name="onboarding_options"),
+    path('register/tenant/', TenantRegisterView.as_view(), name='register_tenant'),
+    path('register/landlord/', LandlordRegisterView.as_view(), name='register_landlord'),
 ]
