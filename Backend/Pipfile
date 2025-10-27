@@ -9,6 +9,8 @@ django-rest-framework = "*"
 django = "*"
 djangorestframework = "*"
 djangorestframework-simplejwt = "*"
+django-filter = "*"
+drf-yasg = "*"
 
 [dev-packages]
 
