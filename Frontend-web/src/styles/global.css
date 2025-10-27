@@ -1,0 +1,25 @@
+@import './variables.css';
+@import './typography.css';
+
+html {
+  font-family: var(--font-family);
+  color: var(--color-text-strong);
+  background-color: var(--color-bg);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* === AUTO DETECT SYSTEM THEME === */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #97C8FC;
+    --color-bg: #131619;
+    --color-text-strong: #FFFFFF;
+    --color-text-weak: #CED3D9;
+    --color-stroke-strong: #959DA6;
+    --color-stroke-weak: #363B40;
+    --color-fill: #1F2226;
+    --color-raised: #1D2126;
+    --color-overlay: #292E33;
+    --color-depth: #1F2226;
+  }
+}

@@ -1,0 +1,36 @@
+h1 {
+  font-size: var(--h1-size);
+  line-height: 36px;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: var(--h2-size);
+  line-height: 32px;
+}
+h3 {
+  font-size: var(--h3-size);
+  line-height: 28px;
+}
+body {
+  font-size: var(--body-size);
+  line-height: 24px;
+}
+
+/* === RESPONSIVE TYPOGRAPHY === */
+/* Tailwind-style breakpoints but using plain CSS */
+@media (min-width: 640px) { /* sm */
+  :root {
+    --h1-size: 32px;
+    --h2-size: 28px;
+    --h3-size: 22px;
+    --body-size: 17px;
+  }
+}
+@media (min-width: 1024px) { /* lg */
+  :root {
+    --h1-size: 36px;
+    --h2-size: 32px;
+    --h3-size: 24px;
+    --body-size: 18px;
+  }
+}
