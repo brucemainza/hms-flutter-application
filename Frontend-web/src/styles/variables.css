@@ -1,7 +1,8 @@
+/* variables.css */
+
+/* === LIGHT THEME (default) === */
 :root {
   /* === COLOR PALETTE === */
-
-  /* Light mode */
   --color-primary: #007BFF;
   --color-bg: #FFFFFF;
   --color-text-strong: #1A2B3D;
@@ -13,22 +14,40 @@
   --color-overlay: #FFFFFF;
   --color-depth: #E6ECF2;
 
-  /* === SPACING (8pt system) === */
-  --space-xxs: 4px;
-  --space-xs: 8px;
-  --space-s: 16px;
-  --space-m: 24px;
-  --space-l: 32px;
-  --space-xl: 48px;
-  --space-xxl: 80px;
-  --space-xxxl: 160px;
-
   /* === TYPOGRAPHY (Inter) === */
   --font-family: 'Inter', sans-serif;
-  --h1-size: 28px;
-  --h2-size: 24px;
-  --h3-size: 20px;
-  --body-size: 16px;
-  --small-size: 14px;
-  --tiny-size: 12px;
+
+  /* Font Sizes (relative to root = 16px) */
+  --h1-size: 1.75rem; /* 28px */
+  --h2-size: 1.5rem;  /* 24px */
+  --h3-size: 1.25rem; /* 20px */
+  --body-size: 1rem;  /* 16px */
+  --small-size: 0.875rem; /* 14px */
+  --tiny-size: 0.75rem; /* 12px */
+
+  /* === SPACING (8pt system) === */
+  --space-xxs: 0.25rem; /* 4px */
+  --space-xs: 0.5rem;   /* 8px */
+  --space-s: 1rem;      /* 16px */
+  --space-m: 1.5rem;    /* 24px */
+  --space-l: 2rem;      /* 32px */
+  --space-xl: 3rem;     /* 48px */
+  --space-xxl: 5rem;    /* 80px */
+  --space-xxxl: 10rem;  /* 160px */
+}
+
+/* === DARK THEME (auto-switch based on system) === */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #97C8FC;
+    --color-bg: #131619;
+    --color-text-strong: #FFFFFF;
+    --color-text-weak: #CED3D9;
+    --color-stroke-strong: #959DA6;
+    --color-stroke-weak: #363B40;
+    --color-fill: #1F2226;
+    --color-raised: #1D2126;
+    --color-overlay: #292E33;
+    --color-depth: #1F2226;
+  }
 }
