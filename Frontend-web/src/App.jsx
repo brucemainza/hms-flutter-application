@@ -1,15 +1,17 @@
-import React from 'react';
-import Navbar from './components/Navbar';
+import { Routes, Route,} from 'react-router-dom';
+import Login from './pages/Login';
+import GetApp from './pages/GetApp';
+import Onboarding from './pages/Onboarding';
 
-function App() {
+export default function App() {
+
   return (
     <>
-      <Navbar />
-      <main>
-        <h1>Welcome to HMS</h1>
-      </main>
+      <Routes>
+        <Route path="/login" element={<Onboarding />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/get-app" element={<GetApp />} />
+      </Routes>
     </>
   );
 }
-
-export default App;
