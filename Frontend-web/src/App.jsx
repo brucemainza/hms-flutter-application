@@ -8,7 +8,7 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/login" element={<Onboarding />} />
+        <Route path="/" element={<Onboarding />} />
         <Route path="/login" element={<Login />} />
         <Route path="/get-app" element={<GetApp />} />
       </Routes>
