@@ -1,14 +1,15 @@
 import React from 'react';
+import Navbar from './components/Navbar';
 
 function App() {
- 
   return (
-  <div>
-    <h1>Hostel Management System</h1>
-    <p>Welcome to the HMS dashboard interface.</p>
-    <small>Version 1.0</small>
-  </div> 
-)
+    <>
+      <Navbar />
+      <main>
+        <h1>Welcome to HMS</h1>
+      </main>
+    </>
+  );
 }
 
-export default App
+export default App;
