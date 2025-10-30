@@ -163,3 +163,13 @@ class Bedspace(models.Model):
 
     def __str__(self):
         return f"{self.room.block.name} - Room {self.room.room_number} - Bed {self.bed_number}"
+    
+class Wishlist(models.Model):
+    user = models.ForeignKey(User, related_name='wishlist', on_delete=models.CASCADE)
+    block = models.ForeignKey(HostelBlock, related_name='wishlisted_by', on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ('user', 'block')  # Prevent duplicate wishlist entries
+
+    def __str__(self):
+        return f"{self.user.email} - {self.block.name}"
