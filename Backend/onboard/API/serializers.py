@@ -44,16 +44,17 @@ class UserSignupSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         role = validated_data.get('role')
         user = super().create(validated_data)
-        group_name = None
+
+        # Map app role -> Canonical group name
         if role == 'student':
-            group_name = 'Student'
+            group_name = 'Tenant'
         elif role == 'SuperAdmin':
             group_name = 'Landlord'
+        else:
+            group_name = None
+
         if group_name:
-            group, created = Group.objects.get_or_create(name=group_name)
-            user.groups.add(group)
-        if role:
-            group, created = Group.objects.get_or_create(name=role)
+            group, _ = Group.objects.get_or_create(name=group_name)
             user.groups.add(group)
             if role == 'SuperAdmin':
                 assign_landlord_permissions(user)

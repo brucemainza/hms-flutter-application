@@ -10,6 +10,7 @@ from ..permissions import *
 from ..service import assign_bedspace_to_user as assign_bedspace
 from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
+from django.apps import apps
 
 class OnboardingOptionsView(APIView):
     permission_classes = [AllowAny]
@@ -23,7 +24,7 @@ class OnboardingOptionsView(APIView):
         common_required = ["email", "name", "password", "confirm_password", "role"]
         # derive role choice from the User model (role field choices)
         try:
-            role_chioces = User._meta.get_field('role').choices
+            role_choices = User._meta.get_field('role').choices
         except Exception:
             # fallback if field not found
             role_choices = [("student", "Student"), ("SuperAdmin", "Landlord"),]
@@ -43,7 +44,7 @@ class OnboardingOptionsView(APIView):
                     "optional_fields": ["phone", "gender"]
                 }
 
-        return Response({"roles": roles})
+        return Response({"roles": roles}, status=200)
 
 
 class UserSignupAPIView(generics.CreateAPIView):
@@ -129,10 +130,57 @@ class HostelBlockListCreateView(generics.ListCreateAPIView):
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    permission_classes = [IsLandlordOrReadOnly]
+    permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ['name', 'location']  # Add fields you want to filter
     search_fields = ['name', 'location']     # Add fields you want to search by
+
+    def get(self, request, *args, **kwargs):
+        """
+        Return list of hostel blocks with:
+          - id, name, location
+          - available_rooms_count (sum of empty bedspaces across rooms in the block)
+          - has_vacancy (boolean)
+          - min_price (lowest room.price_per_month in the block) or null
+          - is_in_wishlist (bool) if authenticated user
+          -wishlist_count (total number of wishlists containing this block)
+        """
+
+        try:
+            Wishlist = apps.get_model('onboard', 'Wishlist')
+        except (LookupError, ValueError):
+            Wishlist = None
+
+        blocks = HostelBlock.objects.all().order_by('name')
+        data = []
+        for block in blocks:
+            rooms = Room.objects.filter(block=block).prefetch_related('bedspaces')
+            available_count = 0
+            prices = []
+            for r in rooms:
+                available_count += r.bedspaces.filter(occupant__isnull=True).count()
+                if getattr(r, "price_per_month", None) is not None:
+                    prices.append(r.price_per_month)
+            min_price = min(prices) if prices else None
+
+            # Wishlist info
+            wishlist_count = Wishlist.objects.filter(block=block).count() if Wishlist else 0
+            is_in_wishlist = False
+            if Wishlist is not None and request.user.is_authenticated:
+                is_in_wishlist = Wishlist.objects.filter(block=block, user=request.user).exists()
+
+            data.append({
+                "id": block.id,
+                "name": getattr(block, "name", None),
+                "location": getattr(block, "location", None),
+                "available_bedspaces": available_count,
+                "has_vacancy": available_count > 0,
+                "min_price": min_price,
+                "wishlist_count": wishlist_count,
+                "is_in_wishlist": is_in_wishlist,
+            })
+        return Response(data, status=status.HTTP_200_OK)
+
 
 class RoomListCreateView(generics.ListCreateAPIView):
     queryset = Room.objects.all()
@@ -266,7 +314,7 @@ class LandlordRegisterView(APIView):
     def post(self, request, *args, **kwargs):
         data = request.data.copy()
         data['role'] = 'SuperAdmin' # server-enforced role
-        serializer = UserSignupSerializer(data=data, context={'request', request})
+        serializer = UserSignupSerializer(data=data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response({'detail': 'Landlord registered - pending verification'}, status=status.HTTP_201_CREATED)

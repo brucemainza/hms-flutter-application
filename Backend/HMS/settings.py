@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'onboard',
+    'apply',
     'drf_yasg',
     'django_filters',
 ]
