@@ -13,13 +13,11 @@ User = settings.AUTH_USER_MODEL
 STATUS_PENDING = "PENDING"
 STATUS_APPROVED = "APPROVED"
 STATUS_REJECTED = "REJECTED"
-STATUS_CANCELLED = "CANCELLED"
 
 STATUS_CHOICES = [
     (STATUS_PENDING, "Pending"),
     (STATUS_APPROVED, "Approved"),
     (STATUS_REJECTED, "Rejected"),
-    (STATUS_CANCELLED, "Cancelled"),
 ]
 
 class Application(models.Model):
@@ -46,4 +44,30 @@ class Application(models.Model):
 
         return super().clean()
     
-    
+    def approve(self, by_user):
+        """Approve the application and atomically assign the bedspace using onboard.service.assign_bedspace"""
+        if self.status != STATUS_PENDING:
+            raise ValidationError("Only pending applications can be approved.")
+        
+        with transaction.atomic():
+            # call existing atomic assign service (raises validation error on failure)
+            assigned = assign_bedspace_to_user(self.applicant, self.bedspace.pk)
+            # if assign_bedspace succeeded, record approval
+            self.status = STATUS_APPROVED
+            self.processed_at = timezone.now()
+            self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
+            self.save(update_fields=["status", "processed_at", "processed_by"])
+            return assigned
+
+    def reject(self, by_user, reason=None):
+        if self.status != STATUS_PENDING:
+            raise ValidationError("Only pending applications can be rejected.")
+        self.status = STATUS_REJECTED
+        self.processed_at = timezone.now()
+        self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
+        if reason:
+            # append reason to message for audit
+            self.message = (self.message or "") + f"\n\n[Rejected reason]: {reason}"
+        self.save(update_fields=["status", "processed_at", "processed_by", "message"])
+        return self
+       
