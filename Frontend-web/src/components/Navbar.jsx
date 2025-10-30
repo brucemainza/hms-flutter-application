@@ -23,8 +23,8 @@ const Navbar = () => {
 
   return (
     <nav className="navbar">
-      <h1 className="navbar-title">Hostel Management System</h1>
-      <button className="navbar-btn" onClick={handleButtonClick}>
+      <h1 className="navbar-title">Hostel Management</h1>
+      <button className="btn-primary" onClick={handleButtonClick}>
         {isMobile ? "Download App" : "Login"}
       </button>
     </nav>

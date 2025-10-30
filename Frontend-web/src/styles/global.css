@@ -1,5 +1,6 @@
 @import './variables.css';
 @import './typography.css';
+@import './components.css';
 
 /* === CSS RESET & BASE STYLES === */
 * {

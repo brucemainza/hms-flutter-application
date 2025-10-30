@@ -48,6 +48,7 @@
   padding: var(--space-s) var(--space-m);
   border-radius: 6px;
   cursor: pointer;
+  font-size: var(--body-size);
   font-weight: 500;
   transition: opacity 0.2s ease;
   width: 100%;
@@ -104,9 +105,9 @@
   min-height: auto;
 }
 }
-@media(max-width: 840px){
+ @media(min-width: 740px){
   .onboarding-container {
   margin-top: var(--space-s);
   min-height: 60vh;
 }
-}
+} 

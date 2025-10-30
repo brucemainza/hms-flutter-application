@@ -1,0 +1,67 @@
+/* === COMPONENT STYLES === */
+
+/* --- Primary Button --- */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--space-xs);
+  background-color: var(--color-primary, #007bfe);
+  box-shadow: inset 0px 4px 4px #009dff, 0px 2px 3px #1a2b3d33;
+  padding: 0.75rem var(auto);
+  color: #ffffff;
+  font-family: Inter, Helvetica, sans-serif;
+  font-size: var(--body-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Hover */
+.btn-primary:hover:not(:disabled) {
+  background-color: #007bfecc; /* slightly transparent */
+}
+
+/* Active/Pressed */
+.btn-primary:active:not(:disabled) {
+  background-color: #1a2b3d;
+  box-shadow: none;
+}
+
+/* Focus (for accessibility) */
+.btn-primary:focus-visible {
+  outline: 3px solid rgba(0, 123, 254, 0.4);
+  outline-offset: 2px;
+}
+
+/* Disabled */
+.btn-primary:disabled {
+  background-color: #e9ebed;
+  color: #718096;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* === DARK MODE VARIANTS === */
+@media (prefers-color-scheme: dark) {
+  .btn-primary {
+    background-color: var(--color-primary); /* Deep blue tone for dark mode */
+    color: var(--color-bg);
+    box-shadow: inset 0px 4px 4px #B2D7FF, 0px 2px 3px rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: #CCE5FF;
+    box-shadow: none;
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background-color: #86A2BF;
+  }
+
+  .btn-primary:disabled {
+    background-color: #334155;
+    color: #94a3b8;
+  }
+}
