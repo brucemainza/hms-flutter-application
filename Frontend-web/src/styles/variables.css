@@ -1,4 +1,6 @@
 /* variables.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
 
 /* === LIGHT THEME (default) === */
 :root {
@@ -15,7 +17,7 @@
   --color-depth: #E6ECF2;
 
   /* === TYPOGRAPHY (Inter) === */
-  --font-family: 'Inter', sans-serif;
+  --font-family: Inter, sans-serif;
 
   /* Font Sizes (relative to root = 16px) */
   --h1-size: 1.75rem; /* 28px */
