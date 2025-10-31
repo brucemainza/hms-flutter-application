@@ -1,19 +1,16 @@
-import { Routes, Route,} from 'react-router-dom';
-import Onboarding from './pages/Onboarding';
-import Login from './pages/Login';
-import GetApp from './pages/GetApp';
-
+import { Routes, Route } from "react-router-dom";
+import Login from "./pages/Login";
+import Onboarding from "./pages/Onboarding";
 
 export default function App() {
-
   return (
-    
     <>
-    <Onboarding />
       <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/get-app" element={<GetApp />} />
+        {/* 👇 temporarily make this your default route while working on it */}
+        <Route path="/Onboarding" element={<Onboarding />} />
+
+        {/* later you can change this back to Login or Home */}
+        <Route path="/" element={<Login />} />
       </Routes>
     </>
   );
