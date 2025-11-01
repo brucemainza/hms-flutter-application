@@ -5,20 +5,22 @@ export default function Login() {
   return (
     <div className="login-container">
       <div className="login-wrapper">
-        <h1 className="login-title">Welcome Back!</h1>
-        <p className="login-subtitle">
-          Log in to continue your hostel search and manage your applications.
-        </p>
-
+        <div className="login-header">
+          <h1 className="login-title">Welcome Back!</h1>
+          <p className="login-subtitle">
+            Log in to continue your hostel search and manage your applications.
+          </p>
+        </div>
         <form className="form">
           <div className="flex-column">
             <label htmlFor="">Email</label>
           </div>
-          <div className="inputForm">
+          <div className="inputForm label-1">
             <input
               type="email"
               className="input"
               placeholder="Enter your email"
+              required
             />
           </div>
           <div className="flex-column">
@@ -42,40 +44,21 @@ export default function Login() {
             </svg>
           </div>
           <div className="flex-row">
-            <div>
-              {/* {<input type="checkbox" />} */}
+            <div class="remember-me">
               <div class="wrap-check-29">
                 <div class="cbx">
                   <input id="cbx-29" type="checkbox" />
                   <label for="cbx-29"></label>
-                  <svg width="15" height="14" viewbox="0 0 15 14" fill="none">
+                  <svg width="15" height="14" viewBox="0 0 15 14" fill="none">
                     <path d="M2 8.36364L6.23077 12L13 2"></path>
                   </svg>
                 </div>
-                {/* { Gooey Effect} */}
-                <svg xmlns="http://www.w3.org/2000/svg" version="1.1">
-                  <defs>
-                    <filter id="goo-12">
-                      <fegaussianblur
-                        in="SourceGraphic"
-                        stddeviation="4"
-                        result="blur"
-                      ></fegaussianblur>
-                      <fecolormatrix
-                        in="blur"
-                        mode="matrix"
-                        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -7"
-                        result="goo-12"
-                      ></fecolormatrix>
-                      <feblend in="SourceGraphic" in2="goo-12"></feblend>
-                    </filter>
-                  </defs>
-                </svg>
               </div>
-              <label htmlFor="" className="p">
-                remember me
+              <label for="cbx-29" class="remember-label">
+                Remember me
               </label>
             </div>
+
             <span className="span">Forgot Password?</span>
           </div>
           <button className="btn-primary">Login</button>

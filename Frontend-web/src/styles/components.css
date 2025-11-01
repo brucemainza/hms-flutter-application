@@ -57,7 +57,7 @@
   }
 
   .btn-primary:active:not(:disabled) {
-    background-color: #86a2bf;
+    background-color: #698ebf;
   }
 
   .btn-primary:disabled {
@@ -92,26 +92,30 @@
 .wrap-check-29 input[type="checkbox"]:focus {
   outline: 0;
 }
+
 .wrap-check-29 .cbx {
   width: 24px;
   height: 24px;
-  top: calc(50vh - 12px);
-  left: calc(50vw - 12px);
+  position: relative; /* optional for child positioning */
+  /* REMOVE these ↓ */
+  /* top: calc(50vh - 12px); */
+  /* left: calc(50vw - 12px); */
 }
+
 .wrap-check-29 .cbx input {
   position: absolute;
   top: 0;
   left: 0;
   width: 24px;
   height: 24px;
-  border: 2px solid var(--color-stroke-weak);
-  border-radius: 50%;
+  border: 1.5px solid var(--color-stroke-weak);
+  border-radius: var(--space-xxs);
 }
 .wrap-check-29 .cbx label {
   width: 24px;
   height: 24px;
   background: none;
-  border-radius: 50%;
+  border-radius: var(--space-xxs);
   position: absolute;
   top: 0;
   left: 0;
