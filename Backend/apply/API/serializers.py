@@ -5,12 +5,27 @@ from onboard.models import Bedspace, Room
 class ApplicationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
-        fields = ("id", "bedspace", "message")
+        fields = ("id", "block",)
         read_only_fields = ("id",)
+
+    """
+    def validate(self,data):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        # prevent user applying if they already have an assigned bedspace
+        if user and Bedspace.objects.filter(occupant=user).exists():
+            raise serializers.ValidationError({"detail": "You already have an assigned bedspace"})
+        return data
     
-    def validate_bedspace(self, value):
-        if value.occupant is not None:
-            raise serializers.ValidationError("Bedspace already occupied")
+    def create(self, validated_data):
+        user = self.context['request'].user
+        return Application.objects.create(applicant=user, **validated_data)
+
+    """
+    
+    def validate_block(self, value):
+        if value is None:
+            raise serializers.ValidationError("Block is required")
         return value
     
     def validate(self, data):
@@ -23,6 +38,7 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         user = self.context['request'].user
         return Application.objects.create(applicant=user, **validated_data)
+    
 
 class BedspaceInfoSerializer(serializers.ModelSerializer):
     class Meta:
