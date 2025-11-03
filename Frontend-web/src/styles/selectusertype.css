@@ -46,6 +46,7 @@
   align-items: center;
   gap: var(--space-s);
   padding: calc(var(--space-s) * 0.9);
+  margin: 0 var(--space-xxl);
   border-radius: 12px;
   border: 1.5px solid var(--color-stroke-weak);
   background: var(--color-raised);
@@ -142,6 +143,7 @@
 /* Continue button uses your primary button style but full width */
 .continue-btn {
   width: 100%;
+  max-width: 32rem;
   margin-top: var(--space-m);
   padding: var(--space-s);
   border-radius: 10px;
@@ -155,11 +157,16 @@
   }
   .user-type-card {
     padding: calc(var(--space-s) * 0.8);
+    margin: 0;
   }
   .user-icon {
     flex: 0 0 40px;
     height: 40px;
     font-size: 1.4rem;
     border-radius: 8px;
+  }
+
+  .continue-btn {
+    margin-top: var(--space-m);
   }
 }
