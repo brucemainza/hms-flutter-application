@@ -44,7 +44,7 @@ class CustomUserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     # Define possible roles for users
     ROLE_CHOICES = [
-        ('student', 'Student'),
+        ('student', 'Tenant'),
         ('SuperAdmin', 'Landlord'),
     ]
     is_superuser = models.BooleanField(default=False)
