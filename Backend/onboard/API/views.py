@@ -300,6 +300,12 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 class TenantRegisterView(APIView):
     permission_classes = (AllowAny,)
 
+    def get(self, request, *args, **kwargs):
+        #return onboarding metadata for tenant registration
+        resp = OnboardingOptionsView().get(request)
+        role_data = resp.data.get('roles', {}).get('student', {})
+        return Response(role_data, status=status.HTTP_200_OK)
+
     def post(self, request, *args, **kwargs):
         data = request.data.copy()
         data['role'] = 'student' # server-enforced role
@@ -310,6 +316,12 @@ class TenantRegisterView(APIView):
 
 class LandlordRegisterView(APIView):
     permission_classes = (AllowAny)
+
+    def get(self, request, *args, **kwargs):
+        #return onboarding metadata for landlord registration
+        resp = OnboardingOptionsView().get(request)
+        role_data = resp.data.get('roles', {}).get('SuperAdmin', {})
+        return Response(role_data, status=status.HTTP_200_OK)
 
     def post(self, request, *args, **kwargs):
         data = request.data.copy()
