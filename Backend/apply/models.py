@@ -224,3 +224,87 @@ class Application(models.Model):
         self.save(update_fields=["status", "processed_at", "processed_by", "message"])
         return self
        
+# --- Contract templates and contracts models ---
+class ContractTemplate(models.Model):
+    """
+    Landlord creates a reusable template for a HostelBlock.
+    Template text may include placeholders like {applicant_name}, {start_date}, {end_date}, etc.
+    """
+    block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='contract_templates')
+    landlord = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='contract_templates')
+    title = models.CharField(max_length=200)
+    body = models.TextField(help_text="Template text with placeholders")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('block', 'title')
+        ordering = ['-created_at']
+
+    def __call__(self, *args, **kwds):
+        return f"{self.block} - {self.title}"
+    
+class Contract(models.Model):
+    """
+    Contract instance linked to an application.
+    - Landlord creates a template (optional)
+    - A contract instance holds the filled fields and the uploaded signed document.
+    - Once signed_contract is uploaded the contract is marked immutable.
+    """
+
+    application = models.OneToOneField('apply.Application', on_delete=models.CASCADE, related_name='contract')
+    template = models.ForeignKey(ContractTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name='contracts')
+
+    # Filled fields (applicant provided)
+    applicant_name = models.CharField(max_length=200)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    stay_duration_months = models.PositiveIntegerField(null=True, blank=True)
+
+    # applicant signature (text or base64 stamp) and timestamp
+    signature_text = models.TextField(null=True, blank=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+    signed_by_applicant = models.BooleanField(default=False)
+
+    # final signed copy (PDF/Image)
+    signed_document = models.FileField(upload_to='contracts/signed/', null=True, blank=True)
+    immutable = models.BooleanField(default=False)  # once signed document is uploaded, contract becomes immutable
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def clean(self):
+        # if immutable, prevent changes
+        if self.pk and self.immutable:
+            #if an attempt to change any field is made, raise error
+            orig = Contract.objects.filter(pk=self.pk).first()  
+            if orig:
+                immutable_fields = ['template', 'applicant_name', 'start_date', 'end_date', 'stay_duration_months', 'signature_text', 'signed_at', 'signed_by_applicant']
+                for f in immutable_fields:
+                    if getattr(orig, f) != getattr(self, f):
+                        raise ValidationError("Cannot modify an immutable contract.")
+        return super().clean()
+
+    def mark_immutable(self):
+        """Mark the contract as immutable (after signed document upload)"""
+        if not self.signed_document:
+            raise ValidationError("Cannot mark contract as immutable without a signed document.")
+        self.immutable = True
+        self.save(update_fields=['immutable'])
+
+    def upload_signed_document(self, document_file):
+        """
+        Upload the final signed document (PDF/image). This will set signed_at and immutable.
+        Callers should ensure only applicant or landlord uploads.
+        """
+        if self.immutable:
+            raise ValidationError("Contract is already final and immutable.")
+        self.signed_document = document_file
+        self.signed_at = timezone.now()
+        self.signed_by_applicant = True  # assuming applicant uploads the signed document
+
+        self.mark_immutable()
+        self.save(update_fields=['signed_document', 'signed_at', 'signed_by_applicant',])
+        return self
