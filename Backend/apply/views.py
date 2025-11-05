@@ -18,45 +18,81 @@ def _is_block_manager(user, block):
     return user.groups.filter(name="Landlord").exists()
 
 class ApplicationCreateView(generics.CreateAPIView):
-    permission_classes = [AllowAny]
+    """Students create block-level applications. Authentication required."""
+    permission_classes = [IsAuthenticated]
     serializer_class = ApplicationCreateSerializer
     queryset = Application.objects.all()
 
     def perform_create(self, serializer):
-        serializer.save()
+        serializer.save(applicant=self.request.user)
 
 class UserApplicationListView(generics.ListAPIView):
-    permission_classes = [IsLandlordUser]
+    """List applications made by the authenticated user."""
+    permission_classes = [IsAuthenticated]
     serializer_class = ApplicationDetailSerializer
 
     def get_queryset(self):
         return Application.objects.filter(applicant = self.request.user).order_by("-created_at")
     
+class LandlordApplicationListView(generics.ListAPIView):
+    """List all applications for blocks managed by the landlord/block manager."""
+    permission_classes = [IsLandlordUser]
+    serializer_class = ApplicationDetailSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        # blocks managed by this user
+        blocks = HostelBlock.objects.filter(manager=user)
+        return Application.objects.filter(bedspace__room__block__in=blocks).order_by("-created_at")
+    
 class ApplicationReviewView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated, IsLandlordUser]
+    """
+    Landlord/block manager can approve or reject applications for their blocks.
+    
+    POST body:
+    - action: "approve" or "reject"
+    - accept_deadline: ISO datetime string (required if action is "approve")
+    - reason: string (optional, if action is "reject")
+    """
+    permission_classes = [IsLandlordUser]
     serializer_class = ApplicationDetailSerializer
 
     def post(self, request, pk, *args, **kwargs):
-        """
-        POST with {"action": "approve"} or {"action": "reject", "reason": "..."}
-        Only block manager / landlord can approve/reject.
-        """
-
         app = get_object_or_404(Application, pk=pk)
-        block = app.bedspace.room.block
+        block = app.block # application is block-level now
+
         if not _is_block_manager(request.user, block):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         
-        action = request.data.get("action")
+        action = (request.data.get("action") or "").lower()
         if action == "approve":
+            accept_deadline = request.data.get("accept_deadline")
+            if not accept_deadline:
+                return Response({"detail": "accept_deadline is required for approval."}, status=status.HTTP_400_BAD_REQUEST)
             try:
-                assigned = app.approve(by_user=request.user)
+                from django.utils.dateparse import parse_datetime
+                deadline_dt = parse_datetime(accept_deadline)
+                if deadline_dt is None:
+                    raise ValueError("Invalid datetime format.")
+                if timezone.is_naive(deadline_dt):
+                    from django.utils import timezone
+                    deadline_dt = timezone.make_aware(deadline_dt, timezone.get_current_timezone())
+            except Exception as exc:
+                return Response({"detail": f"Invalid accept_deadline: {str(exc)}"}, status=status.HTTP_400_BAD_REQUEST)
+            
+            try:
+                app.approve(by_user=request.user, accept_deadline=deadline_dt)
             except Exception as exc:
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-            return Response({"detail": "Approved", "bedspace_id": assigned.pk}, status=status.HTTP_200_OK)
+            return Response({"detail": "Approved", "accept_deadline": deadline_dt}, status=status.HTTP_200_OK)
+        
         elif action == "reject":
-            reason = request.data.get("reason")
-            app.reject(by_user=request.user, reason=reason)
-            return Response({"detail": "Rejected"}, status=status.HTTP_200_OK)
+            reason = request.data.get("reason", "")
+            try:
+                app.reject(by_user=request.user, reason=reason)
+            except Exception as exc:
+                return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Application rejected"}, status=status.HTTP_200_OK)
+        
         else:
-            return Response({"detail": "Unknown action"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Unknown action. Use 'approve' or 'reject'."}, status=status.HTTP_400_BAD_REQUEST)
