@@ -6,12 +6,12 @@ from rest_framework_simplejwt.views import (
 )
 
 urlpatterns = [
-    path('api/signup/', UserSignupAPIView.as_view(), name='api_signup'),
+   #Removed: path('api/signup/', UserSignupAPIView.as_view(), name='api_signup'),
     path('api/set_password/<int:user_id>/', PasswordSetupAPIView.as_view(), name='api_set_password'),
     path('api/hostel_blocks/', HostelBlockListView.as_view(), name='api_hostel_blocks'),
     path('api/hostel_blocks/<int:block_id>/rooms/', RoomListView.as_view(), name='api_rooms'),
     path('api/rooms/<int:room_id>/bedspaces/', BedspaceListView.as_view(), name='api_bedspaces'),
-    path('api/register/', RegisterUserView.as_view(), name='register'),
+   #Removed: path('api/register/', RegisterUserView.as_view(), name='register'),
     path('api/hostel_blocks/', HostelBlockListCreateView.as_view(), name='api_hostel_blocks_create'),  # Hostel Block Creation endpoint
     path('api/hostel_blocks/<int:block_id>/rooms/', RoomListCreateView.as_view(), name='api_rooms_create'),  # Room Creation endpoint
     path('api/rooms/<int:room_id>/bedspaces/', BedspaceListCreateView.as_view(), name='api_bedspaces_create'),  # Bedspace creation endpoint

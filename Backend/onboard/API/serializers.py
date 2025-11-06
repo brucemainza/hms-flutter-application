@@ -29,7 +29,7 @@ class UserSignupSerializer(serializers.ModelSerializer):
     def validate(self, data):
         role = data.get('role')
         if role == 'student':
-            required_fields = ['university','studentid','emergencyCont', 'dob']
+            required_fields = ['name','email','university','studentid','emergencyCont', 'dob']
             for field in required_fields:
                 if not data.get(field):
                     raise serializers.ValidationError({field: f"{field} is required for students."})

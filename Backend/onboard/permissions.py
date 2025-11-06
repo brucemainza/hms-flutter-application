@@ -10,7 +10,7 @@ class IsLandlordUser(BasePermission):
 class IsStudentUser(BasePermission):
     def has_permission(self, request, view):
         # User must be authenticated and have role 'student'
-        return request.user and request.user.is_authenticated and request.user.groups.filter(name='student').exists()
+        return request.user and request.user.is_authenticated and request.user.groups.filter(name='Tenant').exists()
     
 class IsLandlordOrReadOnly(BasePermission):
     """
