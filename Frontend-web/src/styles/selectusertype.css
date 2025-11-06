@@ -1,0 +1,172 @@
+/* src/styles/selectUserType.css */
+@import "./variables.css";
+
+/* Container + wrapper */
+.select-user-type-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  padding: var(--space-m);
+}
+
+.select-user-type-wrapper {
+  text-align: center;
+  width: 100%;
+  max-width: 720px;
+  padding: var(--space-m);
+}
+
+/* Header */
+.onboarding-title {
+  font-size: var(--h1-size);
+  font-weight: 700;
+  color: var(--color-text-strong);
+  margin-bottom: var(--space-xs);
+}
+
+.onboarding-subtitle {
+  color: var(--color-text-weak);
+  font-size: var(--body-size);
+  margin-bottom: var(--space-l);
+}
+
+/* Options layout */
+.user-type-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+}
+
+/* Card base */
+.user-type-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: calc(var(--space-s) * 0.9);
+  margin: 0 var(--space-xxl);
+  border-radius: 12px;
+  border: 1.5px solid var(--color-stroke-weak);
+  background: var(--color-raised);
+  cursor: pointer;
+  transition: transform 200ms ease, box-shadow 200ms ease,
+    border-color 200ms ease, background-color 200ms ease;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+}
+
+/* left icon */
+.user-icon {
+  font-size: 1.6rem;
+  flex: 0 0 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: transparent;
+}
+
+/* info block */
+.user-info {
+  text-align: left;
+  flex: 1 1 auto;
+}
+
+.user-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.user-description {
+  margin: 2px 0 0;
+  font-size: var(--body-size);
+  color: var(--color-text-weak);
+}
+
+/* right check (hidden by default) */
+.user-check {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex: 0 0 28px;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+/* Hover / focus */
+.user-type-card:hover,
+.user-type-card:focus {
+  border-color: var(--color-primary);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.06);
+  outline: none;
+}
+
+/* Focus visible (keyboard) */
+.user-type-card:focus-visible {
+  box-shadow: 0 0 0 4px rgba(7, 89, 255, 0.08);
+}
+
+/* Selected state */
+.user-type-card.selected {
+  border-color: var(--color-primary);
+  background: var(--color-fill);
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08);
+}
+
+.user-type-card.selected .user-check {
+  color: var(--color-primary); /* check becomes visible using currentColor */
+  transform: scale(1);
+}
+
+/* when not selected ensure check is hidden */
+.user-type-card .user-check svg {
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 160ms ease, transform 160ms ease;
+  color: currentColor;
+}
+
+.user-type-card.selected .user-check svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Continue button uses your primary button style but full width */
+.continue-btn {
+  width: 100%;
+  max-width: 32rem;
+  margin-top: var(--space-m);
+  padding: var(--space-s);
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* Small screens: keep stacked, slightly smaller padding */
+@media (max-width: 480px) {
+  .select-user-type-wrapper {
+    padding: var(--space-s);
+  }
+  .user-type-card {
+    padding: calc(var(--space-s) * 0.8);
+    margin: 0;
+  }
+  .user-icon {
+    flex: 0 0 40px;
+    height: 40px;
+    font-size: 1.4rem;
+    border-radius: 8px;
+  }
+
+  .continue-btn {
+    margin-top: var(--space-m);
+  }
+}

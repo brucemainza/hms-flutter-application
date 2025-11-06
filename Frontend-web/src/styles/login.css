@@ -1,0 +1,158 @@
+.login-container {
+  display: flex;
+  justify-content: center; /* Centers horizontally */
+  align-items: center; /* Centers vertically */
+  min-height: 100vh; /* Fills full screen height */
+  background-color: var(
+    --background-color
+  ); /* Optional: keep consistent with theme */
+  padding: 1rem; /* For small device spacing */
+  width: 100%;
+}
+
+.login-header {
+  text-align: center;
+}
+
+.login-subtitle {
+  width: auto;
+}
+
+.login-title {
+  font-size: var(--h1-size);
+  font-weight: 700;
+  color: var(--color-text-strong);
+  width: 100%;
+}
+
+/* From Uiverse.io by micaelgomestavares */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  background-color: var(--color-bg);
+  padding: var(--space-s);
+  margin: 0 auto;
+  width: 100%; /* takes full width of its parent */
+  max-width: 450px; /* keeps it from stretching too wide on desktops */
+  border-radius: 20px;
+  font-family: var(--font-family), "Segoe UI", sans-serif;
+  box-sizing: border-box; /* ensures padding doesn't overflow */
+}
+
+::placeholder {
+  font-family: var(--font-family);
+}
+
+.form button {
+  align-items: center;
+  margin-top: var(--space-l);
+}
+
+.flex-column,
+.inputForm {
+  min-width: 100%;
+  width: auto;
+}
+
+.label-1 {
+  margin-bottom: var(--space-s);
+}
+
+.flex-column > label {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.inputForm {
+  margin-top: 0;
+  border: 1.5px solid var(--color-stroke-weak);
+  border-radius: var(--space-xs);
+  height: var(--space-xl);
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-xs);
+  transition: 0.2s ease-in-out;
+}
+
+.input {
+  margin-left: 10px;
+  background-color: var(--color-bg);
+  border-radius: none;
+  border: none;
+  width: 85%;
+  height: 100%;
+}
+
+input[type="email"] {
+  color: var(--color-text-strong);
+  font-size: var(--space-s);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+input[type="password"] {
+  color: var(--color-text-strong);
+  font-size: var(--space-m);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+input::placeholder {
+  opacity: 1; /* Ensures it's visible if a browser default changes it */
+}
+
+/* 2. Hide the placeholder when the input field is focused (clicked) */
+input:focus::placeholder {
+  color: transparent; /* Makes the text invisible */
+  opacity: 0; /* Ensures cross-browser compatibility for hiding */
+}
+
+.input:focus {
+  outline: none;
+  caret-color: var(--color-primary);
+}
+
+.input::placeholder {
+  background-color: var(--color-bg);
+  color: var(--color-stroke-strong);
+  font-size: var(--body-size);
+}
+
+.inputForm:focus-within {
+  border: 1.5px solid var(--color-primary);
+}
+
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.flex-row > div > label {
+  font-size: var(--body-size);
+  color: var(--color-stroke-strong);
+  font-weight: 400;
+}
+
+.span {
+  font-size: var(--body-size);
+  margin-left: 5px;
+  color: var(--color-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.p {
+  text-align: center;
+  color: var(--color-text-weak);
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text-weak);
+}
