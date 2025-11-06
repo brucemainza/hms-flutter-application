@@ -5,7 +5,10 @@ from rest_framework import generics, status
 from .models import Application
 from apply.API.serializers import ApplicationCreateSerializer, ApplicationDetailSerializer
 from onboard.permissions import *
-from onboard.models import HostelBlock, Room, Bedspace
+from onboard.models import HostelBlock
+from .models import Application, ContractTemplate, Contract
+from .API.serializers import *
+from onboard.permissions import IsLandlordUser
 
 # Create your views here.
 
@@ -96,3 +99,72 @@ class ApplicationReviewView(generics.GenericAPIView):
         
         else:
             return Response({"detail": "Unknown action. Use 'approve' or 'reject'."}, status=status.HTTP_400_BAD_REQUEST)
+
+# Landlord creates templates for a block they manage
+class ContractTemplateCreateView(generics.CreateAPIView):
+    permission_classes = [IsLandlordUser]
+    serializer_class = ContractTemplateSerializer
+    queryset = ContractTemplate.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(landlord=self.request.user)
+
+# List contract templates for blocks managed by the landlord
+class ContractTemplateListView(generics.ListAPIView):
+    permission_classes = [IsLandlordUser]
+    serializer_class = ContractTemplateSerializer
+
+    def get_queryset(self):
+        block_id = self.request.query_params.get("block")
+        qs = ContractTemplate.objects.filter(landlord=self.request.user)
+        if block_id:
+            qs = qs.filter(block_id=block_id)
+        return qs.order_by("-created_at")
+
+# Applicant views/creates contract for their approved application
+class ContractDetailView(generics.RetrieveAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ContractSerializer
+    queryset = Contract.objects.all()
+
+    def get_object(self):
+        obj = super().get_object()
+        # only applicant or landlord may view/update (updates prevented once immutable)
+        user = self.request.user
+        if obj.application.applicant_id != user.pk and not obj.application.block.manager_id == user.pk and not user.groups.filter(name="Landlord").exists():
+            self.permission_denied(self.request, message="Not authorized to create contract for this application.")
+        return obj
+    
+class ContractCreateView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ContractSerializer
+    queryset = Contract.objects.all()
+
+    def perform_create(self, serializer):
+        # ensure creator is the applicant of the application
+        application = serializer.validated_data.get("application")
+        user = self.request.user
+        if application.applicant_id != user.pk:
+            self.permission_denied(self.request, message="Not authorized to create contract for this application.")
+        serializer.save()
+    
+class ContractUploadView(generics.UpdateAPIView):
+    """
+    Upload a signed contract document. Only the applicant can upload, and only if the contract is not immutable.
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = ContractUploadSerializer
+    queryset = Contract.objects.all()
+
+    def get_object(self):
+        obj = super().get_object()
+        # only applicant may upload signed document
+        user = self.request.user
+        if obj.application.applicant_id != user.pk:
+            self.permission_denied(self.request, message="Not authorized to upload contract document for this application.")
+        if obj.immutable:
+            self.permission_denied(self.request, message="Contract is immutable; cannot upload document.")
+        return obj
+    
+    def put(self, request, *args, **kwargs):
+        return self.update(request, *args, **kwargs)
