@@ -9,7 +9,7 @@ import BottomNav from "../components/BottomNav";
 const hostels = [
   { id: "1", name: "Zangalume BH", price: "K 1,200", beds: 6, rating: 4.5, reviews: 36 },
   { id: "2", name: "Kalingalinga BH", price: "K 1,000", beds: 0, rating: 3.2, reviews: 15 },
-  { id: "3", name: "Kalundu Bh", price: "K 900", beds: 2, rating: 5.0, reviews: 54 },
+  { id: "3", name: "Kalundu Bh", price: "K 1,900", beds: 2, rating: 5.0, reviews: 54 },
   { id: "4", name: "Kamloops Bh", price: "K 1,100", beds: 9, rating: 3.9, reviews: 20 },
 ];
 
@@ -50,37 +50,40 @@ export default function Search() {
         numColumns={2}
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={[
+            styles.card,
+            { backgroundColor: colors.card, borderColor: colors.border }
+          ]}>
             {/* Image Placeholder */}
-            <View style={styles.imagePlaceholder}>
+            <View style={[styles.imagePlaceholder, { backgroundColor: colors.inputBackground }]}>
               <Ionicons name="images-outline" size={24} color={colors.textMuted} />
             </View>
             
             {/* Price and Availability */}
             <View style={styles.priceRow}>
-              <Text style={styles.price}>{item.price}</Text>
-              <View style={styles.availabilityPill}>
-                <Text style={styles.availabilityText}>Available</Text>
+              <Text style={[styles.price, { color: colors.textDark }]}>{item.price}</Text>
+              <View style={[styles.availabilityPill, { backgroundColor: colors.inputBackground }]}>
+                <Text style={[styles.availabilityText, { color: colors.textMuted }]}>Available</Text>
               </View>
             </View>
             
             {/* Hostel Name */}
-            <Text style={styles.name}>{item.name}</Text>
+            <Text style={[styles.name, { color: colors.textDark }]}>{item.name}</Text>
             
             {/* Bedspaces */}
-            <Text style={styles.beds}>{item.beds} bedspaces available</Text>
+            <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} bedspaces available</Text>
             
             {/* Rating and View Button Row */}
             <View style={styles.bottomRow}>
               <View style={styles.ratingContainer}>
                 <Ionicons name="star" size={12} color="#FFD700" />
-                <Text style={styles.rating}>{item.rating} ({item.reviews})</Text>
+                <Text style={[styles.rating, { color: colors.textMuted }]}>{item.rating} ({item.reviews})</Text>
               </View>
               <TouchableOpacity
                 style={styles.viewButton}
                 onPress={() => router.push("/Searchview")}
               >
-                <Text style={styles.viewText}>View</Text>
+                <Text style={[styles.viewText, { color: colors.viewText }]}>View</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -132,15 +135,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     margin: 6,
     padding: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
   imagePlaceholder: {
     height: 100,
-    backgroundColor: "#F3F4F6",
     borderRadius: 6,
     justifyContent: "center",
     alignItems: "center",
@@ -157,7 +159,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   availabilityPill: {
-    backgroundColor: "#E3F2FD",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -194,7 +195,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   viewText: { 
-    color: "#fff", 
     fontSize: 12,
     fontWeight: "500",
   },

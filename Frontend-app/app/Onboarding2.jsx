@@ -1,20 +1,23 @@
 // app/Onboarding2.jsx
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function Onboarding2() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { colors } = useTheme();
 
   const [email, setEmail] = useState(params.email || "");
   const [phone, setPhone] = useState(params.phone || "");
   const [residence, setResidence] = useState(params.residence || "");
   const [emergencyName, setEmergencyName] = useState(params.emergencyName || "");
   const [emergencyPhone, setEmergencyPhone] = useState(params.emergencyPhone || "");
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -26,22 +29,22 @@ export default function Onboarding2() {
           <Text style={styles.sub}>We'll use this info to keep you updated and to reach your emergency contact if needed.</Text>
 
           <Text style={styles.fieldLabel}>Email</Text>
-          <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} />
+          <TextInput style={styles.input} placeholder="Email" placeholderTextColor={colors.placeholder} value={email} onChangeText={setEmail} />
 
           <Text style={styles.fieldLabel}>Phone Number</Text>
-          <TextInput style={styles.input} placeholder="Phone Number" value={phone} onChangeText={setPhone} />
+          <TextInput style={styles.input} placeholder="Phone Number" placeholderTextColor={colors.placeholder} value={phone} onChangeText={setPhone} />
 
           <Text style={styles.fieldLabel}>Residential Address</Text>
-          <TextInput style={styles.input} placeholder="Residential Address" value={residence} onChangeText={setResidence} />
+          <TextInput style={styles.input} placeholder="Residential Address" placeholderTextColor={colors.placeholder} value={residence} onChangeText={setResidence} />
 
           <Text style={styles.fieldLabel}>Name of Emergency Contact</Text>
-          <TextInput style={styles.input} placeholder="Name of Emergency Contact" value={emergencyName} onChangeText={setEmergencyName} />
+          <TextInput style={styles.input} placeholder="Name of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyName} onChangeText={setEmergencyName} />
 
           <Text style={styles.fieldLabel}>Phone Number of Emergency Contact</Text>
-          <TextInput style={styles.input} placeholder="Phone Number of Emergency Contact" value={emergencyPhone} onChangeText={setEmergencyPhone} />
+          <TextInput style={styles.input} placeholder="Phone Number of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyPhone} onChangeText={setEmergencyPhone} />
 
           <TouchableOpacity
-            style={styles.next}
+            style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
               pathname: "/Onboarding3",
               params: {
@@ -62,13 +65,15 @@ export default function Onboarding2() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: Colors.background },
-  container: { padding: 20 },
-  header: { fontSize: 20, fontWeight: "700", color: Colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
-  sub: { color: Colors.textMuted, marginBottom: 12, textAlign: "center" },
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: Colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
-  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: "#fff", marginBottom: 12 },
-  next: { backgroundColor: Colors.primary, paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
-  nextText: { color: "#fff", fontWeight: "700" },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.background },
+    container: { padding: 20 },
+    header: { fontSize: 20, fontWeight: "700", color: colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
+    sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
+    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 12 },
+    next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
+    nextText: { color: "#fff", fontWeight: "700" },
+  });
+}

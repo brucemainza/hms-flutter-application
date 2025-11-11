@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -9,41 +9,92 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
+// keep Colors for fallback/default values
 import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function Login() {
   const router = useRouter();
+  const theme = useTheme?.() || { colors: Colors };
+  const colors = theme.colors || Colors;
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
 
+  // create themed styles so UI adapts to light/dark
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: { flex: 1, padding: 20, justifyContent: "center", backgroundColor: colors.background },
+        title: { fontSize: 22, fontWeight: "bold", textAlign: "center", color: colors.textDark },
+        subtitle: { fontSize: 14, textAlign: "center", color: colors.muted, marginBottom: 20 },
+        input: {
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 6,
+          padding: 12,
+          marginBottom: 12,
+          backgroundColor: colors.inputBackground,
+          color: colors.textDark,
+        },
+        rememberRow: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
+        rememberText: { color: colors.textDark },
+        button: { backgroundColor: colors.primary, padding: 14, borderRadius: 8 },
+        buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
+        footerText: { textAlign: "center", marginTop: 16, color: colors.textMuted },
+        signUp: { color: colors.primary, fontWeight: "bold" },
+        fieldLabel: {
+          fontSize: 14,
+          fontWeight: "600",
+          color: colors.textDark,
+          marginBottom: 6,
+          marginTop: 4,
+        },
+        customCheckbox: {
+          width: 20,
+          height: 20,
+          borderWidth: 2,
+          borderColor: colors.primary,
+          borderRadius: 4,
+          marginRight: 8,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: rememberMe ? colors.primary : colors.background,
+        },
+      }),
+    [colors, rememberMe]
+  );
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Welcome Back!</Text>
-        <Text style={styles.subtitle}>
-          Log in to continue your hostel search and manage your applications.
-        </Text>
+      <Text style={styles.subtitle}>
+        Log in to continue your hostel search and manage your applications.
+      </Text>
 
-        <Text style={styles.fieldLabel}>Username</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Username"
-          value={username}
-          onChangeText={setUsername}
-        />
-        
-        <Text style={styles.fieldLabel}>Password</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
+      <Text style={styles.fieldLabel}>Username</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Username"
+        placeholderTextColor={colors.placeholder}
+        value={username}
+        onChangeText={setUsername}
+      />
+      
+      <Text style={styles.fieldLabel}>Password</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Password"
+        placeholderTextColor={colors.placeholder}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+      />
 
       <View style={styles.rememberRow}>
         <TouchableOpacity
-          style={[styles.customCheckbox, { backgroundColor: rememberMe ? Colors.primary : "#fff" }]}
+          style={styles.customCheckbox}
           onPress={() => setRememberMe(!rememberMe)}
         >
           {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
@@ -70,39 +121,3 @@ export default function Login() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, justifyContent: "center" },
-  title: { fontSize: 22, fontWeight: "bold", textAlign: "center" },
-  subtitle: { fontSize: 14, textAlign: "center", color: Colors.muted, marginBottom: 20 },
-  input: {
-    borderWidth: 1,
-    borderColor: Colors.muted,
-    borderRadius: 6,
-    padding: 12,
-    marginBottom: 12,
-  },
-  rememberRow: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
-  rememberText: { color: Colors.text },
-  button: { backgroundColor: Colors.primary, padding: 14, borderRadius: 8 },
-  buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
-  footerText: { textAlign: "center", marginTop: 16 },
-  signUp: { color: Colors.primary, fontWeight: "bold" },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#333",
-    marginBottom: 6,
-    marginTop: 4,
-  },
-  customCheckbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-    borderRadius: 4,
-    marginRight: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
