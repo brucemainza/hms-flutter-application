@@ -14,14 +14,14 @@ export default function Congratulations() {
 
   return (
     <View style={styles.page}>
-      <HeaderBack onPress={() => router.replace("/")} close />
+      <HeaderBack onPress={() => router.replace("/Home")} close />
       <View style={styles.centeredContent}>
         <Text style={styles.title}>You're All Set!</Text>
         <Image source={require("../assets/congrats.png")} style={styles.image} />
         <Text style={styles.subtitle}>
           Your profile is ready. Start exploring hostels that match your preferences and apply with ease.
         </Text>
-        <TouchableOpacity style={styles.cta} onPress={() => router.replace("/")}>
+        <TouchableOpacity style={styles.cta} onPress={() => router.replace("/Search")}>
           <Text style={styles.ctaText}>Explore Hostels</Text>
         </TouchableOpacity>
       </View>

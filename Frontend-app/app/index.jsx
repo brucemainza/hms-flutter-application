@@ -30,7 +30,7 @@ export default function Welcome() {
 
       <TouchableOpacity 
         style={[styles.cta, { backgroundColor: colors.primary }]} 
-        onPress={() => router.push("/Onboarding1")}
+        onPress={() => router.push("/Usertype")}
       >
         <Text style={styles.ctaText}>Get Started</Text>
       </TouchableOpacity>

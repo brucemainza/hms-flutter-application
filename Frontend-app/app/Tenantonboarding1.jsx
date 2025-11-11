@@ -1,4 +1,4 @@
-// app/Onboarding1.jsx
+// app/TenantOnboarding1.jsx
 import React, { useState, useMemo } from "react";
 import {
   ScrollView,
@@ -19,7 +19,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "../contexts/ThemeContext";
 
-export default function Onboarding1() {
+export default function TenantOnboarding1() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -84,7 +84,7 @@ export default function Onboarding1() {
       <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={1} total={4} />
+          <ProgressBar step={1} total={5} />
           <Text style={styles.header}>About You</Text>
           <Text style={styles.sub}>Let's set up your profile so applying for hostels is quick and easy.</Text>
 

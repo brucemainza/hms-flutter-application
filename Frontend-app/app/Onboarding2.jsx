@@ -24,7 +24,7 @@ export default function Onboarding2() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={2} total={4} />
+          <ProgressBar step={2} total={5} />
           <Text style={styles.header}>Contact Details</Text>
           <Text style={styles.sub}>We'll use this info to keep you updated and to reach your emergency contact if needed.</Text>
 

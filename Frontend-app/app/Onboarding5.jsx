@@ -1,4 +1,4 @@
-// app/Onboarding4.jsx
+// app/Onboarding5.jsx
 import React, { useMemo } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -6,7 +6,7 @@ import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
 import { useTheme } from "../contexts/ThemeContext";
 
-export default function Onboarding4() {
+export default function Onboarding5() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -17,7 +17,7 @@ export default function Onboarding4() {
     <ScrollView style={styles.page}>
       <HeaderBack onPress={() => router.back()} />
       <View style={styles.container}>
-        <ProgressBar step={4} total={4} />
+        <ProgressBar step={5} total={5} />
         <Text style={styles.header}>Review Your Details</Text>
         <Text style={styles.sub}>
           Please confirm that your information is correct. These details will be used in your hostel application.
@@ -33,13 +33,24 @@ export default function Onboarding4() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding1", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Tenantonboarding1", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Full Name: {params.name || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>NRC Number: {params.nrc || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender || ""}</Text>
+        </View>
+
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
+          <View style={styles.infoHeader}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Tenantonboarding4", params })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Username: {params.username || ""}</Text>
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>

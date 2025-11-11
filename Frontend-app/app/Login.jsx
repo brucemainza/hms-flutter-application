@@ -12,7 +12,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
 import Colors from "../constants/colors";
 import { useTheme } from "../contexts/ThemeContext";
-
+import HeaderBack from "../components/HeaderBack";
 export default function Login() {
   const router = useRouter();
   const theme = useTheme?.() || { colors: Colors };
@@ -21,6 +21,7 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // create themed styles so UI adapts to light/dark
   const styles = useMemo(
@@ -62,12 +63,27 @@ export default function Login() {
           justifyContent: "center",
           backgroundColor: rememberMe ? colors.primary : colors.background,
         },
+        inputContainer: {
+          position: "relative",
+          flexDirection: "row",
+          alignItems: "center",
+        },
+        passwordInput: {
+          flex: 1,
+          paddingRight: 45,
+        },
+        eyeIcon: {
+          position: "absolute",
+          right: 12,
+          padding: 4,
+        },
       }),
     [colors, rememberMe]
   );
 
   return (
     <View style={styles.container}>
+      <HeaderBack onPress={() => router.replace("/")} close />
       <Text style={styles.title}>Welcome Back!</Text>
       <Text style={styles.subtitle}>
         Log in to continue your hostel search and manage your applications.
@@ -83,14 +99,26 @@ export default function Login() {
       />
       
       <Text style={styles.fieldLabel}>Password</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        placeholderTextColor={colors.placeholder}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, styles.passwordInput]}
+          placeholder="Password"
+          placeholderTextColor={colors.placeholder}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+        />
+        <TouchableOpacity
+          style={styles.eyeIcon}
+          onPress={() => setShowPassword(!showPassword)}
+        >
+          <MaterialIcons
+            name={showPassword ? "visibility" : "visibility-off"}
+            size={22}
+            color={colors.textMuted}
+          />
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.rememberRow}>
         <TouchableOpacity
@@ -104,7 +132,7 @@ export default function Login() {
 
       <TouchableOpacity
         style={styles.button}
-        onPress={() => router.push("/Search")}
+        onPress={() => router.push("/Home")}
       >
         <Text style={styles.buttonText}>Login</Text>
       </TouchableOpacity>
@@ -113,7 +141,7 @@ export default function Login() {
         Don’t have an account?{" "}
         <Text
           style={styles.signUp}
-          onPress={() => router.push("/Onboarding1")}
+          onPress={() => router.push("/Usertype")}
         >
           Sign up
         </Text>

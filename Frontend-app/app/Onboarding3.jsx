@@ -46,7 +46,7 @@ export default function Onboarding3() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={3} total={4} />
+          <ProgressBar step={3} total={5} />
           <Text style={styles.header}>Student Verification</Text>
           <Text style={styles.sub}>Confirm your student status so we can validate your eligibility for hostels.</Text>
 
@@ -72,7 +72,7 @@ export default function Onboarding3() {
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
-              pathname: "/Onboarding4",
+              pathname: "/Tenantonboarding4",
               params: {
                 ...params,
                 institution,
