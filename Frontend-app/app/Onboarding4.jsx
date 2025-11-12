@@ -1,14 +1,17 @@
 // app/Onboarding4.jsx
-import React from "react";
+import React, { useMemo } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
-import Colors from "../constants/colors";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function Onboarding4() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { colors } = useTheme();
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <ScrollView style={styles.page}>
@@ -22,107 +25,56 @@ export default function Onboarding4() {
 
         {params.profileImage ? (
           <View style={{ alignItems: "center", marginBottom: 16 }}>
-            <Image source={{ uri: params.profileImage }} style={styles.profileImage} />
-            <Text style={{ color: Colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
+            <Image source={{ uri: params.profileImage }} style={[styles.profileImage, { borderColor: colors.primary }]} />
+            <Text style={{ color: colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
           </View>
         ) : null}
 
-        <View style={styles.infoSection}>
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={styles.infoTitle}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({
-              pathname: "/Onboarding1",
-              params: {
-                name: params.name,
-                dob: params.dob,
-                gender: params.gender,
-                profileImage: params.profileImage,
-                email: params.email,
-                phone: params.phone,
-                residence: params.residence,
-                emergencyName: params.emergencyName,
-                emergencyPhone: params.emergencyPhone,
-                institution: params.institution,
-                program: params.program,
-                studentIdImage: params.studentIdImage
-              }
-            })}>
-              <Text style={styles.editText}>Edit</Text>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding1", params })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.infoLine}>Full Name: {params.name || ""}</Text>
-          <Text style={styles.infoLine}>Date of Birth: {params.dob || ""}</Text>
-          <Text style={styles.infoLine}>Gender: {params.gender || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Full Name: {params.name || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender || ""}</Text>
         </View>
 
-        <View style={styles.infoSection}>
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={styles.infoTitle}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({
-              pathname: "/Onboarding2",
-              params: {
-                name: params.name,
-                dob: params.dob,
-                gender: params.gender,
-                profileImage: params.profileImage,
-                email: params.email,
-                phone: params.phone,
-                residence: params.residence,
-                emergencyName: params.emergencyName,
-                emergencyPhone: params.emergencyPhone,
-                institution: params.institution,
-                program: params.program,
-                studentIdImage: params.studentIdImage
-              }
-            })}>
-              <Text style={styles.editText}>Edit</Text>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding2", params })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.infoLine}>Email: {params.email || ""}</Text>
-          <Text style={styles.infoLine}>Phone Number: {params.phone || ""}</Text>
-          <Text style={styles.infoLine}>Residential Address: {params.residence || ""}</Text>
-          <Text style={styles.infoLine}>Emergency Contact Name: {params.emergencyName || ""}</Text>
-          <Text style={styles.infoLine}>Emergency Contact Phone: {params.emergencyPhone || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone Number: {params.phone || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone || ""}</Text>
         </View>
 
-        <View style={styles.infoSection}>
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={styles.infoTitle}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({
-              pathname: "/Onboarding3",
-              params: {
-                name: params.name,
-                dob: params.dob,
-                gender: params.gender,
-                profileImage: params.profileImage,
-                email: params.email,
-                phone: params.phone,
-                residence: params.residence,
-                emergencyName: params.emergencyName,
-                emergencyPhone: params.emergencyPhone,
-                institution: params.institution,
-                program: params.program,
-                studentIdImage: params.studentIdImage
-              }
-            })}>
-              <Text style={styles.editText}>Edit</Text>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding3", params })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.infoLine}>Institution: {params.institution || ""}</Text>
-          <Text style={styles.infoLine}>Program of Study: {params.program || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Institution: {params.institution || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program || ""}</Text>
         </View>
 
         {params.studentIdImage ? (
           <View style={{ alignItems: "center", marginTop: 16 }}>
-            <Image source={{ uri: params.studentIdImage }} style={styles.studentIdImage} />
-            <Text style={{ color: Colors.textMuted, marginTop: 4 }}>Student ID</Text>
+            <Image source={{ uri: params.studentIdImage }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
+            <Text style={{ color: colors.textMuted, marginTop: 4 }}>Student ID</Text>
           </View>
         ) : null}
 
-        <TouchableOpacity
-          style={styles.confirm}
-          onPress={() => router.push({ pathname: "/Congratulations", params })}
-        >
+        <TouchableOpacity style={[styles.confirm, { backgroundColor: colors.primary }]} onPress={() => router.push({ pathname: "/Congratulations", params })}>
           <Text style={styles.confirmText}>Confirm</Text>
         </TouchableOpacity>
       </View>
@@ -130,58 +82,54 @@ export default function Onboarding4() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: Colors.background },
-  container: { padding: 20 },
-  header: { fontSize: 20, fontWeight: "700", color: Colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
-  sub: { color: Colors.textMuted, marginBottom: 12, textAlign: "center" },
-  confirm: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 18
-  },
-  confirmText: { color: "#fff", fontWeight: "700" },
-  profileImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  studentIdImage: {
-    width: 120,
-    height: 90,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  infoSection: {
-    marginBottom: 16,
-    backgroundColor: "#F6F8FA",
-    borderRadius: 8,
-    padding: 12,
-  },
-  infoHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  infoTitle: {
-    fontWeight: "700",
-    color: Colors.textDark,
-    fontSize: 15,
-  },
-  infoLine: {
-    color: Colors.textMuted,
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  editText: {
-    color: Colors.primary,
-    fontWeight: "600",
-    fontSize: 14,
-  },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.background },
+    container: { padding: 20 },
+    header: { fontSize: 20, fontWeight: "700", color: colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
+    sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
+    confirm: {
+      paddingVertical: 14,
+      borderRadius: 8,
+      alignItems: "center",
+      marginTop: 18,
+      marginBottom: 30,
+    },
+    confirmText: { color: "#fff", fontWeight: "700" },
+    profileImage: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      borderWidth: 2,
+    },
+    studentIdImage: {
+      width: 120,
+      height: 90,
+      borderRadius: 8,
+      borderWidth: 2,
+    },
+    infoSection: {
+      marginBottom: 16,
+      borderRadius: 8,
+      padding: 12,
+    },
+    infoHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 6,
+    },
+    infoTitle: {
+      fontWeight: "700",
+      fontSize: 15,
+    },
+    infoLine: {
+      fontSize: 14,
+      marginBottom: 2,
+    },
+    editText: {
+      fontWeight: "600",
+      fontSize: 14,
+    },
+  });
+}

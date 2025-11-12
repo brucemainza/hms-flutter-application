@@ -10,12 +10,13 @@ export const lightColors = {
   card: "#F8FAFC",
   inputBackground: "#F3F4F6",
   placeholder: "#9CA3AF",
+  viewText: "#111827", // added: text color for small view/action buttons in light mode
 };
 
 export const darkColors = {
   primary: "#66B2FF",    // light blue from the image
   primaryDark: "#4A9EFF",
-  background: "#1A1A1A", // very dark gray/black from the image
+  background: "#292f3aff", // very dark gray/black from the image
   textDark: "#FFFFFF",   // white text
   textMuted: "#D1D5DB",  // light gray text
   muted: "#D1D5DB",      // alias for textMuted
@@ -23,6 +24,7 @@ export const darkColors = {
   card: "#2D2D2D",       // dark gray card background
   inputBackground: "#333333", // dark gray input background
   placeholder: "#9CA3AF",
+  viewText: "#ffffffff", // black text for view button in dark mode
 };
 
 // Default export for backward compatibility (light theme)

@@ -1,23 +1,39 @@
 // app/Onboarding1.jsx
-import React, { useState } from "react";
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, Platform, KeyboardAvoidingView, TextInput } from "react-native";
+import React, { useState, useMemo } from "react";
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  Platform,
+  KeyboardAvoidingView,
+  TextInput,
+} from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import HeaderBack from "../components/HeaderBack";
 import ProgressBar from "../components/ProgressBar";
-import Colors from "../constants/colors";
 import { MaterialIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function Onboarding1() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { colors } = useTheme();
+
   const [name, setName] = useState(params.name || "");
+  const [nrc, setNrc] = useState(params.nrc || "");
   const [dob, setDob] = useState(params.dob || "");
   const [gender, setGender] = useState(params.gender || "");
   const [profileImage, setProfileImage] = useState(params.profileImage || null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
+  const [nrcError, setNrcError] = useState("");
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handleDateChange = (event, selectedDate) => {
     setShowDatePicker(false);
@@ -51,9 +67,21 @@ export default function Onboarding1() {
     }
   };
 
+  const handleNrcChange = (text) => {
+    let digits = text.replace(/\D/g, "");
+    if (digits.length > 6 && digits.length <= 8) {
+      digits = digits.slice(0, 6) + "/" + digits.slice(6);
+    } else if (digits.length > 8) {
+      digits = digits.slice(0, 6) + "/" + digits.slice(6, 8) + "/" + digits.slice(8, 9);
+    }
+    setNrc(digits);
+    const nrcPattern = /^\d{6}\/\d{2}\/\d{1}$/;
+    setNrcError(nrcPattern.test(digits) || digits === "" ? "" : "Invalid NRC");
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={1} total={4} />
@@ -66,7 +94,7 @@ export default function Onboarding1() {
               <Image source={require("../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
               <Text style={styles.uploadText}>Tap to Upload Photo</Text>
             </TouchableOpacity>
-            <Text style={{ color: Colors.textMuted, marginVertical: 6 }}>or</Text>
+            <Text style={{ color: colors.textMuted, marginVertical: 6 }}>or</Text>
             <TouchableOpacity style={styles.takeBtn} onPress={takePicture}>
               <Text style={styles.takeBtnText}>Take Picture</Text>
             </TouchableOpacity>
@@ -74,50 +102,45 @@ export default function Onboarding1() {
           </View>
 
           <Text style={styles.fieldLabel}>Full Name</Text>
-          <TextInput style={styles.input} placeholder="Full Name" value={name} onChangeText={setName} />
+          <TextInput style={styles.input} placeholder="Full Name" placeholderTextColor={colors.placeholder} value={name} onChangeText={setName} />
+
+          <Text style={styles.fieldLabel}>NRC Number</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g. 123456/78/9"
+            placeholderTextColor={colors.placeholder}
+            value={nrc}
+            onChangeText={handleNrcChange}
+            keyboardType="numeric"
+          />
+          {nrcError ? <Text style={styles.errorText}>{nrcError}</Text> : null}
 
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 8 }}>
               <Text style={styles.fieldLabel}>Date of Birth</Text>
-              <TouchableOpacity
-                style={[styles.smallInput, styles.inputWithIcon]}
-                onPress={() => setShowDatePicker(true)}
-                activeOpacity={0.8}
-              >
-                <Text style={{ color: dob ? Colors.textDark : Colors.textMuted }}>
-                  {dob || "mm/dd/yyyy"}
-                </Text>
-                <MaterialIcons name="calendar-today" size={22} color={Colors.textMuted} />
+              <TouchableOpacity style={[styles.smallInput, styles.inputWithIcon]} onPress={() => setShowDatePicker(true)} activeOpacity={0.8}>
+                <Text style={{ color: dob ? colors.textDark : colors.textMuted }}>{dob || "mm/dd/yyyy"}</Text>
+                <MaterialIcons name="calendar-today" size={22} color={colors.textMuted} />
               </TouchableOpacity>
               {showDatePicker && (
-                <DateTimePicker
-                  value={dob ? new Date(dob) : new Date()}
-                  mode="date"
-                  display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={handleDateChange}
-                  maximumDate={new Date()}
-                />
+                <DateTimePicker value={dob ? new Date(dob) : new Date()} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={handleDateChange} maximumDate={new Date()} />
               )}
             </View>
+
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Gender</Text>
-              <TouchableOpacity
-                style={[styles.smallInput, styles.inputWithIcon]}
-                onPress={() => setShowGenderDropdown((prev) => !prev)}
-                activeOpacity={0.8}
-              >
-                <Text style={{ color: gender ? Colors.textDark : Colors.textMuted }}>
-                  {gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}
-                </Text>
-                <MaterialIcons name="arrow-drop-down" size={26} color={Colors.textMuted} />
+              <TouchableOpacity style={[styles.smallInput, styles.inputWithIcon]} onPress={() => setShowGenderDropdown((prev) => !prev)} activeOpacity={0.8}>
+                <Text style={{ color: gender ? colors.textDark : colors.textMuted }}>{gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}</Text>
+                <MaterialIcons name="arrow-drop-down" size={26} color={colors.textMuted} />
               </TouchableOpacity>
+
               {showGenderDropdown && (
-                <View style={styles.dropdown}>
+                <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <TouchableOpacity onPress={() => { setGender("male"); setShowGenderDropdown(false); }}>
-                    <Text style={styles.dropdownItem}>Male</Text>
+                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Male</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
-                    <Text style={styles.dropdownItem}>Female</Text>
+                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Female</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -125,11 +148,8 @@ export default function Onboarding1() {
           </View>
 
           <TouchableOpacity
-            style={styles.next}
-            onPress={() => router.push({
-              pathname: "/Onboarding2",
-              params: { name, dob, gender, profileImage }
-            })}
+            style={[styles.next, { backgroundColor: colors.primary }]}
+            onPress={() => router.push({ pathname: "/Onboarding2", params: { name, nrc, dob, gender, profileImage } })}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
@@ -139,25 +159,28 @@ export default function Onboarding1() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: Colors.background },
-  container: { padding: 20 },
-  header: { fontSize: 20, fontWeight: "700", color: Colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
-  sub: { color: Colors.textMuted, marginBottom: 12, textAlign: "center" },
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: Colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
-  uploadBox: { backgroundColor: "#F6F8FA", borderRadius: 8, padding: 18, alignItems: "center", marginBottom: 18, borderWidth: 1, borderColor: Colors.border },
-  cloudBtn: { alignItems: "center", marginBottom: 4 },
-  cloudIcon: { width: 36, height: 36, marginBottom: 6, tintColor: Colors.textMuted },
-  uploadText: { color: Colors.textMuted, fontSize: 13, marginBottom: 2 },
-  takeBtn: { backgroundColor: Colors.primary, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 24, marginTop: 2 },
-  takeBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-  profilePreview: { width: 60, height: 60, borderRadius: 30, marginTop: 10, borderWidth: 2, borderColor: Colors.primary },
-  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: "#fff", marginBottom: 12 },
-  row: { flexDirection: "row", marginBottom: 12 },
-  smallInput: { flex: 1, borderWidth: 1, borderColor: Colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: "#fff", minHeight: 48 },
-  inputWithIcon: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dropdown: { position: "absolute", top: 68, left: 0, right: 0, backgroundColor: "#fff", borderWidth: 1, borderColor: Colors.border, borderRadius: 6, zIndex: 10, elevation: 3 },
-  dropdownItem: { padding: 15, fontSize: 14, color: Colors.textDark },
-  next: { backgroundColor: Colors.primary, paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
-  nextText: { color: "#fff", fontWeight: "700" },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.background },
+    container: { padding: 20 },
+    header: { fontSize: 20, fontWeight: "700", color: colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
+    sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
+    uploadBox: { backgroundColor: colors.card, borderRadius: 8, padding: 18, alignItems: "center", marginBottom: 18, borderWidth: 1, borderColor: colors.border },
+    cloudBtn: { alignItems: "center", marginBottom: 4 },
+    cloudIcon: { width: 36, height: 36, marginBottom: 6, tintColor: colors.textMuted },
+    uploadText: { color: colors.textMuted, fontSize: 13, marginBottom: 2 },
+    takeBtn: { backgroundColor: colors.primary, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 24, marginTop: 2 },
+    takeBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+    profilePreview: { width: 60, height: 60, borderRadius: 30, marginTop: 10, borderWidth: 2, borderColor: colors.primary },
+    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 6 },
+    row: { flexDirection: "row", marginBottom: 12 },
+    smallInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, minHeight: 48 },
+    inputWithIcon: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    dropdown: { position: "absolute", top: 68, left: 0, right: 0, borderWidth: 1, borderRadius: 6, zIndex: 10, elevation: 3 },
+    dropdownItem: { padding: 15, fontSize: 14 },
+    next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18, marginBottom: 30 },
+    nextText: { color: "#fff", fontWeight: "700" },
+    errorText: { color: "red", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
+  });
+}
