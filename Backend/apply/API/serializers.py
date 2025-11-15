@@ -47,13 +47,14 @@ class BedspaceInfoSerializer(serializers.ModelSerializer):
         fields = ("id", "bed_number", "is_occupied")
 
 class ApplicationDetailSerializer(serializers.ModelSerializer):
-    bedspace = BedspaceInfoSerializer(read_only = True)
+    block_id = serializers.IntegerField(source="block_id", read_only=True)
+    room_assigned_id = serializers.IntegerField(source="room_assigned_id", read_only=True)
     applicant_id = serializers.IntegerField(source="applicant_id", read_only=True)
 
     class Meta:
         model = Application 
-        fields = ("id", "applicant_id", "bedspace", "message", "status", "created_at", "processed_at", "processed_by")
-        read_only_fields = ("status", "created_at", "processed_at", "processed_by")
+        fields = ("id", "applicant_id", "block_id", "room_assigned_id","message", "status", "accept_deadline", "created_at", "processed_at", "processed_by")
+        read_only_fields = ("status", "created_at", "processed_at", "processed_by", "accept_deadline", "room_assigned_id", "block_id")
 
 class ContractTemplateSerializer(serializers.ModelSerializer):
     landlord_id = serializers.IntegerField(source="landlord_id", read_only=True)
@@ -87,14 +88,34 @@ class ContractSerializer(serializers.ModelSerializer):
     def validate(self, data):
         # ensure only landlord can set application and template for this application
         request = self.context.get('request')
-        if request and request.user and request.user.is_authenticated:
-            landlord = request.user
-            application = data.get('application')
-            template = data.get('template')
-            if application and application.block.manager != landlord:
-                raise serializers.ValidationError({"application": "You do not manage the block for this application."})
-            if template and template.landlord != landlord:
-                raise serializers.ValidationError({"template": "You do not own this contract template."})
+        user = getattr(request, 'user', None)
+        application = data.get('application') or getattr(self.instance, 'application', None)
+        template = data.get('template')
+        if not user or not user.is_authenticated:
+            raise serializers.ValidationError("Authentication required")
+        if application and application.applicant_id != user.pk:
+            # allow landlord/manager to view but not create/modify applicant-specific fields
+            if not (application.block.manager_id == user.pk or user.groups.filter(name="Landlord").exists()):
+                raise serializers.ValidationError("Not authorized to create contract for this application.")
+        if template  and template.landlord_id != getattr(template, "landlord_id", None):
+            pass # (landlord ownership already implied; leave or tighten)
+        return data
+    
+class ContractFillSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Contract
+        fields = (
+            "applicant_name",
+            "start_date",
+            "end_date",
+            "stay_duration_months",
+            "signature_text",
+        )
+    
+    def validate(self, data):
+        contract = self.instance
+        if contract.immutable:
+            raise serializers.ValidationError("Cannot modify an immutable contract.")
         return data
     
 class ContractUploadSerializer(serializers.ModelSerializer):

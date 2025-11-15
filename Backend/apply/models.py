@@ -11,7 +11,7 @@ from onboard.service import assign_bedspace_to_user
 User = settings.AUTH_USER_MODEL
 
 STATUS_PENDING = "PENDING"
-STATUS_APPROVED = "ACCEPTED"
+STATUS_ACCEPTED = "ACCEPTED"
 STATUS_OFFERED = "OFFERED"
 STATUS_PAID = "PAID"
 STATUS_EXPIRED = "EXPIRED"
@@ -20,7 +20,7 @@ STATUS_CANCELLED = "CANCELLED"
 
 STATUS_CHOICES = [
     (STATUS_PENDING, "Pending"),
-    (STATUS_APPROVED, "Accepted (signed)"),
+    (STATUS_ACCEPTED, "Accepted (signed)"),
     (STATUS_REJECTED, "Rejected"),
     (STATUS_OFFERED, "Offered"),
     (STATUS_PAID, "Paid"),
@@ -61,6 +61,7 @@ class Application(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
     processed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='processed_applications')
+    message = models.TextField(null=True, blank=True)
 
     class Meta:
         unique_together = ('applicant', 'block') # prevent duplicate application records
@@ -107,7 +108,6 @@ class Application(models.Model):
         
         # Find a room in the block with available bedspace
         RoomModel = apps.get_model('onboard', 'Room')
-        BedspaceModel = apps.get_model('onboard', 'Bedspace')
 
         with transaction.atomic():
             room_qs = RoomModel.objects.select_for_update().filter(block_id=self.block.pk).order_by('id').prefetch_related('bedspaces')
@@ -121,22 +121,17 @@ class Application(models.Model):
             if selected_bed is None:
                 raise ValidationError("No available bedspace in this block to fulfill the signed contract.")
             
-            # Atomic assignment using existing service (will validate gender/capacity)
-            try:
-                assigned_bed = assign_bedspace_to_user(self.applicant, selected_bed.pk)
-            except ValidationError as exc:
-                # bubble up assignment errors
-                raise
+            assign_bedspace_to_user(self.applicant, selected_bed.pk)
 
             # assignment succeeded, update application record
-            self.room_assigned = assigned_bed.room
+            self.room_assigned = selected_bed.room
             self.contract_signed = True
             self.contract_signed_at = timezone.now()
             self.contract_signature = signature
             self.stay_duration_months = stay_duration_months
-            self.status = STATUS_APPROVED
+            self.status = STATUS_ACCEPTED
             self.processed_at = timezone.now()
-
+            
             # Processed_by remains the landlord who made the offer
             self.save(update_fields=[
                 "room_assigned", "contract_signed", "contract_signed_at",
@@ -144,7 +139,7 @@ class Application(models.Model):
                 "status", "processed_at"
             ])
 
-        # Note: do Not aito-cancel other offered applications here.
+        # Note: do Not auto-cancel other offered applications here.
         # Cancellation of other offers should occour when payment is confirmed.
         # TODO: enqueue notification to landlord and applicant
         return self
@@ -154,7 +149,7 @@ class Application(models.Model):
         Mark payment done for this application (finalizes the assignment).
         When payment is recorded the system should cancel other offered applications for the same applicant.
         """
-        if self.status != STATUS_APPROVED:
+        if self.status != STATUS_ACCEPTED:
             raise ValidationError("Payment can only be marked for accepted applications.")
         
         self.payment_made = True
@@ -165,7 +160,7 @@ class Application(models.Model):
         self.save(update_fields=["payment_made", "payment_deadline", "status", "processed_at", "processed_by"])
 
         # Auto-cancel other offered applications for the same applicant (only OFFERED / ACCEPTED states)
-        other_apps = Application.objects.filter(applicant=self.applicant).exclude(pk=self.pk).filter(status__in=[STATUS_OFFERED, STATUS_APPROVED])
+        other_apps = Application.objects.filter(applicant=self.applicant).exclude(pk=self.pk).filter(status__in=[STATUS_OFFERED, STATUS_ACCEPTED])
         other_apps.update(status=STATUS_CANCELLED, processed_at=timezone.now(), processed_by=by_user if by_user and by_user.pk != self.applicant.pk else None)
 
         #TODO: notify other landlords of cancellation
@@ -189,7 +184,7 @@ class Application(models.Model):
         """
         Applicant withdraws application. If already assigned (ACCEPTED/PAID) withdrawal should be restricted.
         """
-        if self.status in (STATUS_APPROVED, STATUS_PAID):
+        if self.status in (STATUS_ACCEPTED, STATUS_PAID):
             raise ValidationError("Cannot withdraw an application that is already approved or paid. Please contact support.")
         self.status = STATUS_CANCELLED
         self.processed_at = timezone.now()
@@ -197,24 +192,11 @@ class Application(models.Model):
         self.save(update_fields=["status", "processed_at", "processed_by"])
         return self
 
-    def approve(self, by_user):
-        """Approve the application and atomically assign the bedspace using onboard.service.assign_bedspace"""
-        if self.status != STATUS_PENDING:
-            raise ValidationError("Only pending applications can be approved.")
-        
-        with transaction.atomic():
-            # call existing atomic assign service (raises validation error on failure)
-            assigned = assign_bedspace_to_user(self.applicant, self.bedspace.pk)
-            # if assign_bedspace succeeded, record approval
-            self.status = STATUS_APPROVED
-            self.processed_at = timezone.now()
-            self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
-            self.save(update_fields=["status", "processed_at", "processed_by"])
-            return assigned
+
 
     def reject(self, by_user, reason=None):
-        if self.status != STATUS_PENDING:
-            raise ValidationError("Only pending applications can be rejected.")
+        if self.status not in (STATUS_PENDING, STATUS_OFFERED):
+            raise ValidationError("Only pending or offered applications can be rejected.")
         self.status = STATUS_REJECTED
         self.processed_at = timezone.now()
         self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
@@ -304,7 +286,7 @@ class Contract(models.Model):
         self.signed_document = document_file
         self.signed_at = timezone.now()
         self.signed_by_applicant = True  # assuming applicant uploads the signed document
-
-        self.mark_immutable()
         self.save(update_fields=['signed_document', 'signed_at', 'signed_by_applicant',])
+        self.mark_immutable()
+        
         return self
