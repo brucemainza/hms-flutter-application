@@ -1,5 +1,5 @@
 from django.utils import timezone
-from django.forms import ValidationError
+from django.forms import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -8,7 +8,7 @@ from .models import Application
 from apply.API.serializers import ApplicationCreateSerializer, ApplicationDetailSerializer
 from onboard.permissions import *
 from onboard.models import HostelBlock
-from .models import Application, ContractTemplate, Contract, STATUS_OFFERED
+from .models import Application, ContractTemplate, Contract, STATUS_OFFERED, STATUS_ACCEPTED
 from .API.serializers import *
 from onboard.permissions import IsLandlordUser
 from .utils import html_to_pdf_and_attach
@@ -42,11 +42,13 @@ class UserApplicationListView(generics.ListAPIView):
     
 class LandlordApplicationListView(generics.ListAPIView):
     """List all applications for blocks managed by the landlord/block manager."""
-    permission_classes = [IsLandlordUser]
+    permission_classes = [AllowAny]
     serializer_class = ApplicationDetailSerializer
 
     def get_queryset(self):
         user = self.request.user
+        if not getattr(user, "is_authenticated", False):
+            return Application.objects.none()
         # blocks managed by this user
         blocks = HostelBlock.objects.filter(manager=user)
         return Application.objects.filter(block__in=blocks).order_by("-created_at")
@@ -245,20 +247,46 @@ class ContractFinalizeView(generics.GenericAPIView):
             contract.save(update_fields=["stay_duration_months"])
 
         try:
+            # Generate and attach PDF/HTML
             html_to_pdf_and_attach(contract, html_string=html_string, html_url=html_url, sanitize=True)
-            # call application.sign_contract (assign bedspace + status APPROVED)
-            app_obj.sign_contract(by_user=user, signature=request.data.get("signature_text", ""), stay_duration_months=contract.stay_duration_months or 1)
             contract.signature_text = request.data.get("signature_text", contract.signature_text)
-            contract.signed_by_applicant = (app_obj.applicant_id == user.pk)
-            contract.immutable = True
-            contract.signed_at = app_obj.contract_signed_at # sync timestamps
-            contract.save(update_fields=[
-                "signature_text", "signed_by_applicant",
-                "immutable", "signed_at"
-            ])
-        except ValidationError as ve:
-            return Response({"detail": ve.message}, status=status.HTTP_400_BAD_REQUEST)
+            contract.signed_by_applicant = True
+            contract.save(update_fields=["signature_text", "signed_by_aplicant"])
+
+            # Now finalize and assign room
+            contract.finalize_and_assign(by_user=user)
+
+            # update application status to ACCEPTED
+            app_obj.status = STATUS_ACCEPTED
+            app_obj.processed_at = timezone.now()
+            app_obj.save(update_fields=["status", "processed_at"])
+
+        except DjangoValidationError as ve:
+            return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         
         return Response(ContractSerializer(contract).data, status=status.HTTP_200_OK)
+    
+class ContractPaymentView(generics.GenericAPIView):
+    """
+    Mark payment complete for a finalized contract.
+    Only applicant can record payment. Auto-cancels other applications.
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = ContractSerializer
+    queryset = Contract.objects.all()
+
+    def post(self, request, pk, *args, **kwargs):
+        contract = get_object_or_404(Contract, pk=pk)
+        user = request.user
+
+        if contract.application.applicant_id != user.pk:
+            return Response({"detail": "Only applicant can record payment."}, status=status.HTTP_403_FORBIDDEN)
+        
+        try:
+            contract.mark_payment(by_user=user)
+        except DjangoValidationError as ve:
+            return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
+        
+        return Response({"detail": "Payment recorded successfully."}, status=status.HTTP_200_OK)

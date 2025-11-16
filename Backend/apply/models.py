@@ -42,26 +42,12 @@ class Application(models.Model):
     block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='applications')
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
-
-    # Contract / acceptance fields
-    contract_signed = models.BooleanField(default=False)
-    contract_signed_at = models.DateTimeField(null=True, blank=True)
-    contract_signature = models.TextField(null=True, blank=True)  # could store a digital signature or similar
-    stay_duration_months = models.PositiveIntegerField(null=True, blank=True)
-
-    # Offer / accept deadlines & payment
     accept_deadline = models.DateTimeField(null=True, blank=True)
-    payment_made = models.BooleanField(default=False)
-    payment_deadline = models.DateTimeField(null=True, blank=True)
-
-    # Assignment result (room assigned). We intentionally do not expose bedspace number to landlords.
-    room_assigned = models.ForeignKey('onboard.Room', null=True, blank=True, on_delete=models.SET_NULL, related_name='assigned_applications')
-
-
+    
+    message = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
     processed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='processed_applications')
-    message = models.TextField(null=True, blank=True)
 
     class Meta:
         unique_together = ('applicant', 'block') # prevent duplicate application records
@@ -89,81 +75,34 @@ class Application(models.Model):
         # TODO: enqueue notification to applicant
         return self
     
-    def sign_contract(self, by_user, signature: str, stay_duration_months: int):
+    def accept(self, by_user):
         """
-        Applicant signs a contract and system automatically assigns a room/bedspace.
-        Transition to ACCEPTED state. Payment still pending. (payment_made=False)
+        Applicant accepts the offer (triggers contract creation flow).
         """
         if self.applicant_id != by_user.pk:
-            raise ValidationError("Only the applicant can sign the contract.")
-        
+            raise ValidationError("Only the applicant can accept the offer.")
         if self.status != STATUS_OFFERED:
-            raise ValidationError("Contract can only be signed after an offer has been made.")
-        
+            raise ValidationError("Only offered application can be accepted.")
         if self.accept_deadline and timezone.now() > self.accept_deadline:
             self.status = STATUS_EXPIRED
             self.processed_at = timezone.now()
             self.save(update_fields=["status", "processed_at"])
-            raise ValidationError("The offer has expired and cannot be accepted.")
-        
-        # Find a room in the block with available bedspace
-        RoomModel = apps.get_model('onboard', 'Room')
-
-        with transaction.atomic():
-            room_qs = RoomModel.objects.select_for_update().filter(block_id=self.block.pk).order_by('id').prefetch_related('bedspaces')
-            selected_bed = None
-            for room in room_qs:
-                available_bed = room.bedspaces.filter(occupant__isnull=True).first()
-                if available_bed:
-                    selected_bed = available_bed
-                    break
-
-            if selected_bed is None:
-                raise ValidationError("No available bedspace in this block to fulfill the signed contract.")
-            
-            assign_bedspace_to_user(self.applicant, selected_bed.pk)
-
-            # assignment succeeded, update application record
-            self.room_assigned = selected_bed.room
-            self.contract_signed = True
-            self.contract_signed_at = timezone.now()
-            self.contract_signature = signature
-            self.stay_duration_months = stay_duration_months
-            self.status = STATUS_ACCEPTED
-            self.processed_at = timezone.now()
-            
-            # Processed_by remains the landlord who made the offer
-            self.save(update_fields=[
-                "room_assigned", "contract_signed", "contract_signed_at",
-                "contract_signature", "stay_duration_months",
-                "status", "processed_at"
-            ])
-
-        # Note: do Not auto-cancel other offered applications here.
-        # Cancellation of other offers should occour when payment is confirmed.
-        # TODO: enqueue notification to landlord and applicant
+            raise ValidationError("Offer has expired.")
+        self.status = STATUS_ACCEPTED
+        self.processed_at = timezone.now()
+        self.save(update_fields=["status", "processed_at"])
         return self
     
-    def mark_payment(self, by_user, payment_deadline=None):
-        """
-        Mark payment done for this application (finalizes the assignment).
-        When payment is recorded the system should cancel other offered applications for the same applicant.
-        """
-        if self.status != STATUS_ACCEPTED:
-            raise ValidationError("Payment can only be marked for accepted applications.")
-        
-        self.payment_made = True
-        self.payment_deadline = payment_deadline
-        self.status = STATUS_PAID
+    def reject(self, by_user, reason=None):
+        if self.status not in (STATUS_PENDING, STATUS_OFFERED):
+            raise ValidationError("Only pending or offered applications can be rejected.")
+        self.status = STATUS_REJECTED
         self.processed_at = timezone.now()
         self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
-        self.save(update_fields=["payment_made", "payment_deadline", "status", "processed_at", "processed_by"])
-
-        # Auto-cancel other offered applications for the same applicant (only OFFERED / ACCEPTED states)
-        other_apps = Application.objects.filter(applicant=self.applicant).exclude(pk=self.pk).filter(status__in=[STATUS_OFFERED, STATUS_ACCEPTED])
-        other_apps.update(status=STATUS_CANCELLED, processed_at=timezone.now(), processed_by=by_user if by_user and by_user.pk != self.applicant.pk else None)
-
-        #TODO: notify other landlords of cancellation
+        if reason:
+            # append reason to message for audit
+            self.message = (self.message or "") + f"\n\n[Rejected reason]: {reason}"
+        self.save(update_fields=["status", "processed_at", "processed_by", "message"])
         return self
     
     def expire(self):
@@ -191,19 +130,10 @@ class Application(models.Model):
         self.processed_by = self.applicant
         self.save(update_fields=["status", "processed_at", "processed_by"])
         return self
-
-
-
-    def reject(self, by_user, reason=None):
-        if self.status not in (STATUS_PENDING, STATUS_OFFERED):
-            raise ValidationError("Only pending or offered applications can be rejected.")
-        self.status = STATUS_REJECTED
-        self.processed_at = timezone.now()
-        self.processed_by = by_user if by_user and by_user.pk != self.applicant.pk else None
-        if reason:
-            # append reason to message for audit
-            self.message = (self.message or "") + f"\n\n[Rejected reason]: {reason}"
-        self.save(update_fields=["status", "processed_at", "processed_by", "message"])
+        
+        # Note: do Not auto-cancel other offered applications here.
+        # Cancellation of other offers should occour when payment is confirmed.
+        # TODO: enqueue notification to landlord and applicant
         return self
        
 # --- Contract templates and contracts models ---
@@ -222,8 +152,11 @@ class ContractTemplate(models.Model):
         unique_together = ('block', 'title')
         ordering = ['-created_at']
 
-    def __call__(self, *args, **kwds):
+    def __str__(self):
         return f"{self.block} - {self.title}"
+    
+def contract_upload_to(instance, filename):
+    return f"contracts/block_{instance.application.block_id}/app_{instance.application_id}/{filename}"
     
 class Contract(models.Model):
     """
@@ -246,10 +179,8 @@ class Contract(models.Model):
     signature_text = models.TextField(null=True, blank=True)
     signed_at = models.DateTimeField(null=True, blank=True)
     signed_by_applicant = models.BooleanField(default=False)
-
-    # final signed copy (PDF/Image)
-    signed_document = models.FileField(upload_to='contracts/signed/', null=True, blank=True)
-    immutable = models.BooleanField(default=False)  # once signed document is uploaded, contract becomes immutable
+    signed_document = models.FileField(upload_to=contract_upload_to, null=True, blank=True)
+    immutable = models.BooleanField(default=False) # once signed document is uploaded, contract becomes immutable 
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -268,9 +199,60 @@ class Contract(models.Model):
                     if getattr(orig, f) != getattr(self, f):
                         raise ValidationError("Cannot modify an immutable contract.")
         return super().clean()
+    
+    def finalize_and_assign(self, by_user):
+        """
+        Finalize contract (after signed_document uploaded): assign room/bedspace atomically.
+        Marks immutable after assignment.
+        """
+        if self.application.applicant_id != by_user.pk:
+            raise ValidationError("Only applicant can finalize contract.")
+        if self.immutable:
+            raise ValidationError("Contract already finalized.")
+        if not self.signed_document:
+            raise ValidationError("Signed document required before finalization.")
 
+        RoomModel = apps.get_model('onboard', 'Room')
+        from onboard.service import assign_bedspace_to_user
+
+        with transaction.atomic():
+            rooms = RoomModel.objects.select_for_update().filter(block=self.application.block).order_by('id').prefetch_related('bedspaces')
+            bed = None
+            for room in rooms:
+                bed = room.bedspaces.filter(occupant__isnull=True).first()
+                if bed:
+                    break
+            if not bed:
+                raise ValidationError("No available bedspace in block.")
+
+            assign_bedspace_to_user(self.application.applicant, bed.pk)
+            self.room_assigned = bed.room
+            self.signed_at = timezone.now()
+            self.immutable = True
+            self.save(update_fields=['room_assigned','signed_at','immutable'])
+        return self
+    
+    def mark_payment(self, by_user):
+        """Mark payment complete; auto-cancel other applications."""
+        if not self.immutable:
+            raise ValidationError("Contract must be finalized before payment.")
+        if self.payment_made:
+            raise ValidationError("Payment already recorded.")
+        self.payment_made = True
+        self.save(update_fields=['payment_made'])
+
+        # Cancel other applications
+        Application.objects.filter(
+            applicant=self.application.applicant,
+            status__in=[STATUS_OFFERED, STATUS_ACCEPTED]
+        ).exclude(pk=self.application.pk).update(
+            status=STATUS_CANCELLED,
+            processed_at=timezone.now()
+        )
+        return self
+
+"""
     def mark_immutable(self):
-        """Mark the contract as immutable (after signed document upload)"""
         if not self.signed_document:
             raise ValidationError("Cannot mark contract as immutable without a signed document.")
         self.immutable = True
@@ -278,9 +260,11 @@ class Contract(models.Model):
 
     def upload_signed_document(self, document_file):
         """
+"""
         Upload the final signed document (PDF/image). This will set signed_at and immutable.
         Callers should ensure only applicant or landlord uploads.
         """
+"""
         if self.immutable:
             raise ValidationError("Contract is already final and immutable.")
         self.signed_document = document_file
@@ -290,3 +274,4 @@ class Contract(models.Model):
         self.mark_immutable()
         
         return self
+"""
