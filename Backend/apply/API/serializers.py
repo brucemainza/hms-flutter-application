@@ -72,10 +72,10 @@ class ContractTemplateSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
     
 class ContractSerializer(serializers.ModelSerializer):
-    application_id = serializers.IntegerField(source="application_id", read_only=True)
+    application_id = serializers.IntegerField(read_only=True)
     signed_document = serializers.FileField(required=False, allow_null=True)
     immutable = serializers.BooleanField(read_only=True)
-    room_assigned_id = serializers.IntegerField(source="room_assigned_id", read_only=True)
+    room_assigned_id = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Contract

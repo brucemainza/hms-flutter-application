@@ -182,6 +182,11 @@ class Contract(models.Model):
     signed_document = models.FileField(upload_to=contract_upload_to, null=True, blank=True)
     immutable = models.BooleanField(default=False) # once signed document is uploaded, contract becomes immutable 
 
+    # Payment & assignment (moved from application model)
+    payment_made = models.BooleanField(default=False)
+    payment_deadline = models.DateTimeField(null=True, blank=True)
+    room_assigned = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
