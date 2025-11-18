@@ -1,0 +1,82 @@
+import { useId } from "react";
+
+import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+
+export default function LoginComponent() {
+  const id = useId();
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Sign in</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <div className="flex flex-col items-center gap-2">
+          <DialogHeader>
+            <DialogTitle className="sm:text-center">Welcome back!</DialogTitle>
+            <DialogDescription className="sm:text-center">
+              Log in to continue your hostel search and manage your
+              applications.
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        <form className="space-y-5">
+          <div className="space-y-4">
+            <div className="*:not-first:mt-2">
+              <Label htmlFor={`${id}-email`}>Email</Label>
+              <Input
+                id={`${id}-email`}
+                placeholder="hi@yourcompany.com"
+                type="email"
+                required
+              />
+            </div>
+            <div className="*:not-first:mt-2">
+              <Label htmlFor={`${id}-password`}>Password</Label>
+              <Input
+                id={`${id}-password`}
+                placeholder="Enter your password"
+                type="password"
+                required
+              />
+            </div>
+          </div>
+          <div className="flex justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Checkbox id={`${id}-remember`} />
+              <Label
+                htmlFor={`${id}-remember`}
+                className="font-normal text-muted-foreground"
+              >
+                Remember me
+              </Label>
+            </div>
+            <a className=" text-sm underline hover:no-underline" href="#">
+              Forgot password?
+            </a>
+          </div>
+          <Button type="button" className="w-full">
+            Sign in
+          </Button>
+        </form>
+
+        <div className="flex items-center gap-3 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+          <span className="text-xs text-muted-foreground">Or</span>
+        </div>
+
+        <Button variant="outline">Login with Google</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
