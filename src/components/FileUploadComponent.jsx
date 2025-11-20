@@ -35,7 +35,7 @@ export default function FileUploadComponent() {
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           data-dragging={isDragging || undefined}
-          className=" bg-muted relative flex min-h-52 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed card-foreground p-4 transition-colors has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
+          className=" bg-muted relative flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed card-foreground p-4 transition-colors has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
         >
           <input
             {...getInputProps()}
