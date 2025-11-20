@@ -4,11 +4,13 @@ from django.core.exceptions import ValidationError
 from .validators import *
 from django.db import transaction
 from django.conf import settings
+from django.utils import timezone
+import secrets
+from datetime import timedelta
 
 GENDER_CHOICES = [
         ('male', 'Male'),
         ('female', 'Female'),
-        ('other', 'Not Specified'),
     ]
 
 POLICY_CHOICES = [
@@ -51,17 +53,23 @@ class User(AbstractBaseUser, PermissionsMixin):
     ]
     is_superuser = models.BooleanField(default=False)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
+
+    # Personal Information
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
-    # nrc_number = models.IntegerField(max_length= 8)
     dob = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
     phone = models.CharField(max_length=20, null=True, blank=True)
     emergencyCont = models.CharField(max_length=20, null=True, blank=True)
     address = models.CharField(max_length=255, null=True, blank=True)
+    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True, validators=[validate_image])
+    # nrc_number = models.IntegerField(max_length= 8)
+
+    # School related information
     university = models.CharField(max_length=100, null=True, blank=True)
     studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True, validators=[validate_image])
-    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True, validators=[validate_image])
+    study_program = models.CharField(max_length=255, null=True, blank=True)
+
     ownership_proof = models.ImageField(upload_to='ownership_proofs/', null=True, blank=True, validators=[validate_image])
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -81,8 +89,35 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.is_superuser
 
     def has_module_perms(self, app_label):
-        return self.is_superuser         
+        return self.is_superuser 
+
+class PasswordResetCode(models.Model):
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="password_reset_codes")
+    code = models.CharField(max_length=6, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @classmethod
+    def generate_for_user(cls, user, ttl_minutes=60):
+        """Create a one-time numeric code (6 digits by default)"""
+        raw = str(secrets.randbelow(10**6)).zfill(6)
+        now = timezone.now()
+        expires = now + timedelta(minutes=ttl_minutes)
+        obj = cls.objects.create(
+            user=user, code=raw, expires_at=expires)
+        return obj
     
+    def is_valid(self):
+        return (not self.used) and (self.expires_at >= timezone.now())
+    
+    def mark_used(self):
+        self.used = True
+        self.save(update_fields=["used"])
+
 # Model representing a hostel block
 class HostelBlock(models.Model):
     name = models.CharField(max_length=100)
