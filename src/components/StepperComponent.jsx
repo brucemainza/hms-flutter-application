@@ -1,8 +1,3 @@
-"use client";
-
-import { useState } from "react";
-
-import { Button } from "./ui/button";
 import {
   Stepper,
   StepperIndicator,
@@ -11,41 +6,21 @@ import {
   StepperTrigger,
 } from "./ui/stepper";
 
-const steps = [1, 2, 3, 4];
+const steps = [1, 2, 3];
 
 export default function StepperComponent() {
-  const [currentStep, setCurrentStep] = useState(2);
-
   return (
-    <div className="mx-auto max-w-xl space-y-8 text-center">
-      <Stepper value={currentStep} onValueChange={setCurrentStep}>
+    <div className="mx-auto w-full max-w-xl space-y-8 text-center">
+      <Stepper defaultValue={1}>
         {steps.map((step) => (
           <StepperItem key={step} step={step} className="not-last:flex-1">
-            <StepperTrigger asChild>
+            <StepperTrigger>
               <StepperIndicator />
             </StepperTrigger>
             {step < steps.length && <StepperSeparator />}
           </StepperItem>
         ))}
       </Stepper>
-      <div className="flex justify-center space-x-4">
-        <Button
-          variant="outline"
-          className="w-32"
-          onClick={() => setCurrentStep((prev) => prev - 1)}
-          disabled={currentStep === 1}
-        >
-          Prev step
-        </Button>
-        <Button
-          variant="outline"
-          className="w-32"
-          onClick={() => setCurrentStep((prev) => prev + 1)}
-          disabled={currentStep > steps.length}
-        >
-          Next step
-        </Button>
-      </div>
     </div>
   );
 }

@@ -1,11 +1,116 @@
-import React from "react";
-import StepperComponent from "../../components/StepperComponent";
+import React, { useState } from "react";
+import AboutYou from "./AboutYou";
+import ContactDetails from "./ContactDetails";
+import StudentVerification from "./StudentVerification";
+import { Button } from "../../components/ui/button";
 
-export default function OnboardingForTenantsForm() {
+import {
+  Stepper,
+  StepperIndicator,
+  StepperItem,
+  StepperSeparator,
+  StepperTrigger,
+} from "../../components/ui/stepper";
+
+const Form = () => {
+  const [page, setPage] = useState(0);
+  const [currentStep, setCurrentStep] = useState(1);
+  const steps = [1, 2, 3];
+  // Function to move forward
+  const handleNext = () => {
+    // Only move forward if we're not already on the last step (4)
+    if (currentStep < steps.length) {
+      // Use the special pen to change the number on the note (e.g., 2 becomes 3)
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  // Function to move backward
+  const handleBack = () => {
+    // Only move backward if we're not already on the first step (1)
+    if (currentStep > 1) {
+      // Use the special pen to change the number on the note (e.g., 3 becomes 2)
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const FormTitles = ["About You", "Contact Details", "Student Verification"];
+  const FormSubitles = [
+    "Let’s set up your profile so applying for hostels is quick and easy",
+    "We’ll use this info to keep you updated and to reach your emergency contact if needed.",
+    "Confirm your student status so we can validate your eligibility for hostels.",
+  ];
+  const DisplayStep = () => {
+    if (page === 0) {
+      return <AboutYou />;
+    } else if (page === 1) {
+      return <ContactDetails />;
+    } else if (page === 2) {
+      return <StudentVerification />;
+    } else {
+      return null;
+    }
+  };
+
   return (
-    <div className="flex flex-col justify-center items-center h-screen mx-auto max-w-md px-6 ">
-      <StepperComponent />
-      OnboardingForTenantsForm
+    <div className="flex flex-col justify-center items-center h-screen mx-auto max-w-md px-6">
+      <div className="flex flex-row justify-center w-100 mb-8 items-center gap-4 ">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          height="24px"
+          viewBox="0 -960 960 960"
+          width="24px"
+          fill="var(--sidebar-accent-foreground)"
+          disabled={page === 0}
+          onClick={() => {
+            if (page > 0) {
+              setPage((currentPage) => currentPage - 1);
+              handleBack();
+            }
+          }}
+        >
+          <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
+        </svg>
+
+        <div className="mx-auto w-full max-w-xl space-y-8 text-center">
+          <Stepper value={currentStep}>
+            {steps.map((step) => (
+              <StepperItem key={step} step={step} className="not-last:flex-1">
+                <StepperTrigger>
+                  <StepperIndicator />
+                </StepperTrigger>
+                {step < steps.length && <StepperSeparator />}
+              </StepperItem>
+            ))}
+          </Stepper>
+        </div>
+      </div>
+      <div className="form-container">
+        <div className="header">
+          <h1 className="text-2xl text-center font-semibold mb-2 ">
+            {FormTitles[page]}
+          </h1>
+          <p className="text-sm/4 text-center text-muted-foreground">
+            {FormSubitles[page]}
+          </p>
+        </div>
+        <div className="body"> {DisplayStep()} </div>
+        <div className="footer">
+          <Button
+            type="button"
+            className="w-full h-12 text-md"
+            disabled={page === FormTitles.length - 1}
+            onClick={() => {
+              setPage((currentPage) => currentPage + 1);
+              handleNext();
+            }}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
     </div>
   );
-}
+};
+
+export default Form;
