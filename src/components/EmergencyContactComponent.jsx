@@ -86,7 +86,7 @@ const FlagComponent = ({ country, countryName }) => {
   const Flag = flags[country];
 
   return (
-    <span className="w-5 overflow-hidden rounded-sm">
+    <span className="w-5 overflow-hidden rounded-xs">
       {Flag ? (
         <Flag title={countryName} />
       ) : (
