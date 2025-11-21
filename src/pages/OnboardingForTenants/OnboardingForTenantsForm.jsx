@@ -53,7 +53,7 @@ const Form = () => {
   };
 
   return (
-    <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto mt-20">
+    <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto my-15">
       <div className="flex flex-row justify-center  w-full mb-8 items-center gap-4 ">
         <svg
           xmlns="http://www.w3.org/2000/svg"
