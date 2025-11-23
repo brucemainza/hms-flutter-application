@@ -1,10 +1,25 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 
 export default function Onboarding() {
+  const navigate = useNavigate();
+
+  // Function for the main "Sign Up" or "Get Started" button
+  const handleStartOnboarding = () => {
+    // Navigates to the user type selection page
+    navigate("/user-type");
+  };
+
+  // Function for the "Sign In" button
+  const handleSignIn = () => {
+    // Navigates to the Login page
+    navigate("/login");
+  };
+
   return (
     <div className="flex flex-col justify-center items-center h-screen mx-auto max-w-md px-6">
-      <div className="w-full h-52 rounded-sm bg-blue-200 mb-3">
+      <div className="w-full h-52 rounded-sm bg-sidebar-border mb-3">
         {/* {image here} */}
       </div>
 
@@ -21,12 +36,13 @@ export default function Onboarding() {
         type="button"
         className="w-full h-12 text-md"
         href="/OnboardingUserType"
+        onClick={handleStartOnboarding}
       >
         Get Started
       </Button>
       <p className="text-sm/4 text-muted-foreground mt-2">
         Already have an account?{" "}
-        <a href="" className="text-primary">
+        <a href="" className="text-primary" onClick={handleSignIn}>
           Sign up
         </a>
       </p>

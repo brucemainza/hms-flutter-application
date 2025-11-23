@@ -1,8 +1,24 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
+
 import { Button } from "../components/ui/button";
 import RadioCard from "../components/RadioCard";
 
 export default function OnboardingUserType() {
+  const navigate = useNavigate();
+
+  // Function called when user selects 'Tenant'
+  const handleSelectTenant = () => {
+    // Navigates to the Tenant registration form
+    navigate("/onboarding/tenant");
+  };
+
+  // // Function called when user selects 'Landlord'
+  // const handleSelectLandlord = () => {
+  //   // Navigates to the Landlord registration form
+  //   navigate("/onboarding/landlord");
+  // };
+
   return (
     <div className="flex flex-col justify-center items-center h-screen mx-auto max-w-md px-6 ">
       <div>
@@ -15,10 +31,15 @@ export default function OnboardingUserType() {
           experience.
         </p>
       </div>
-      <div className="bg-card my-6">
+      <div className="bg-background my-6 w-full p-4 rounded-lg shadow-md">
         <RadioCard />
       </div>
-      <Button type="button" className="w-full h-12 text-md" href="">
+      <Button
+        type="button"
+        className="w-full h-12 text-md"
+        href=""
+        onClick={handleSelectTenant}
+      >
         Continue
       </Button>
     </div>

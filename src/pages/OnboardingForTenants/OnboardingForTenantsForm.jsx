@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AboutYou from "./AboutYou";
 import ContactDetails from "./ContactDetails";
 import StudentVerification from "./StudentVerification";
+import CreatePassword from "./CreatePassword";
 import { Button } from "../../components/ui/button";
 
 import {
@@ -15,13 +16,22 @@ import {
 const Form = () => {
   const [page, setPage] = useState(0);
   const [currentStep, setCurrentStep] = useState(1);
-  const steps = [1, 2, 3];
+  const steps = [1, 2, 3, 4];
+
+  // Function to handle scrolling to the top
+  const scrollToTop = () => {
+    // Scrolls the entire browser window to the top-left corner (0, 0)
+    window.scrollTo(0, 0);
+  };
+
   // Function to move forward
   const handleNext = () => {
     // Only move forward if we're not already on the last step (4)
     if (currentStep < steps.length) {
       // Use the special pen to change the number on the note (e.g., 2 becomes 3)
       setCurrentStep(currentStep + 1);
+      // 🔥 Add the scroll function here
+      scrollToTop();
     }
   };
 
@@ -31,14 +41,22 @@ const Form = () => {
     if (currentStep > 1) {
       // Use the special pen to change the number on the note (e.g., 3 becomes 2)
       setCurrentStep(currentStep - 1);
+      // 🔥 Add the scroll function here
+      scrollToTop();
     }
   };
 
-  const FormTitles = ["About You", "Contact Details", "Student Verification"];
+  const FormTitles = [
+    "About You",
+    "Contact Details",
+    "Student Verification",
+    "Secure Your Account",
+  ];
   const FormSubitles = [
     "Let’s set up your profile so applying for hostels is quick and easy",
     "We’ll use this info to keep you updated and to reach your emergency contact if needed.",
     "Confirm your student status so we can validate your eligibility for hostels.",
+    "Set a secure password to protect your hostel agreement and future access to your portal.",
   ];
   const DisplayStep = () => {
     if (page === 0) {
@@ -47,6 +65,8 @@ const Form = () => {
       return <ContactDetails />;
     } else if (page === 2) {
       return <StudentVerification />;
+    } else if (page === 3) {
+      return <CreatePassword />;
     } else {
       return null;
     }
@@ -54,23 +74,25 @@ const Form = () => {
 
   return (
     <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto my-15">
-      <div className="flex flex-row justify-center  w-full mb-8 items-center gap-4 ">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          height="24px"
-          viewBox="0 -960 960 960"
-          width="24px"
-          fill="var(--sidebar-accent-foreground)"
-          disabled={page === 0}
-          onClick={() => {
-            if (page > 0) {
-              setPage((currentPage) => currentPage - 1);
-              handleBack();
-            }
-          }}
-        >
-          <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
-        </svg>
+      <div className="flex flex-col justify-center  w-full mb-6 items-center gap-4 ">
+        <div className="flex flex-row justify-start w-full">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            height="24px"
+            viewBox="0 -960 960 960"
+            width="24px"
+            fill="var(--sidebar-accent-foreground)"
+            disabled={page === 0}
+            onClick={() => {
+              if (page > 0) {
+                setPage((currentPage) => currentPage - 1);
+                handleBack();
+              }
+            }}
+          >
+            <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
+          </svg>
+        </div>
 
         <div className="mx-auto w-full max-w-xl space-y-8 text-center">
           <Stepper value={currentStep}>

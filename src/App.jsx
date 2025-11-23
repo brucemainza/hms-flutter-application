@@ -1,18 +1,91 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { useEffect } from "react";
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Onboarding from "./pages/Onboarding";
 import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
 
+// This function manages the theme logic
+const useDynamicTheme = () => {
+  useEffect(() => {
+    const root = document.documentElement;
+
+    // 1. Define the media query for the system's dark theme
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    // 2. Function to apply the correct theme based on logic
+    const applyTheme = (e) => {
+      const savedTheme = localStorage.getItem("theme"); // 'light', 'dark', or null
+
+      // A. If the user has saved a preference, use it and exit.
+      if (savedTheme === "dark") {
+        root.classList.add("dark");
+        return;
+      }
+      if (savedTheme === "light") {
+        root.classList.remove("dark");
+        return;
+      }
+
+      // B. If no user preference is saved, follow the system setting (e.g. from the media query 'e')
+      if (e.matches) {
+        // System is Dark
+        root.classList.add("dark");
+      } else {
+        // System is Light
+        root.classList.remove("dark");
+      }
+    };
+
+    // Initial check and setup of the listener
+    // The mediaQuery object itself has an `matches` property for the initial state.
+    applyTheme(mediaQuery);
+
+    // 3. Add the listener to the media query for dynamic changes
+    mediaQuery.addEventListener("change", applyTheme);
+
+    // 4. Cleanup function to remove the listener when the component unmounts
+    return () => {
+      mediaQuery.removeEventListener("change", applyTheme);
+    };
+  }, []); // Empty dependency array ensures it runs only once on mount
+};
+
 export default function App() {
+  useDynamicTheme(); // <--- Call the hook here
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* 👇 temporarily make this your default route while working on it */}
-        <Route path="/Login" element={<Login />} />
-        <Route path="/Onboarding" element={<Onboarding />} />
-        <Route path="/OnboardingUserType" element={<OnboardingUserType />} />
-        <Route path="/" element={<OnboardingForTenantsForm />} />
+        {/*
+          1. Initial Path: Redirects the base URL to the starting Onboarding page.
+             You can change the default page as needed.
+        */}
+        <Route path="/" element={<Navigate to="/onboarding" replace />} />
+
+        {/* 2. Onboarding Flow Routes */}
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/user-type" element={<OnboardingUserType />} />
+
+        {/* Tenant Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/tenant */}
+        <Route
+          path="/onboarding/tenant"
+          element={<OnboardingForTenantsForm />}
+        />
+
+        {/* Landlord Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/landlord */}
+        {/* This assumes you will create this component in the future */}
+        <Route
+          path="/onboarding/landlord"
+          element={
+            // Replace this with your actual component once created
+            <div>Onboarding For Landlords Form (Coming Soon)</div>
+          }
+        />
+
+        {/* 3. Login Route: onboarding.jsx -> login */}
+        <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>
   );

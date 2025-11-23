@@ -8,14 +8,14 @@ export default function RadioCard() {
   return (
     <RadioGroup className="gap-2" defaultValue="1">
       {/* Radio card #1 */}
-      <div className="relative flex w-full items-start gap-2 rounded-md border border-input p-4 shadow-xs outline-none has-data-[state=checked]:border-primary/50">
+      <div className="relative flex w-auto items-start gap-2 rounded-md border border-input p-4 shadow-xs outline-none has-data-[state=checked]:border-primary/50">
         <RadioGroupItem
           value="1"
           id={`${id}-1`}
           aria-describedby={`${id}-1-description`}
           className="order-1 after:absolute after:inset-0"
         />
-        <div className="flex grow items-center gap-3 w-100 ">
+        <div className="flex grow items-center gap-3 w-auto ">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             height="24px"
