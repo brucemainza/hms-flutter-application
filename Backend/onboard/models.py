@@ -145,6 +145,7 @@ class HostelBlock(models.Model):
     def __str__(self):
         return self.name
     
+    
     def save(self, *args, **kwargs):
         """
         Ensure Room records reflect room_count:
@@ -165,6 +166,16 @@ class HostelBlock(models.Model):
 
         # Save block first to have PK for FK relations
         super().save(*args, **kwargs)
+
+        # Auto-create contract template for new block
+        if is_new:
+            from apply.models import ContractTemplate  # local import to avoid circular dependency
+            ContractTemplate.objects.get_or_create(
+                block=self,
+                defaults={
+                    'title': f"Standard Lease Agreement for {self.name}",
+                }
+            )
 
         # Adjust rooms only when crated or room_count changed
         if is_new or (old_count is not None and self.room_count != old_count):
