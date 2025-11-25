@@ -10,8 +10,12 @@ export default function AboutYou({ formData, handleChange }) {
   return (
     <div className="flex flex-col items-center w-full my-5">
       <div className="mx-3 my-2 w-full">
-        <Label>Profile Picture</Label>
-        <FileUploadComponent />
+        <FileUploadComponent
+          name="profilePic" // Matches key in parent formData
+          label="Profile Picture"
+          value={formData.profilePic}
+          onChange={handleChange}
+        />
       </div>
       <div className="mx-3 my-2 w-full">
         <InputComponent

@@ -1,11 +1,17 @@
+import { useEffect, useState } from "react"; // Import useEffect and useState
 import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
-
 import { useFileUpload } from "../hooks/use-file-upload";
 import { Button } from "./ui/button";
 
-export default function FileUploadComponent() {
+// 1. Accept props for Reusability and Data Binding
+export default function FileUploadComponent({
+  name,
+  label = "Upload File", // Default label
+  value, // This comes from parent (formData.profilePic)
+  onChange,
+}) {
   const maxSizeMB = 2;
-  const maxSize = maxSizeMB * 1024 * 1024; // 2MB default
+  const maxSize = maxSizeMB * 1024 * 1024;
 
   const [
     { files, isDragging, errors },
@@ -21,32 +27,80 @@ export default function FileUploadComponent() {
   ] = useFileUpload({
     accept: "image/svg+xml,image/png,image/jpeg,image/jpg,image/gif",
     maxSize,
+    // If your hook supports 'maxFiles', set it to 1
+    maxFiles: 1,
   });
-  const previewUrl = files[0]?.preview || null;
-  const fileName = files[0]?.file.name || null;
+
+  // 2. Sync internal hook state with Parent Form
+  useEffect(() => {
+    // If the hook has a file, send it to the parent
+    if (files.length > 0) {
+      const fileToUpload = files[0].file;
+
+      // We mimic a standard event object so your generic handleChange works
+      onChange({
+        target: {
+          name: name,
+          value: fileToUpload,
+        },
+      });
+    }
+  }, [files, name, onChange]);
+
+  // 3. Handle Removal
+  const handleRemove = (id) => {
+    removeFile(id);
+    // Notify parent that the value is now null
+    onChange({
+      target: {
+        name: name,
+        value: null,
+      },
+    });
+  };
+
+  // 4. Logic to display preview (Prioritize internal new file, fallback to parent value)
+  // This ensures if you click "Back", you still see the image you uploaded.
+  const internalFile = files[0];
+
+  // Create a display object.
+  // If we have an internal file (just dropped), use it.
+  // If not, but we have a value from props (saved in parent), create a temporary preview.
+  const displayFile = internalFile
+    ? {
+        preview: internalFile.preview,
+        name: internalFile.file.name,
+        id: internalFile.id,
+      }
+    : value
+    ? {
+        preview: URL.createObjectURL(value),
+        name: value.name,
+        id: "saved-file",
+      }
+    : null;
 
   return (
     <div className="flex flex-col gap-2">
+      {/* Dynamic Label */}
+      {label && <p className="text-sm font-medium">{label}</p>}
+
       <div className="relative">
-        {/* Drop area */}
         <div
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           data-dragging={isDragging || undefined}
-          className=" bg-muted relative flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed card-foreground p-4 transition-colors has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
+          className="bg-muted relative flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed card-foreground p-4 transition-colors has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
         >
-          <input
-            {...getInputProps()}
-            className="sr-only"
-            aria-label="Upload image file"
-          />
-          {previewUrl ? (
+          <input {...getInputProps()} className="sr-only" aria-label={label} />
+
+          {displayFile ? (
             <div className="absolute inset-0 flex items-center justify-center p-4">
               <img
-                src={previewUrl}
-                alt={files[0]?.file?.name || "Uploaded image"}
+                src={displayFile.preview}
+                alt={displayFile.name || "Uploaded image"}
                 className="mx-auto max-h-full rounded object-contain"
               />
             </div>
@@ -63,6 +117,7 @@ export default function FileUploadComponent() {
                 SVG, PNG, JPG or GIF (max. {maxSizeMB}MB)
               </p>
               <Button
+                type="button" // Important: prevent form submission
                 variant="default"
                 className="mt-4"
                 onClick={openFileDialog}
@@ -74,12 +129,12 @@ export default function FileUploadComponent() {
           )}
         </div>
 
-        {previewUrl && (
+        {displayFile && (
           <div className="absolute top-4 right-4">
             <button
               type="button"
               className="z-50 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-[color,box-shadow] outline-none hover:bg-black/80 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => removeFile(files[0]?.id)}
+              onClick={() => handleRemove(displayFile.id)}
               aria-label="Remove image"
             >
               <XIcon className="size-4" aria-hidden="true" />

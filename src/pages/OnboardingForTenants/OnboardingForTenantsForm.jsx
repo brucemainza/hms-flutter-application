@@ -20,6 +20,7 @@ const Form = () => {
 
   // 1. CENTRALIZED STATE
   const [formData, setFormData] = useState({
+    profilePic: null,
     fullName: "",
     email: "",
     nrcNumber: "",
@@ -30,6 +31,7 @@ const Form = () => {
     emergencyContactName: "",
     nameOfInstitution: "",
     programOfStudy: "",
+    studentIdCard: null,
     password: "",
     confirmPassword: "",
     // Add all other field names here
