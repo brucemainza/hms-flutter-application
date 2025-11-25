@@ -18,6 +18,32 @@ const Form = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const steps = [1, 2, 3, 4];
 
+  // 1. CENTRALIZED STATE
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    nrcNumber: "",
+    dateOfBirth: "",
+    phoneNumber: "",
+    residentialAddress: "",
+    emergencyContact: "",
+    emergencyContactName: "",
+    nameOfInstitution: "",
+    programOfStudy: "",
+    password: "",
+    confirmPassword: "",
+    // Add all other field names here
+  });
+
+  // 2. GENERIC CHANGE HANDLER
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
   // Function to handle scrolling to the top
   const scrollToTop = () => {
     // Scrolls the entire browser window to the top-left corner (0, 0)
@@ -58,15 +84,19 @@ const Form = () => {
     "Confirm your student status so we can validate your eligibility for hostels.",
     "Set a secure password to protect your hostel agreement and future access to your portal.",
   ];
+
+  // 3. PASS PROPS TO STEPS
   const DisplayStep = () => {
     if (page === 0) {
-      return <AboutYou />;
+      return <AboutYou formData={formData} handleChange={handleChange} />;
     } else if (page === 1) {
-      return <ContactDetails />;
+      return <ContactDetails formData={formData} handleChange={handleChange} />;
     } else if (page === 2) {
-      return <StudentVerification />;
+      return (
+        <StudentVerification formData={formData} handleChange={handleChange} />
+      );
     } else if (page === 3) {
-      return <CreatePassword />;
+      return <CreatePassword formData={formData} handleChange={handleChange} />;
     } else {
       return null;
     }
