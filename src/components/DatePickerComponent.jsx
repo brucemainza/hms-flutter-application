@@ -7,14 +7,36 @@ import {
   Label,
   Popover,
 } from "react-aria-components";
+import { parseDate } from "@internationalized/date";
 
 import { Calendar } from "./ui/calendar-rac";
 import { DateInput } from "./ui/datefield-rac";
 
-export default function DatePickerComponent() {
+export default function DatePickerComponent({ name, label, value, onChange }) {
+  // `react-aria-components` DatePicker needs a DateValue, not a string.
+  // We parse the string value from the parent form.
+  const dateValue = value ? parseDate(value) : null;
+
+  // When the date changes, the component gives us a DateValue.
+  // We convert it to a string so it can be stored in the parent form state.
+  const handleDateChange = (newDate) => {
+    const dateString = newDate ? newDate.toString() : null;
+    // We mimic the standard event object to use the generic parent handler.
+    onChange({
+      target: {
+        name: name,
+        value: dateString,
+      },
+    });
+  };
+
   return (
-    <DatePicker className="*:not-first:mt-2">
-      <Label className="text-sm font-medium text-foreground">Date picker</Label>
+    <DatePicker
+      className="*:not-first:mt-2"
+      value={dateValue}
+      onChange={handleDateChange}
+    >
+      <Label className="text-sm font-medium text-foreground">{label}</Label>
       <div className="flex">
         <Group className="w-full">
           <DateInput className="pe-9" />

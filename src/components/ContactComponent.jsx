@@ -8,13 +8,23 @@ import { cn } from "../lib/utils";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
-export default function ContactComponent() {
+export default function ContactComponent({ label, name, value, onChange }) {
   const id = useId();
-  const [value, setValue] = useState("");
+
+  // This handler receives the phone number string from the RPNInput component
+  // and adapts it to the event structure our main form expects.
+  const handlePhoneChange = (phoneNumber) => {
+    onChange({
+      target: {
+        name: name,
+        value: phoneNumber ?? "", // Handle case where input is cleared
+      },
+    });
+  };
 
   return (
     <div className="*:not-first:mt-2" dir="ltr">
-      <Label htmlFor={id}>Phone Number</Label>
+      <Label htmlFor={id}>{label}</Label>
       <RPNInput.default
         className="flex rounded-md shadow-xs"
         international
@@ -24,7 +34,7 @@ export default function ContactComponent() {
         id={id}
         placeholder="Enter phone number"
         value={value}
-        onChange={(newValue) => setValue(newValue ?? "")}
+        onChange={handlePhoneChange}
       />
     </div>
   );

@@ -27,14 +27,33 @@ export default function AboutYou({ formData, handleChange }) {
         />
       </div>
       <div className="mx-3 my-2 w-full">
-        <DatePickerComponent />
+        <DatePickerComponent
+          label="Date of Birth"
+          name="dateOfBirth" // Matches key in parent formData
+          value={formData.dateOfBirth}
+          onChange={handleChange}
+        />
       </div>
 
       <div className="mx-3 my-2 w-full">
-        <NrcNumberComponent />
+        <NrcNumberComponent
+          label="NRC Number"
+          name="nrcNumber"
+          value={formData.nrcNumber}
+          onChange={handleChange}
+        />
       </div>
       <div className="mx-3 my-2 w-full">
-        <RadioCard2 />
+        <RadioCard2
+          label="Gender"
+          name="gender"
+          value={formData.gender}
+          onChange={handleChange}
+          options={[
+            { value: "male", label: "Male" },
+            { value: "female", label: "Female" },
+          ]}
+        />
       </div>
     </div>
   );

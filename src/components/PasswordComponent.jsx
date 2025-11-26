@@ -6,9 +6,15 @@ import { CheckIcon, EyeIcon, EyeOffIcon, XIcon } from "lucide-react";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
-export default function PasswordComponent() {
+export default function PasswordComponent({
+  value,
+  onChange,
+  name,
+  label = "Password",
+  placeholder = "Password",
+  // showStrength = true,
+}) {
   const id = useId();
-  const [password, setPassword] = useState("");
   const [isVisible, setIsVisible] = useState(false);
 
   const toggleVisibility = () => setIsVisible((prevState) => !prevState);
@@ -27,7 +33,7 @@ export default function PasswordComponent() {
     }));
   };
 
-  const strength = checkStrength(password);
+  const strength = checkStrength(value || "");
 
   const strengthScore = useMemo(() => {
     return strength.filter((req) => req.met).length;
@@ -52,15 +58,16 @@ export default function PasswordComponent() {
     <div>
       {/* Password input field with toggle visibility button */}
       <div className="*:not-first:mt-2">
-        <Label htmlFor={id}>Password</Label>
+        <Label htmlFor={id}>{label}</Label>
         <div className="relative">
           <Input
             id={id}
+            name={name}
             className="pe-9"
-            placeholder="Password"
+            placeholder={placeholder}
             type={isVisible ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={value}
+            onChange={onChange}
             aria-describedby={`${id}-description`}
           />
           <button

@@ -7,15 +7,29 @@ import { Slash } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Label } from "./ui/label";
 
-export default function NrcNumberComponent() {
+export default function NrcNumberComponent({ label, name, value, onChange }) {
   const id = useId();
+
+  // The `input-otp` library's onChange gives the full string directly.
+  // We adapt it to the standard event format for our generic form handler.
+  const handleOtpChange = (otpValue) => {
+    onChange({
+      target: {
+        name: name,
+        value: otpValue,
+      },
+    });
+  };
+
   return (
     <div className="*:not-first:mt-2">
-      <Label htmlFor={id}>NRC Number</Label>
+      <Label htmlFor={id}>{label}</Label>
       <OTPInput
         id={id}
-        containerClassName="flex items-center gap-3 has-disabled:opacity-50"
         maxLength={10}
+        value={value}
+        onChange={handleOtpChange}
+        containerClassName="flex items-center gap-3 has-disabled:opacity-50"
         render={({ slots }) => (
           <>
             <div className="flex">

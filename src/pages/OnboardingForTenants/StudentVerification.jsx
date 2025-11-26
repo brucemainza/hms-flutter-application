@@ -25,8 +25,12 @@ export default function StudentVerification({ formData, handleChange }) {
         />
       </div>
       <div className="mx-3 my-2 w-full">
-        <Label>Upload Student ID</Label>
-        <FileUploadComponent />
+        <FileUploadComponent
+          name="studentIdCard"
+          label="Upload Student ID"
+          value={formData.studentIdCard} // A different field in your parent state
+          onChange={handleChange}
+        />
       </div>
     </div>
   );

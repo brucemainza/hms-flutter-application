@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react"; // IMPORT useCallback
 import AboutYou from "./AboutYou";
 import ContactDetails from "./ContactDetails";
 import StudentVerification from "./StudentVerification";
@@ -24,6 +24,7 @@ const Form = () => {
     fullName: "",
     email: "",
     nrcNumber: "",
+    gender: "",
     dateOfBirth: "",
     phoneNumber: "",
     residentialAddress: "",
@@ -38,13 +39,14 @@ const Form = () => {
   });
 
   // 2. GENERIC CHANGE HANDLER
-  const handleChange = (e) => {
+  // 🔥 FIX 2: Wrap in useCallback
+  const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
-  };
+  }, []);
 
   // Function to handle scrolling to the top
   const scrollToTop = () => {
@@ -103,6 +105,8 @@ const Form = () => {
       return null;
     }
   };
+
+  // console.log("Form Data:", formData);
 
   return (
     <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto my-15">

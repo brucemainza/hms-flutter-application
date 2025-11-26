@@ -2,7 +2,6 @@ import React from "react";
 import InputComponent from "../../components/InputComponent";
 import AddressComponent from "../../components/AddressComponent";
 import ContactComponent from "../../components/ContactComponent";
-import EmergencyContactComponent from "../../components/EmergencyContactComponent";
 
 export default function ContactDetails({ formData, handleChange }) {
   return (
@@ -14,13 +13,25 @@ export default function ContactDetails({ formData, handleChange }) {
           value={formData.email}
           onChange={handleChange}
           placeholder="janedoe@gmail.com"
+          type="email"
         />
       </div>
       <div className="mx-3 my-2 w-full">
-        <ContactComponent />
+        <ContactComponent
+          label="Phone Number"
+          name="phoneNumber"
+          value={formData.phoneNumber}
+          onChange={handleChange}
+        />
       </div>
       <div className="mx-3 my-2 w-full">
-        <AddressComponent />
+        <AddressComponent
+          label="Residential Address"
+          name="residentialAddress"
+          value={formData.residentialAddress}
+          onChange={handleChange}
+          placeholder="House 12, Nkwazi Close, Sunset Park Estate, Lusaka, Zambia"
+        />
       </div>
       <div className="mx-3 my-2 w-full">
         <InputComponent
@@ -32,7 +43,12 @@ export default function ContactDetails({ formData, handleChange }) {
         />
       </div>
       <div className="mx-3 my-2 w-full">
-        <EmergencyContactComponent />
+        <ContactComponent
+          label="Emergency Contact"
+          name="emergencyContact"
+          value={formData.emergencyContact}
+          onChange={handleChange}
+        />
       </div>
     </div>
   );

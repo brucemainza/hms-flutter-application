@@ -32,20 +32,26 @@ export default function FileUploadComponent({
   });
 
   // 2. Sync internal hook state with Parent Form
+  // ... inside FileUploadComponent
+
+  // 2. Sync internal hook state with Parent Form
   useEffect(() => {
-    // If the hook has a file, send it to the parent
+    // Check if we have files
     if (files.length > 0) {
       const fileToUpload = files[0].file;
 
-      // We mimic a standard event object so your generic handleChange works
-      onChange({
-        target: {
-          name: name,
-          value: fileToUpload,
-        },
-      });
+      // CRITICAL FIX: Stop the loop.
+      // Only call onChange if the parent's value is different from the new file.
+      if (value !== fileToUpload) {
+        onChange({
+          target: {
+            name: name,
+            value: fileToUpload,
+          },
+        });
+      }
     }
-  }, [files, name, onChange]);
+  }, [files, name, onChange, value]); // Added 'value' to dependencies
 
   // 3. Handle Removal
   const handleRemove = (id) => {
