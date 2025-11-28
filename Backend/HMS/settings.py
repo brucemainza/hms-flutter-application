@@ -33,7 +33,12 @@ SECRET_KEY = 'django-insecure-fyov1s6+8py9_$cj4i*i)l*)2p@@+j)(it*%xz5l9etg3tdpr$
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    # include testserver host so Django test client and interactive APIClient requests work
+    "testserver",
+]
 
 
 # Application definition
@@ -58,6 +63,8 @@ INSTALLED_APPS = [
 
 CORS_ALLOWED_ORIGINS = []
 AUTH_USER_MODEL = 'onboard.User'
+EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@example.com'
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',

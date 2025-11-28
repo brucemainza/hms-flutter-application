@@ -44,47 +44,8 @@ class OnboardingOptionsView(APIView):
                     "optional_fields": ["phone", "gender"]
                 }
 
-        return Response({"roles": roles}, status=200)
+        return Response({"roles": roles}, status=200)  
 
-
-class UserSignupAPIView(generics.CreateAPIView):
-    serializer_class = UserSignupSerializer
-
-    def perform_create(self, serializer):
-        user = serializer.save()
-        user.set_unusable_password()
-        user.save()
-
-class RegisterUserView(APIView):
-    def post(self, request):
-        user_serializer = UserSignupSerializer(data=request.data)
-        password_serializer = PasswordSetupSerializer(data=request.data)
-        if user_serializer.is_valid() and password_serializer.is_valid():
-            user = user_serializer.save()
-            password = password_serializer.validated_data['password']
-            user.set_password(password)
-            user.save()
-            return Response({"detail": "User registered successfully"}, status=status.HTTP_201_CREATED)
-        errors = {}
-        if not password_serializer.is_valid():
-            errors.update(password_serializer.errors)
-        errors.update(user_serializer.errors)
-        return Response(errors, status=status.HTTP_400_BAD_REQUEST)
-  
-class PasswordSetupAPIView(generics.GenericAPIView):
-    serializer_class = PasswordSetupSerializer
-    permission_classes = [AllowAny]
-
-    def post(self, request, *args, **kwargs):
-        user_id = kwargs.get('user_id')
-        user = User.objects.get(id=user_id)
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        password = serializer.validated_data['password']
-        user.set_password(password)
-        user.save()
-        return Response({"detail": "Password set successfully"}, status=status.HTTP_200_OK)
-    
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated,]
 
@@ -102,25 +63,38 @@ class LogoutView(APIView):
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"detail": "Logout successful."}, status=status.HTTP_200_OK)
     
-class PasswordResetView(APIView):
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        user.set_password(serializer.validated_data['new_password'])
+        user.save()
+        return Response({"detail": "Password changed successfully."}, status=status.HTTP_200_OK)
+
+    
+class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
-        """
-        Accepts {"email": "..."} and uses Django's PasswordResetForm to send a reset email.
-        Email backend must be configured to send emails. tests use the console or locmem backend.
-        """
-        email = request.data.get('email')
-        if not email:
-            return Response({"email": "This field is required."}, status=status.HTTP_400_BAD_REQUEST)
-        form = PasswordResetForm(data={'email': email})
-        if form.is_valid():
-            form.save(
-                request=request,
-                use_https=request.is_secure(),
-            ) #uses configured EMAIL_BACKEND
-            return Response({"detail": "Password reset email sent."}, status=status.HTTP_200_OK)
-        return Response(form.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        # Always return generic success
+        return Response({"detail": "If this email is registered you will receive a reset code shortly"}, status=status.HTTP_200_OK)
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "Password has been reset successfully."}, status=status.HTTP_200_OK)
+        
+    
     
 class HostelBlockListCreateView(generics.ListCreateAPIView):
     queryset = HostelBlock.objects.all()
@@ -297,8 +271,15 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         return self.request.user
 
-class TenantRegisterView(APIView):
+class TenantRegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny,)
+    serializer_class = UserSignupSerializer
+
+    def perform_create(self, serializer):
+        data = serializer.validated_data.copy()
+        # server-enforced role for tenant
+        data['role'] = 'student'
+        serializer.save(role='student')
 
     def get(self, request, *args, **kwargs):
         #return onboarding metadata for tenant registration
@@ -314,8 +295,13 @@ class TenantRegisterView(APIView):
         serializer.save()
         return Response({"detail": "Tenant registered successfully"}, status=status.HTTP_201_CREATED)
 
-class LandlordRegisterView(APIView):
-    permission_classes = (AllowAny)
+class LandlordRegisterView(generics.CreateAPIView):
+    permission_classes = (AllowAny,)
+    serializer_class = UserSignupSerializer
+
+    def perform_create(self, serializer):
+        # server-enforced role for landlord
+        serializer.save(role='SuperAdmin')
 
     def get(self, request, *args, **kwargs):
         #return onboarding metadata for landlord registration

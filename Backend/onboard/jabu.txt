@@ -1,0 +1,140 @@
+from onboard.models import HostelBlock, Room, User, Bedspace, DamageReport, Payment
+from django.utils import timezone
+from datetime import date
+
+1# Fetch all hostel blocks and show their occupancy
+ 
+
+for block in HostelBlock.objects.all():
+    print(f"Hostel Block: {block.name}")
+    print("Occupancy Report:", block.get_occupancy_report())
+    print("\n")
+
+
+4# Check occupant of a specific bed
+bed = Bedspace.objects.get(
+    room__room_number="1",
+    bed_number="1",
+    room__block__name="Maple Haven Boarding House"
+)
+print(f"Occupant of Bed {bed.bed_number} in Room {bed.room.room_number}: {bed.occupant.name if bed.occupant else 'Unoccupied'}")
+
+
+5# Create a new hostel block
+manager = User.objects.first()  # Pick an existing manager
+block = HostelBlock.objects.create(
+    name="Evans Mfune Boarding House",
+    location="Chelstone",
+    room_count=20,
+    gender_policy="co",
+    manager=manager,
+    description="Test block for demo"
+)
+print("Created Block:", block)
+
+6# Update block details
+block.location = "Chelstone"
+block.room_count = 25
+block.save()
+print("Updated Block:", block)
+
+7# Delete a block
+last_block = HostelBlock.objects.last()
+if last_block:
+    print(f"Deleting Block: {last_block.name}")
+    last_block.delete()
+
+8# Generate Financial Report
+block = HostelBlock.objects.first()
+report = block.get_financial_report()
+
+# Separate paid and overdue tenants
+paid_tenants = [r for r in report if r['status'] == 'Paid']
+overdue_tenants = [r for r in report if r['status'] == 'Overdue']
+
+print(f"Paid Tenants in Block: {block.name}")
+for tenant in paid_tenants:
+    print(f"{tenant['tenant']} | Room: {tenant['room']} | Bed: {tenant['bed']} | Last Month Paid: {tenant['last_paid_month']}")
+
+print(f"\nOverdue Tenants in Block: {block.name}")
+for tenant in overdue_tenants:
+    print(f"{tenant['tenant']} | Room: {tenant['room']} | Bed: {tenant['bed']}")
+
+
+
+9# Generate and view damage reports
+
+# Example tenant and room
+tenant = User.objects.first()
+room = Room.objects.first()
+hostel_block = HostelBlock.objects.first()
+
+ Create a damage report
+damage_report = DamageReport.objects.create(
+    tenant=tenant,
+    room=room,
+    hostel_block=hostel_block,
+    description="Broken window in room 101",
+    status="pending"
+)
+print("Created Damage Report:", damage_report)
+
+# View all damage reports
+all_reports = DamageReport.objects.all()
+print("All Damage Reports:", all_reports)
+
+# Filter pending reports
+pending_reports = DamageReport.objects.filter(status="pending")
+print("Pending Reports:", pending_reports)
+
+10# Mark a damaged report as fixed 
+
+damage_report = DamageReport.objects.first()
+if damage_report:
+    damage_report.mark_as_fixed()
+    print(f"Updated Status of Report: {damage_report.status}")
+
+11# Create a notification
+    *maintenance notification.
+        note = Notification.objects.create(
+            sender=admin,
+            recipient=tenant,
+            title="Plumbing Maintenance",
+            message="There will be pipe maintenance in your block tomorrow at 10 AM.",
+            category="maintenance"
+        )
+    
+    *inspection notification
+        Notification.objects.create(
+            sender=admin,
+            recipient=tenant,
+            title="Room Inspection",
+            message="Room inspection scheduled for Friday at 09:00.",
+            category="inspection"
+        )
+
+    *view notification as a tenant
+    tenant.notifications.all()
+
+        **view the description of each notification
+        for n in tenant.notifications.all():
+        print(n.title, n.message, n.category)
+
+
+    *send multiple notifications (to all the users)
+    students = User.objects.filter(role="student")
+
+    for s in students:
+        Notification.objects.create(
+            sender=admin,
+            recipient=s,
+            title="Hostel Inspection Update",
+            message="Monthly inspection will occur next week.",
+            category="inspection"
+        )
+
+        **filter notifications by category(maintenance)
+        tenant.notifications.filter(category="maintenance")
+
+        **filter notifications by category(inspection)
+        tenant.notifications.filter(category="inspection")

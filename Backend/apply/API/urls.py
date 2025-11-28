@@ -15,5 +15,8 @@ urlpatterns = [
 
     path("contracts/create/", ContractCreateView.as_view(), name="contract_create"),
     path("contracts/<int:pk>/", ContractDetailView.as_view(), name="contract_detail"),
+    path("contracts/<int:pk>/finalize/", ContractFinalizeView.as_view(), name="contract_finalize"),
     path("contracts/<int:pk>/upload/", ContractUploadView.as_view(), name="contract_upload"),
+    path("contracts/<int:pk>/fill/", ContractFillView.as_view(), name="contract_fill"),
+    path("contracts/<int:pk>/pay/", ContractPaymentView.as_view(), name="contract_payment"),
 ]

@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import Bedspace, User, HostelBlock, Room
+from .forms import UserSignupForm
 
 # Register your models here.
 class UserAdmin(BaseUserAdmin):
+    add_form = UserSignupForm
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Personal info', {'fields': ('name', 'dob', 'gender', 'phone', 'emergencyCont', 'address', 'university', 'studentid', 'profile_picture', 'role')}),
