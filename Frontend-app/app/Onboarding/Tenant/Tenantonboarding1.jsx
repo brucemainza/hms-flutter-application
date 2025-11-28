@@ -91,7 +91,7 @@ export default function TenantOnboarding1() {
           <Text style={styles.fieldLabel}>Upload Profile Picture</Text>
           <View style={styles.uploadBox}>
             <TouchableOpacity style={styles.cloudBtn} onPress={pickImage}>
-              <Image source={require("../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
+              <Image source={require("../../../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
               <Text style={styles.uploadText}>Tap to Upload Photo</Text>
             </TouchableOpacity>
             <Text style={{ color: colors.textMuted, marginVertical: 6 }}>or</Text>
@@ -142,9 +142,6 @@ export default function TenantOnboarding1() {
                   <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
                     <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Female</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setGender("other"); setShowGenderDropdown(false); }}>
-                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Other</Text>
-                  </TouchableOpacity>
                 </View>
               )}
             </View>
@@ -152,7 +149,10 @@ export default function TenantOnboarding1() {
 
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({ pathname: "/Onboarding2", params: { name, nrc, dob, gender, profileImage } })}
+            onPress={() => router.push({
+              pathname: "/Onboarding/Tenant/Tenantonboarding2",
+              params: { name, nrc, dob, gender, profileImage }
+            })}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>

@@ -17,7 +17,7 @@ export default function Congratulations() {
       <HeaderBack onPress={() => router.replace("/Home")} close />
       <View style={styles.centeredContent}>
         <Text style={styles.title}>You're All Set!</Text>
-        <Image source={require("../assets/congrats.png")} style={styles.image} />
+        <Image source={require("../../../assets/congrats.png")} style={styles.image} />
         <Text style={styles.subtitle}>
           Your profile is ready. Start exploring hostels that match your preferences and apply with ease.
         </Text>

@@ -175,7 +175,7 @@ export default function Tenantonboarding4() {
 
     // Navigate to review screen
     router.push({
-      pathname: "/Onboarding5",
+      pathname: "/Onboarding/Tenant/Tenantonboarding5",
       params: {
         ...params,
         username,

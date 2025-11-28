@@ -85,7 +85,7 @@ export default function Onboarding5() {
           </View>
         ) : null}
 
-        <TouchableOpacity style={[styles.confirm, { backgroundColor: colors.primary }]} onPress={() => router.push({ pathname: "/Congratulations", params })}>
+        <TouchableOpacity style={[styles.confirm, { backgroundColor: colors.primary }]} onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboardingcongrats", params })}>
           <Text style={styles.confirmText}>Confirm</Text>
         </TouchableOpacity>
       </View>

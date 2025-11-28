@@ -43,7 +43,7 @@ export default function Usertype() {
 
   function handleContinue() {
     if (selected === "tenant") {
-      router.push("/Tenantonboarding1");
+      router.push("/Onboarding/Tenant/Tenantonboarding1");
     } else if (selected === "landlord") {
       router.push("/Login");
     }

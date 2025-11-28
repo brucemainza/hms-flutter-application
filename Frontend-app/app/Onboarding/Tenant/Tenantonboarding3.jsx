@@ -59,7 +59,7 @@ export default function Onboarding3() {
           <Text style={styles.fieldLabel}>Upload Student ID</Text>
           <View style={[styles.uploadBox, { borderColor: colors.border }]}>
             <TouchableOpacity style={styles.cloudBtn} onPress={pickStudentId}>
-              <Image source={require("../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
+              <Image source={require("../../../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
               <Text style={[styles.uploadText, { color: colors.textMuted }]}>Tap to Upload Photo</Text>
             </TouchableOpacity>
             <Text style={{ color: colors.textMuted, marginVertical: 6 }}>or</Text>
@@ -72,7 +72,7 @@ export default function Onboarding3() {
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
-              pathname: "/Tenantonboarding4",
+              pathname: "/Onboarding/Tenant/Tenantonboarding4",
               params: {
                 ...params,
                 institution,

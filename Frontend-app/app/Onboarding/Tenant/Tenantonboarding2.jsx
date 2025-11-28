@@ -46,7 +46,7 @@ export default function Onboarding2() {
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
-              pathname: "/Onboarding3",
+              pathname: "/Onboarding/Tenant/Tenantonboarding3",
               params: {
                 ...params,
                 email,
