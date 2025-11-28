@@ -3,14 +3,14 @@ import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity } from "r
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "../contexts/ThemeContext";
-import BottomNav from "../components/BottomNav";
+import { useTheme } from "../../contexts/ThemeContext";
+import BottomNav from "../../components/BottomNav";
 
 const hostels = [
-  { id: "1", name: "Zangalume BH", price: "K 1,200", beds: 6, rating: 4.5, reviews: 36 },
-  { id: "2", name: "Kalingalinga BH", price: "K 1,000", beds: 0, rating: 3.2, reviews: 15 },
-  { id: "3", name: "Kalundu Bh", price: "K 1,900", beds: 2, rating: 5.0, reviews: 54 },
-  { id: "4", name: "Kamloops Bh", price: "K 1,100", beds: 9, rating: 3.9, reviews: 20 },
+  { id: "1", name: "Zangalume BH", price: "K 1,200", beds: 6, availableBeds: 0, rating: 4.5, reviews: 36, bedspaceStatus: "full" },
+  { id: "2", name: "Kalingalinga BH", price: "K 1,000", beds: 6, availableBeds: 2, rating: 3.2, reviews: 15, bedspaceStatus: "limited" },
+  { id: "3", name: "Kalundu Bh", price: "K 1,900", beds: 2, availableBeds: 2, rating: 5.0, reviews: 54, bedspaceStatus: "available" },
+  { id: "4", name: "Kamloops Bh", price: "K 1,100", beds: 9, availableBeds: 5, rating: 3.9, reviews: 20, bedspaceStatus: "available" },
 ];
 
 export default function Search() {
@@ -62,8 +62,18 @@ export default function Search() {
             {/* Price and Availability */}
             <View style={styles.priceRow}>
               <Text style={[styles.price, { color: colors.textDark }]}>{item.price}</Text>
-              <View style={[styles.availabilityPill, { backgroundColor: colors.inputBackground }]}>
-                <Text style={[styles.availabilityText, { color: colors.textMuted }]}>Available</Text>
+              <View style={[styles.availabilityPill, { 
+                backgroundColor: item.bedspaceStatus === "available" ? "#10b98120" : 
+                                item.bedspaceStatus === "limited" ? "#f59e0b20" : "#ef444420"
+              }]}>
+                <Text style={[styles.availabilityText, { 
+                  color: item.bedspaceStatus === "available" ? "#10b981" : 
+                         item.bedspaceStatus === "limited" ? "#f59e0b" : "#ef4444"
+                }]}>
+                  {item.bedspaceStatus === "available" ? `${item.availableBeds} available` : 
+                   item.bedspaceStatus === "limited" ? `${item.availableBeds} left` : 
+                   "Full"}
+                </Text>
               </View>
             </View>
             
@@ -71,7 +81,7 @@ export default function Search() {
             <Text style={[styles.name, { color: colors.textDark }]}>{item.name}</Text>
             
             {/* Bedspaces */}
-            <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} bedspaces available</Text>
+            <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} total bedspaces</Text>
             
             {/* Rating and View Button Row */}
             <View style={styles.bottomRow}>

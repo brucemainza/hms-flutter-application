@@ -12,11 +12,13 @@ import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
 import Colors from "../constants/colors";
 import { useTheme } from "../contexts/ThemeContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";
 export default function Login() {
   const router = useRouter();
   const theme = useTheme?.() || { colors: Colors };
   const colors = theme.colors || Colors;
+  const insets = useSafeAreaInsets();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -45,6 +47,8 @@ export default function Login() {
         buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
         footerText: { textAlign: "center", marginTop: 16, color: colors.textMuted },
         signUp: { color: colors.primary, fontWeight: "bold" },
+        landlordText: { textAlign: "center", marginTop: 12, color: colors.textMuted },
+        landlordLink: { color: colors.primary, fontWeight: "bold" },
         fieldLabel: {
           fontSize: 14,
           fontWeight: "600",
@@ -77,13 +81,23 @@ export default function Login() {
           right: 12,
           padding: 4,
         },
+        headerContainer: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 10,
+          paddingTop: insets.top,
+        },
       }),
-    [colors, rememberMe]
+    [colors, rememberMe, insets.top]
   );
 
   return (
     <View style={styles.container}>
-      <HeaderBack onPress={() => router.replace("/")} close />
+      <View style={styles.headerContainer}>
+        <HeaderBack onPress={() => router.replace("/")} close />
+      </View>
       <Text style={styles.title}>Welcome Back!</Text>
       <Text style={styles.subtitle}>
         Log in to continue your hostel search and manage your applications.
@@ -138,12 +152,21 @@ export default function Login() {
       </TouchableOpacity>
 
       <Text style={styles.footerText}>
-        Don’t have an account?{" "}
+        Don't have an account?{" "}
         <Text
           style={styles.signUp}
           onPress={() => router.push("/Usertype")}
         >
           Sign up
+        </Text>
+      </Text>
+
+      <Text style={styles.landlordText}>
+        <Text
+          style={styles.landlordLink}
+          onPress={() => router.push("/Login")}
+        >
+          Switch to landlord login
         </Text>
       </Text>
     </View>

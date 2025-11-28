@@ -3,9 +3,9 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Onboarding3() {
   const router = useRouter();

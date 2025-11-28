@@ -11,10 +11,10 @@ import {
   TextInput,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useTheme } from "../contexts/ThemeContext";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Tenantonboarding4() {
   const router = useRouter();

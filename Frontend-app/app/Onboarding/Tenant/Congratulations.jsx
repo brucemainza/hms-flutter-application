@@ -2,9 +2,9 @@
 import React, { useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter } from "expo-router";
-import HeaderBack from "../components/HeaderBack";
-import Colors from "../constants/colors";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import Colors from "../../../constants/colors";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Congratulations() {
   const router = useRouter();

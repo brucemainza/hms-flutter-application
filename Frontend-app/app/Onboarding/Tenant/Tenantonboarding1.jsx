@@ -13,11 +13,11 @@ import {
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useTheme } from "../contexts/ThemeContext";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function TenantOnboarding1() {
   const router = useRouter();
@@ -141,6 +141,9 @@ export default function TenantOnboarding1() {
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
                     <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Female</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { setGender("other"); setShowGenderDropdown(false); }}>
+                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Other</Text>
                   </TouchableOpacity>
                 </View>
               )}

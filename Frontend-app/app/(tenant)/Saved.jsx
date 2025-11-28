@@ -4,8 +4,8 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "../contexts/ThemeContext";
-import BottomNav from "../components/BottomNav";
+import { useTheme } from "../../contexts/ThemeContext";
+import BottomNav from "../../components/BottomNav";
 
 const savedHostels = [
   {
@@ -13,10 +13,12 @@ const savedHostels = [
     name: "Kalingalinga BH",
     price: "K 1,000",
     beds: 6,
+    availableBeds: 2,
     rating: 4.0,
     reviews: 20,
     distance: "20 mins",
     savedDate: "2 days ago",
+    bedspaceStatus: "limited", // available, limited, full
     image: null,
   },
   {
@@ -24,10 +26,12 @@ const savedHostels = [
     name: "Zangalume BH",
     price: "K 1,200",
     beds: 6,
+    availableBeds: 0,
     rating: 4.5,
     reviews: 36,
     distance: "15 mins",
     savedDate: "1 week ago",
+    bedspaceStatus: "full", // available, limited, full
     image: null,
   },
   {
@@ -35,10 +39,12 @@ const savedHostels = [
     name: "Kalundu Bh",
     price: "K 1,900",
     beds: 2,
+    availableBeds: 2,
     rating: 5.0,
     reviews: 54,
     distance: "10 mins",
     savedDate: "3 days ago",
+    bedspaceStatus: "available", // available, limited, full
     image: null,
   },
 ];
@@ -89,6 +95,30 @@ export default function Saved() {
           </View>
         </View>
 
+        {/* Bedspace Status */}
+        <View style={styles.bedspaceStatusRow}>
+          <View style={[styles.bedspaceStatusBadge, { 
+            backgroundColor: item.bedspaceStatus === "available" ? "#10b98120" : 
+                            item.bedspaceStatus === "limited" ? "#f59e0b20" : "#ef444420"
+          }]}>
+            <Ionicons 
+              name={item.bedspaceStatus === "available" ? "checkmark-circle" : 
+                    item.bedspaceStatus === "limited" ? "warning" : "close-circle"} 
+              size={12} 
+              color={item.bedspaceStatus === "available" ? "#10b981" : 
+                     item.bedspaceStatus === "limited" ? "#f59e0b" : "#ef4444"} 
+            />
+            <Text style={[styles.bedspaceStatusText, { 
+              color: item.bedspaceStatus === "available" ? "#10b981" : 
+                     item.bedspaceStatus === "limited" ? "#f59e0b" : "#ef4444"
+            }]}>
+              {item.bedspaceStatus === "available" ? `${item.availableBeds} bedspaces available` : 
+               item.bedspaceStatus === "limited" ? `Only ${item.availableBeds} left` : 
+               "No bedspaces available"}
+            </Text>
+          </View>
+        </View>
+
         <View style={styles.hostelDetails}>
           <View style={styles.detailRow}>
             <Ionicons name="location-outline" size={14} color={colors.textMuted} />
@@ -99,7 +129,7 @@ export default function Saved() {
           <View style={styles.detailRow}>
             <Ionicons name="bed-outline" size={14} color={colors.textMuted} />
             <Text style={[styles.detailText, { color: colors.textMuted }]}>
-              {item.beds} bedspaces available
+              {item.beds} total bedspaces
             </Text>
           </View>
         </View>
@@ -289,6 +319,22 @@ const styles = StyleSheet.create({
   exploreButtonText: {
     color: "#fff",
     fontSize: 16,
+    fontWeight: "600",
+  },
+  bedspaceStatusRow: {
+    marginBottom: 12,
+  },
+  bedspaceStatusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  bedspaceStatusText: {
+    fontSize: 11,
     fontWeight: "600",
   },
 });

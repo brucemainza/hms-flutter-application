@@ -2,9 +2,9 @@
 import React, { useMemo } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Onboarding5() {
   const router = useRouter();
