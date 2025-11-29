@@ -146,7 +146,7 @@ export default function Login() {
 
       <TouchableOpacity
         style={styles.button}
-        onPress={() => router.push("/Home")}
+        onPress={() => router.push("/(tenant)/Home")}
       >
         <Text style={styles.buttonText}>Login</Text>
       </TouchableOpacity>
@@ -164,9 +164,9 @@ export default function Login() {
       <Text style={styles.landlordText}>
         <Text
           style={styles.landlordLink}
-          onPress={() => router.push("/Login")}
+          onPress={() => router.push("/super_admin/home")}
         >
-          Switch to landlord login
+          landlord login
         </Text>
       </Text>
     </View>

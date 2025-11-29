@@ -28,10 +28,10 @@ export default function Welcome() {
         />
       </View>
       <Text style={[styles.title, { color: colors.textDark }]}>
-        Find Your Perfect Hostel, Stress-Free
+        Welcome to the Hostel Management System!
       </Text>
       <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-        Sign up to explore available hostels, compare options, and apply in just a few taps. Your next home away from home starts here.
+        Whether you're a tenant looking for a hostel or a landlord managing one, we've got you covered.
       </Text>
 
       <TouchableOpacity 
