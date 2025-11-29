@@ -3,9 +3,9 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Onboarding3() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function Onboarding3() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={3} total={4} />
+          <ProgressBar step={3} total={5} />
           <Text style={styles.header}>Student Verification</Text>
           <Text style={styles.sub}>Confirm your student status so we can validate your eligibility for hostels.</Text>
 
@@ -59,7 +59,7 @@ export default function Onboarding3() {
           <Text style={styles.fieldLabel}>Upload Student ID</Text>
           <View style={[styles.uploadBox, { borderColor: colors.border }]}>
             <TouchableOpacity style={styles.cloudBtn} onPress={pickStudentId}>
-              <Image source={require("../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
+              <Image source={require("../../../assets/cloud-upload.png")} style={styles.cloudIcon} resizeMode="contain" />
               <Text style={[styles.uploadText, { color: colors.textMuted }]}>Tap to Upload Photo</Text>
             </TouchableOpacity>
             <Text style={{ color: colors.textMuted, marginVertical: 6 }}>or</Text>
@@ -72,7 +72,7 @@ export default function Onboarding3() {
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
-              pathname: "/Onboarding4",
+              pathname: "/Onboarding/Tenant/Tenantonboarding4",
               params: {
                 ...params,
                 institution,

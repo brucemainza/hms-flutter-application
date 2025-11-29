@@ -2,9 +2,9 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Onboarding2() {
   const router = useRouter();
@@ -24,7 +24,7 @@ export default function Onboarding2() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={2} total={4} />
+          <ProgressBar step={2} total={5} />
           <Text style={styles.header}>Contact Details</Text>
           <Text style={styles.sub}>We'll use this info to keep you updated and to reach your emergency contact if needed.</Text>
 
@@ -46,7 +46,7 @@ export default function Onboarding2() {
           <TouchableOpacity
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
-              pathname: "/Onboarding3",
+              pathname: "/Onboarding/Tenant/Tenantonboarding3",
               params: {
                 ...params,
                 email,

@@ -1,17 +1,49 @@
 import React from "react";
+import { StyleSheet, Platform, KeyboardAvoidingView, View } from "react-native";
 import { Stack } from "expo-router";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { ThemeProvider } from "../contexts/ThemeContext";
+import { AuthProvider } from "../contexts/AuthContext";
 
 export default function Layout() {
   return (
-    <ThemeProvider>
-      <SafeAreaProvider>
-        {/* SafeAreaView ensures content stays between status bar and navigation bar */}
-       
-          <Stack screenOptions={{ headerShown: false }} />
-        
-      </SafeAreaProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <SafeAreaProvider>
+          <View style={styles.wrapper}>
+            <StatusBar style="auto" translucent={Platform.OS === "android"} />
+            <KeyboardAvoidingView
+              style={styles.container}
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              keyboardVerticalOffset={0}
+            >
+              <Stack 
+                screenOptions={{ 
+                  headerShown: false,
+                  contentStyle: styles.stackContent,
+                  animation: "default",
+                }} 
+              />
+            </KeyboardAvoidingView>
+          </View>
+        </SafeAreaProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+  container: {
+    flex: 1,
+    width: "100%",
+  },
+  stackContent: {
+    flex: 1,
+  },
+});

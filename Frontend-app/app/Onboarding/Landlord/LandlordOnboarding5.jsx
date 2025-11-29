@@ -1,12 +1,12 @@
-// app/Onboarding4.jsx
+// app/Onboarding/Landlord/LandlordOnboarding5.jsx
 import React, { useMemo } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import HeaderBack from "../components/HeaderBack";
-import ProgressBar from "../components/ProgressBar";
-import { useTheme } from "../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
+import ProgressBar from "../../../components/ProgressBar";
+import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function Onboarding4() {
+export default function LandlordOnboarding5() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -17,10 +17,10 @@ export default function Onboarding4() {
     <ScrollView style={styles.page}>
       <HeaderBack onPress={() => router.back()} />
       <View style={styles.container}>
-        <ProgressBar step={4} total={4} />
-        <Text style={styles.header}>Review Your Details</Text>
+        <ProgressBar step={4} total={5} />
+        <Text style={styles.header}>Review Your Information</Text>
         <Text style={styles.sub}>
-          Please confirm that your information is correct. These details will be used in your hostel application.
+          Please confirm that your information is correct. These details will be used in your landlord account.
         </Text>
 
         {params.profileImage ? (
@@ -32,50 +32,51 @@ export default function Onboarding4() {
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding1", params })}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Information</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Full Name: {params.name || ""}</Text>
+          {params.idType === "nrc" ? (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>NRC Number: {params.nrc || ""}</Text>
+          ) : (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>Passport Number: {params.passport || ""}</Text>
+          )}
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender || ""}</Text>
+          {params.phone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone: {params.phone || ""}</Text>}
+          {params.alternativePhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Alternative Phone: {params.alternativePhone || ""}</Text>}
+          {params.gender && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender ? params.gender.charAt(0).toUpperCase() + params.gender.slice(1) : ""}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding2", params })}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Business Information</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding3", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Name: {params.businessName || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Address: {params.address || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone Number: {params.phone || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Type: {params.businessType || ""}</Text>
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding3", params })}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Login Information</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Institution: {params.institution || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program || ""}</Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Username: {params.username || ""}</Text>
         </View>
 
-        {params.studentIdImage ? (
-          <View style={{ alignItems: "center", marginTop: 16 }}>
-            <Image source={{ uri: params.studentIdImage }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
-            <Text style={{ color: colors.textMuted, marginTop: 4 }}>Student ID</Text>
-          </View>
-        ) : null}
-
-        <TouchableOpacity style={[styles.confirm, { backgroundColor: colors.primary }]} onPress={() => router.push({ pathname: "/Congratulations", params })}>
-          <Text style={styles.confirmText}>Confirm</Text>
+        <TouchableOpacity 
+          style={[styles.confirm, { backgroundColor: colors.primary }]} 
+          onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboardingCongrats", params })}
+        >
+          <Text style={styles.confirmText}>Confirm & Create Account</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -100,12 +101,6 @@ function createStyles(colors) {
       width: 80,
       height: 80,
       borderRadius: 40,
-      borderWidth: 2,
-    },
-    studentIdImage: {
-      width: 120,
-      height: 90,
-      borderRadius: 8,
       borderWidth: 2,
     },
     infoSection: {
@@ -133,3 +128,4 @@ function createStyles(colors) {
     },
   });
 }
+

@@ -1,6 +1,6 @@
 // app/index.jsx
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
@@ -20,17 +20,23 @@ export default function Welcome() {
         />
       </TouchableOpacity>
 
-      <View style={[styles.imageBox, { backgroundColor: colors.border }]} />
+      <View style={styles.logoContainer}>
+        <Image 
+          source={require("../assets/icon.png")} 
+          style={styles.logo} 
+          resizeMode="contain"
+        />
+      </View>
       <Text style={[styles.title, { color: colors.textDark }]}>
-        Find Your Perfect Hostel, Stress-Free
+        Welcome to the Hostel Management System!
       </Text>
       <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-        Sign up to explore available hostels, compare options, and apply in just a few taps. Your next home away from home starts here.
+        Whether you're a tenant looking for a hostel or a landlord managing one, we've got you covered.
       </Text>
 
       <TouchableOpacity 
         style={[styles.cta, { backgroundColor: colors.primary }]} 
-        onPress={() => router.push("/Onboarding1")}
+        onPress={() => router.push("/Usertype")}
       >
         <Text style={styles.ctaText}>Get Started</Text>
       </TouchableOpacity>
@@ -62,11 +68,16 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(0,0,0,0.1)",
   },
-  imageBox: { 
-    width: 220, 
-    height: 140, 
-    borderRadius: 8, 
-    marginBottom: 22 
+  logoContainer: {
+    width: 220,
+    height: 140,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 22,
+  },
+  logo: {
+    width: 120,
+    height: 120,
   },
   title: { 
     fontSize: 20, 

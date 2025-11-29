@@ -1,0 +1,126 @@
+// app/Onboarding/Tenant/TenantOnboardingWelcome.jsx
+import React, { useMemo } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../../../contexts/ThemeContext";
+
+export default function TenantOnboardingWelcome() {
+  const router = useRouter();
+  const { colors } = useTheme();
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.container}>
+      <View style={styles.content}>
+        <View style={styles.iconContainer}>
+          <Ionicons name="home-outline" size={64} color={colors.primary} />
+        </View>
+        
+        <Text style={[styles.title, { color: colors.textDark }]}>
+          Welcome, Student!
+        </Text>
+        
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          Sign up to explore available hostels, compare options, and apply in just a few taps. Your next home away from home starts here.
+        </Text>
+
+        <View style={styles.benefitsContainer}>
+          <View style={styles.benefitItem}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+            <Text style={[styles.benefitText, { color: colors.textDark }]}>
+              Browse available hostels
+            </Text>
+          </View>
+          <View style={styles.benefitItem}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+            <Text style={[styles.benefitText, { color: colors.textDark }]}>
+              Compare options easily
+            </Text>
+          </View>
+          <View style={styles.benefitItem}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+            <Text style={[styles.benefitText, { color: colors.textDark }]}>
+              Apply in just a few taps
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.ctaButton, { backgroundColor: colors.primary }]}
+          onPress={() => router.push("/Onboarding/Tenant/Tenantonboarding1")}
+        >
+          <Text style={styles.ctaText}>Get Started</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+function createStyles(colors) {
+  return StyleSheet.create({
+    page: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      flexGrow: 1,
+      justifyContent: "center",
+      padding: 24,
+    },
+    content: {
+      alignItems: "center",
+    },
+    iconContainer: {
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      backgroundColor: colors.primary + "15",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 24,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "700",
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    subtitle: {
+      fontSize: 16,
+      textAlign: "center",
+      lineHeight: 24,
+      marginBottom: 32,
+      paddingHorizontal: 8,
+    },
+    benefitsContainer: {
+      width: "100%",
+      marginBottom: 32,
+    },
+    benefitItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 16,
+      paddingHorizontal: 8,
+    },
+    benefitText: {
+      fontSize: 16,
+      marginLeft: 12,
+      fontWeight: "500",
+    },
+    ctaButton: {
+      width: "100%",
+      paddingVertical: 16,
+      borderRadius: 8,
+      alignItems: "center",
+      marginTop: 8,
+    },
+    ctaText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "700",
+    },
+  });
+}
+

@@ -16,9 +16,9 @@ export default function BottomNav() {
 
   const tabs = [
     { name: "Search", path: "/Search", icon: "search" },
-    { name: "Saved", path: "/saved", icon: "bookmark-outline" },
-    { name: "Home", path: "/home", icon: "home-outline" },
-    { name: "Profile", path: "/profile", icon: "person-outline" },
+    { name: "Saved", path: "/Saved", icon: "bookmark-outline" },
+    { name: "Home", path: "/Home", icon: "home-outline" },
+    { name: "Profile", path: "/Profile", icon: "person-outline" },
   ];
 
   // Function to check if a tab is active

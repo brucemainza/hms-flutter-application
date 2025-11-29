@@ -12,15 +12,18 @@ import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
 import Colors from "../constants/colors";
 import { useTheme } from "../contexts/ThemeContext";
-
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import HeaderBack from "../components/HeaderBack";
 export default function Login() {
   const router = useRouter();
   const theme = useTheme?.() || { colors: Colors };
   const colors = theme.colors || Colors;
+  const insets = useSafeAreaInsets();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // create themed styles so UI adapts to light/dark
   const styles = useMemo(
@@ -44,6 +47,8 @@ export default function Login() {
         buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
         footerText: { textAlign: "center", marginTop: 16, color: colors.textMuted },
         signUp: { color: colors.primary, fontWeight: "bold" },
+        landlordText: { textAlign: "center", marginTop: 12, color: colors.textMuted },
+        landlordLink: { color: colors.primary, fontWeight: "bold" },
         fieldLabel: {
           fontSize: 14,
           fontWeight: "600",
@@ -62,12 +67,37 @@ export default function Login() {
           justifyContent: "center",
           backgroundColor: rememberMe ? colors.primary : colors.background,
         },
+        inputContainer: {
+          position: "relative",
+          flexDirection: "row",
+          alignItems: "center",
+        },
+        passwordInput: {
+          flex: 1,
+          paddingRight: 45,
+        },
+        eyeIcon: {
+          position: "absolute",
+          right: 12,
+          padding: 4,
+        },
+        headerContainer: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 10,
+          paddingTop: insets.top,
+        },
       }),
-    [colors, rememberMe]
+    [colors, rememberMe, insets.top]
   );
 
   return (
     <View style={styles.container}>
+      <View style={styles.headerContainer}>
+        <HeaderBack onPress={() => router.replace("/")} close />
+      </View>
       <Text style={styles.title}>Welcome Back!</Text>
       <Text style={styles.subtitle}>
         Log in to continue your hostel search and manage your applications.
@@ -83,14 +113,26 @@ export default function Login() {
       />
       
       <Text style={styles.fieldLabel}>Password</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        placeholderTextColor={colors.placeholder}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, styles.passwordInput]}
+          placeholder="Password"
+          placeholderTextColor={colors.placeholder}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+        />
+        <TouchableOpacity
+          style={styles.eyeIcon}
+          onPress={() => setShowPassword(!showPassword)}
+        >
+          <MaterialIcons
+            name={showPassword ? "visibility" : "visibility-off"}
+            size={22}
+            color={colors.textMuted}
+          />
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.rememberRow}>
         <TouchableOpacity
@@ -104,18 +146,27 @@ export default function Login() {
 
       <TouchableOpacity
         style={styles.button}
-        onPress={() => router.push("/Search")}
+        onPress={() => router.push("/(tenant)/Home")}
       >
         <Text style={styles.buttonText}>Login</Text>
       </TouchableOpacity>
 
       <Text style={styles.footerText}>
-        Don’t have an account?{" "}
+        Don't have an account?{" "}
         <Text
           style={styles.signUp}
-          onPress={() => router.push("/Onboarding1")}
+          onPress={() => router.push("/Usertype")}
         >
           Sign up
+        </Text>
+      </Text>
+
+      <Text style={styles.landlordText}>
+        <Text
+          style={styles.landlordLink}
+          onPress={() => router.push("/super_admin/home")}
+        >
+          landlord login
         </Text>
       </Text>
     </View>
