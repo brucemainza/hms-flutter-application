@@ -1,6 +1,6 @@
 // app/index.jsx
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
@@ -20,7 +20,13 @@ export default function Welcome() {
         />
       </TouchableOpacity>
 
-      <View style={[styles.imageBox, { backgroundColor: colors.border }]} />
+      <View style={styles.logoContainer}>
+        <Image 
+          source={require("../assets/icon.png")} 
+          style={styles.logo} 
+          resizeMode="contain"
+        />
+      </View>
       <Text style={[styles.title, { color: colors.textDark }]}>
         Find Your Perfect Hostel, Stress-Free
       </Text>
@@ -62,11 +68,16 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(0,0,0,0.1)",
   },
-  imageBox: { 
-    width: 220, 
-    height: 140, 
-    borderRadius: 8, 
-    marginBottom: 22 
+  logoContainer: {
+    width: 220,
+    height: 140,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 22,
+  },
+  logo: {
+    width: 120,
+    height: 120,
   },
   title: { 
     fontSize: 20, 

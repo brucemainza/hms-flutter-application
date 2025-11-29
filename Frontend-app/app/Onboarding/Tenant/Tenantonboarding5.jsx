@@ -38,7 +38,11 @@ export default function Onboarding5() {
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Full Name: {params.name || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>NRC Number: {params.nrc || ""}</Text>
+          {params.idType === "nrc" ? (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>NRC Number: {params.nrc || ""}</Text>
+          ) : (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>Passport Number: {params.passport || ""}</Text>
+          )}
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender || ""}</Text>
         </View>

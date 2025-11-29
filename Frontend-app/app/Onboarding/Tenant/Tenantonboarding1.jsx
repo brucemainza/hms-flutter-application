@@ -26,12 +26,14 @@ export default function TenantOnboarding1() {
 
   const [name, setName] = useState(params.name || "");
   const [nrc, setNrc] = useState(params.nrc || "");
+  const [passport, setPassport] = useState(params.passport || "");
   const [dob, setDob] = useState(params.dob || "");
   const [gender, setGender] = useState(params.gender || "");
   const [profileImage, setProfileImage] = useState(params.profileImage || null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
+  const [idType, setIdType] = useState(params.idType || "nrc"); // "nrc" or "passport"
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -104,16 +106,66 @@ export default function TenantOnboarding1() {
           <Text style={styles.fieldLabel}>Full Name</Text>
           <TextInput style={styles.input} placeholder="Full Name" placeholderTextColor={colors.placeholder} value={name} onChangeText={setName} />
 
-          <Text style={styles.fieldLabel}>NRC Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. 123456/78/9"
-            placeholderTextColor={colors.placeholder}
-            value={nrc}
-            onChangeText={handleNrcChange}
-            keyboardType="numeric"
-          />
-          {nrcError ? <Text style={styles.errorText}>{nrcError}</Text> : null}
+          <Text style={styles.fieldLabel}>ID Type</Text>
+          <View style={styles.row}>
+            <TouchableOpacity
+              style={[
+                styles.idTypeButton,
+                idType === "nrc" && { backgroundColor: colors.primary + "20", borderColor: colors.primary },
+                { borderColor: colors.border },
+              ]}
+              onPress={() => {
+                setIdType("nrc");
+                setPassport("");
+              }}
+            >
+              <Text style={[styles.idTypeText, { color: idType === "nrc" ? colors.primary : colors.textDark }]}>
+                NRC
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.idTypeButton,
+                idType === "passport" && { backgroundColor: colors.primary + "20", borderColor: colors.primary },
+                { borderColor: colors.border },
+              ]}
+              onPress={() => {
+                setIdType("passport");
+                setNrc("");
+                setNrcError("");
+              }}
+            >
+              <Text style={[styles.idTypeText, { color: idType === "passport" ? colors.primary : colors.textDark }]}>
+                Passport
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {idType === "nrc" ? (
+            <>
+              <Text style={styles.fieldLabel}>NRC Number</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. 123456/78/9"
+                placeholderTextColor={colors.placeholder}
+                value={nrc}
+                onChangeText={handleNrcChange}
+                keyboardType="numeric"
+              />
+              {nrcError ? <Text style={styles.errorText}>{nrcError}</Text> : null}
+            </>
+          ) : (
+            <>
+              <Text style={styles.fieldLabel}>Passport Number</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Passport Number"
+                placeholderTextColor={colors.placeholder}
+                value={passport}
+                onChangeText={setPassport}
+              />
+            </>
+          )}
 
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 8 }}>
@@ -151,7 +203,15 @@ export default function TenantOnboarding1() {
             style={[styles.next, { backgroundColor: colors.primary }]}
             onPress={() => router.push({
               pathname: "/Onboarding/Tenant/Tenantonboarding2",
-              params: { name, nrc, dob, gender, profileImage }
+              params: { 
+                name, 
+                nrc: idType === "nrc" ? nrc : "", 
+                passport: idType === "passport" ? passport : "",
+                idType,
+                dob, 
+                gender, 
+                profileImage 
+              }
             })}
           >
             <Text style={styles.nextText}>Next</Text>
@@ -182,6 +242,8 @@ function createStyles(colors) {
     inputWithIcon: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     dropdown: { position: "absolute", top: 68, left: 0, right: 0, borderWidth: 1, borderRadius: 6, zIndex: 10, elevation: 3 },
     dropdownItem: { padding: 15, fontSize: 14 },
+    idTypeButton: { flex: 1, borderWidth: 1, borderRadius: 6, padding: 12, alignItems: "center", marginHorizontal: 4 },
+    idTypeText: { fontSize: 14, fontWeight: "600" },
     next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18, marginBottom: 30 },
     nextText: { color: "#fff", fontWeight: "700" },
     errorText: { color: "red", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },

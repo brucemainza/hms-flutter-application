@@ -43,9 +43,9 @@ export default function Usertype() {
 
   function handleContinue() {
     if (selected === "tenant") {
-      router.push("/Onboarding/Tenant/Tenantonboarding1");
+      router.push("/Onboarding/Tenant/TenantOnboardingWelcome");
     } else if (selected === "landlord") {
-      router.push("/Login");
+      router.push("/Onboarding/Landlord/LandlordOnboarding1");
     }
   }
 
