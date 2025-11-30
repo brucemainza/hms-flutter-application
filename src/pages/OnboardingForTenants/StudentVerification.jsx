@@ -1,6 +1,5 @@
 import React from "react";
 import InputComponent from "../../components/InputComponent";
-import { Label } from "../../components/ui/label";
 import FileUploadComponent from "../../components/FileUploadComponent";
 
 export default function StudentVerification({ formData, handleChange }) {

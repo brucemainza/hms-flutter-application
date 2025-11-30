@@ -4,6 +4,8 @@ import ContactDetails from "./ContactDetails";
 import StudentVerification from "./StudentVerification";
 import CreatePassword from "./CreatePassword";
 import { Button } from "../../components/ui/button";
+import ConfirmationModalComponent from "../../components/ConfirmationModalComponent";
+// ... existing imports ...
 
 import {
   Stepper,
@@ -17,6 +19,8 @@ const Form = () => {
   const [page, setPage] = useState(0);
   const [currentStep, setCurrentStep] = useState(1);
   const steps = [1, 2, 3, 4];
+  // 🆕 Add state to control modal visibility
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 1. CENTRALIZED STATE
   const [formData, setFormData] = useState({
@@ -76,6 +80,26 @@ const Form = () => {
     }
   };
 
+  // 🆕 Function to run when user clicks 'Confirm & Submit' in the modal
+  const handleSubmit = () => {
+    // ⚠️ PLACEHOLDER: This is where you will implement your final API submission logic.
+    console.log("Submitting final form data:", formData);
+
+    // Simulate submission success and close the modal
+    alert("Tenant Onboarding Complete! Data submitted.");
+    setIsModalOpen(false);
+    // You might also redirect the user or reset the form here.
+  };
+
+  // 🆕 Function to run when user clicks 'Cancel / Edit' in the modal
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    // Since we are on the final page (page 3), they can use the back arrow or stepper to edit.
+    // If you wanted to force them back to the very first page, you would uncomment these lines:
+    // setPage(0);
+    // setCurrentStep(1);
+  };
+
   const FormTitles = [
     "About You",
     "Contact Details",
@@ -105,8 +129,6 @@ const Form = () => {
       return null;
     }
   };
-
-  // console.log("Form Data:", formData);
 
   return (
     <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto my-15">
@@ -156,17 +178,31 @@ const Form = () => {
         <div className="footer">
           <Button
             type="button"
-            className="w-full h-12 text-md"
-            disabled={page === FormTitles.length - 1}
+            className="w-full h-12 text-md" // REMOVE the `disabled` prop related to the last page
             onClick={() => {
-              setPage((currentPage) => currentPage + 1);
-              handleNext();
+              if (page === FormTitles.length - 1) {
+                // 🆕 If it's the last page, open the modal instead
+                setIsModalOpen(true);
+              } else {
+                // Otherwise, move to the next page as usual
+                setPage((currentPage) => currentPage + 1);
+                handleNext();
+              }
             }}
           >
-            Next
+            {/* 🆕 Change the button text on the last page */}
+            {page === FormTitles.length - 1 ? "Confirm & Submit" : "Next"}{" "}
           </Button>
         </div>
       </div>
+      {/* 🆕 Render the Confirmation Modal */}{" "}
+      <ConfirmationModalComponent
+        isOpen={isModalOpen}
+        data={formData} // 🔑 IMPORTANT: Pass the core state updater function
+        handleChange={handleChange}
+        onClose={handleModalClose}
+        onConfirm={handleSubmit}
+      />
     </div>
   );
 };

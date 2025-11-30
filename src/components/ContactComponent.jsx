@@ -72,7 +72,7 @@ const CountrySelect = ({ disabled, value, onChange, options }) => {
         disabled={disabled}
         value={value}
         onChange={handleSelect}
-        className="absolute inset-0 text-sm opacity-0"
+        className="absolute inset-0 text-sm opacity-0 bg-muted "
         aria-label="Select country"
       >
         <option key="default" value="">

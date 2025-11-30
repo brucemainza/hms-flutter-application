@@ -68,7 +68,7 @@ function Slot(props) {
   return (
     <div
       className={cn(
-        "relative -ms-px flex w-6 h-8 items-center justify-center border secondary-foreground bg-background font-medium text-foreground shadow-xs transition-[color,box-shadow] first:ms-0 first:rounded-s-sm last:rounded-e-sm",
+        "relative -ms-px flex w-6 h-7 items-center justify-center border secondary-foreground bg-background font-medium text-foreground shadow-xs transition-[color,box-shadow] first:ms-0 first:rounded-s-sm last:rounded-e-sm",
         { "z-10 border-ring ring-[3px] ring-ring/50": props.isActive }
       )}
     >
