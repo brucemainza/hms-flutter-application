@@ -18,7 +18,7 @@ import InputComponent from "./InputComponent"; // For Full Name, Institution, Pr
 import DatePickerComponent from "./DatePickerComponent";
 import NrcNumberComponent from "./NrcNumberComponent";
 import ContactComponent from "./ContactComponent"; // For Phone/Emergency Phone
-import EmailComponent from "./EmailComponent";
+
 import PasswordComponent from "./PasswordComponent";
 import ConfirmPasswordComponent from "./ConfirmPasswordComponent";
 import AddressComponent from "./AddressComponent";

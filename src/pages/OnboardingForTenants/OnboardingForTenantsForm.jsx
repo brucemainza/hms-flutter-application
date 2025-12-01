@@ -5,6 +5,8 @@ import StudentVerification from "./StudentVerification";
 import CreatePassword from "./CreatePassword";
 import { Button } from "../../components/ui/button";
 import ConfirmationModalComponent from "../../components/ConfirmationModalComponent";
+import { useNavigate } from "react-router-dom";
+// ... other imports
 // ... existing imports ...
 
 import {
@@ -42,6 +44,8 @@ const Form = () => {
     // Add all other field names here
   });
 
+  const navigate = useNavigate();
+
   // 2. GENERIC CHANGE HANDLER
   // 🔥 FIX 2: Wrap in useCallback
   const handleChange = useCallback((e) => {
@@ -69,13 +73,15 @@ const Form = () => {
     }
   };
 
-  // Function to move backward
   const handleBack = () => {
-    // Only move backward if we're not already on the first step (1)
-    if (currentStep > 1) {
-      // Use the special pen to change the number on the note (e.g., 3 becomes 2)
-      setCurrentStep(currentStep - 1);
-      // 🔥 Add the scroll function here
+    // 🔑 Check if we are on the very first page (page 0)
+    if (page === 0) {
+      // External Navigation: Go back to user type selection
+      navigate("/user-type");
+    } else {
+      // Internal Navigation: Move one step back within the form
+      setPage((currentPage) => currentPage - 1);
+      setCurrentStep((current) => current - 1);
       scrollToTop();
     }
   };
@@ -140,13 +146,10 @@ const Form = () => {
             viewBox="0 -960 960 960"
             width="24px"
             fill="var(--sidebar-accent-foreground)"
-            disabled={page === 0}
-            onClick={() => {
-              if (page > 0) {
-                setPage((currentPage) => currentPage - 1);
-                handleBack();
-              }
-            }}
+            // 🔑 ADD THIS FOR CLICKABILITY INDICATION
+            className="cursor-pointer"
+            // ⚠️ REMOVE disabled={page === 0}
+            onClick={handleBack} // 🔑 SIMPLIFY: Just call the master handler
           >
             <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
           </svg>

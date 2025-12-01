@@ -43,7 +43,7 @@ export default function Onboarding() {
       <p className="text-sm/4 text-muted-foreground mt-2">
         Already have an account?{" "}
         <a href="" className="text-primary" onClick={handleSignIn}>
-          Sign up
+          Sign in
         </a>
       </p>
     </div>
