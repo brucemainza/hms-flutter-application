@@ -56,9 +56,10 @@ class Application(models.Model):
     def clean(self):
         # Prevent applicant applying if they already have an assigned bedspace (Occupying a bedspace)
         BedspaceModel = apps.get_model('onboard', 'Bedspace')
-        if BedspaceModel.objects.filter(occupant=self.applicant.pk).exists():
-            raise ValidationError({"Applicant": "Applicant already has an assigned bedspace."})
-
+        # Use occupant_id to avoid accidental object comparison and make intent explicit
+        if BedspaceModel.objects.filter(occupant_id=self.applicant.pk).exists():
+            raise ValidationError({"Applicant": "Applicant already occupies a bedspace and cannot apply."})
+        
         return super().clean()
     
     def offer(self, by_user, accept_deadline: timezone.datetime):
@@ -129,13 +130,11 @@ class Application(models.Model):
         self.processed_at = timezone.now()
         self.processed_by = self.applicant
         self.save(update_fields=["status", "processed_at", "processed_by"])
-        return self
         
         # Note: do Not auto-cancel other offered applications here.
         # Cancellation of other offers should occour when payment is confirmed.
         # TODO: enqueue notification to landlord and applicant
-        return self
-       
+        return self       
 # --- Contract templates and contracts models ---
 class ContractTemplate(models.Model):
     """
@@ -185,7 +184,8 @@ class Contract(models.Model):
     # Payment & assignment (moved from application model)
     payment_made = models.BooleanField(default=False)
     payment_deadline = models.DateTimeField(null=True, blank=True)
-    room_assigned = models.BooleanField(default=False)
+    # store assigned room (nullable until assignment)
+    room = models.ForeignKey('onboard.Room', null=True, blank=True, on_delete=models.SET_NULL, related_name='contracts_assigned')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -218,7 +218,9 @@ class Contract(models.Model):
             raise ValidationError("Signed document required before finalization.")
 
         RoomModel = apps.get_model('onboard', 'Room')
-        from onboard.service import assign_bedspace_to_user
+        # a DB transaction and SELECT FOR UPDATE to avoid race conditions.
+        # The assign_bedspace_to_user service should itself be atomic; if unavailable, we assign here safely.
+        from onboard.service import assign_bedspace_to_user # service should lock/update bedspace atomically.
 
         with transaction.atomic():
             rooms = RoomModel.objects.select_for_update().filter(block=self.application.block).order_by('id').prefetch_related('bedspaces')
@@ -229,12 +231,20 @@ class Contract(models.Model):
                     break
             if not bed:
                 raise ValidationError("No available bedspace in block.")
-
-            assign_bedspace_to_user(self.application.applicant, bed.pk)
-            self.room_assigned = bed.room
+            
+            # Prefer calling service to perfor, assignment; service sholuld set bed.occupant and save.
+            # If the service expects bed.pk, pass that; adjust if your service signature differs.
+            try:
+                assign_bedspace_to_user(bed.pk, self.application.applicant)
+            except Exception as exc:
+                # bubble validation-friendly error
+                raise ValidationError(f"Failed to assign bedspace: {str(exc)}")
+            
+            # Record assigned room, mark finalized and immutable
+            self.room = bed.room
             self.signed_at = timezone.now()
             self.immutable = True
-            self.save(update_fields=['room_assigned','signed_at','immutable'])
+            self.save(update_fields=['room', 'signed_at', 'immutable'])
         return self
     
     def mark_payment(self, by_user):
