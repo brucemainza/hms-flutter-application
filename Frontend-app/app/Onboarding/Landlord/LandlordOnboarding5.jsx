@@ -57,7 +57,7 @@ export default function LandlordOnboarding5() {
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Name: {params.businessName || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Address: {params.address || ""}</Text>
+          {/* Address removed */}
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Type: {params.businessType || ""}</Text>
         </View>

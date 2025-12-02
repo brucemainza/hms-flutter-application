@@ -13,7 +13,6 @@ export default function LandlordOnboarding3() {
   const { colors } = useTheme();
 
   const [email, setEmail] = useState(params.email || "");
-  const [address, setAddress] = useState(params.address || "");
   const [businessName, setBusinessName] = useState(params.businessName || "");
   const [businessType, setBusinessType] = useState(params.businessType || "");
   const [showBusinessTypeDropdown, setShowBusinessTypeDropdown] = useState(false);
@@ -44,17 +43,6 @@ export default function LandlordOnboarding3() {
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
-          />
-
-          <Text style={styles.fieldLabel}>Physical Address</Text>
-          <TextInput 
-            style={[styles.input, styles.textArea]} 
-            placeholder="Home/Office Address" 
-            placeholderTextColor={colors.placeholder} 
-            value={address} 
-            onChangeText={setAddress}
-            multiline
-            numberOfLines={3}
           />
 
           <Text style={styles.fieldLabel}>Business or Hostel Brand Name</Text>
@@ -104,7 +92,6 @@ export default function LandlordOnboarding3() {
               params: {
                 ...params,
                 email,
-                address,
                 businessName,
                 businessType,
               }
@@ -126,7 +113,6 @@ function createStyles(colors) {
     sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
     fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
     input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 6 },
-    textArea: { minHeight: 80, textAlignVertical: "top" },
     inputWithIcon: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     dropdown: { borderWidth: 1, borderRadius: 6, zIndex: 10, elevation: 3, marginTop: -6, marginBottom: 12 },
     dropdownItem: { padding: 15, fontSize: 14 },

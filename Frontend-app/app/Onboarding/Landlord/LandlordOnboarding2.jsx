@@ -16,7 +16,6 @@ import * as ImagePicker from "expo-image-picker";
 import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function LandlordOnboarding2() {
@@ -27,26 +26,15 @@ export default function LandlordOnboarding2() {
   const [name, setName] = useState(params.name || "");
   const [nrc, setNrc] = useState(params.nrc || "");
   const [passport, setPassport] = useState(params.passport || "");
-  const [dob, setDob] = useState(params.dob || "");
   const [gender, setGender] = useState(params.gender || "");
   const [phone, setPhone] = useState(params.phone || "");
   const [alternativePhone, setAlternativePhone] = useState(params.alternativePhone || "");
   const [profileImage, setProfileImage] = useState(params.profileImage || null);
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
   const [idType, setIdType] = useState(params.idType || "nrc"); // "nrc" or "passport"
 
   const styles = useMemo(() => createStyles(colors), [colors]);
-
-  const handleDateChange = (event, selectedDate) => {
-    setShowDatePicker(false);
-    if (selectedDate) {
-      const d = selectedDate;
-      const formatted = `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
-      setDob(formatted);
-    }
-  };
 
   const pickImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -175,36 +163,23 @@ export default function LandlordOnboarding2() {
             </>
           )}
 
-          <View style={styles.row}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={styles.fieldLabel}>Date of Birth</Text>
-              <TouchableOpacity style={[styles.smallInput, styles.inputWithIcon]} onPress={() => setShowDatePicker(true)} activeOpacity={0.8}>
-                <Text style={{ color: dob ? colors.textDark : colors.textMuted }}>{dob || "mm/dd/yyyy"}</Text>
-                <MaterialIcons name="calendar-today" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-              {showDatePicker && (
-                <DateTimePicker value={dob ? new Date(dob) : new Date()} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={handleDateChange} maximumDate={new Date()} />
-              )}
-            </View>
+          <View style={{ marginBottom: 12 }}>
+            <Text style={styles.fieldLabel}>Gender (Optional)</Text>
+            <TouchableOpacity style={[styles.smallInput, styles.inputWithIcon]} onPress={() => setShowGenderDropdown((prev) => !prev)} activeOpacity={0.8}>
+              <Text style={{ color: gender ? colors.textDark : colors.textMuted }}>{gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}</Text>
+              <MaterialIcons name="arrow-drop-down" size={26} color={colors.textMuted} />
+            </TouchableOpacity>
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.fieldLabel}>Gender (Optional)</Text>
-              <TouchableOpacity style={[styles.smallInput, styles.inputWithIcon]} onPress={() => setShowGenderDropdown((prev) => !prev)} activeOpacity={0.8}>
-                <Text style={{ color: gender ? colors.textDark : colors.textMuted }}>{gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : "Select Gender"}</Text>
-                <MaterialIcons name="arrow-drop-down" size={26} color={colors.textMuted} />
-              </TouchableOpacity>
-
-              {showGenderDropdown && (
-                <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <TouchableOpacity onPress={() => { setGender("male"); setShowGenderDropdown(false); }}>
-                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Male</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
-                    <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Female</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
+            {showGenderDropdown && (
+              <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <TouchableOpacity onPress={() => { setGender("male"); setShowGenderDropdown(false); }}>
+                  <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Male</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { setGender("female"); setShowGenderDropdown(false); }}>
+                  <Text style={[styles.dropdownItem, { color: colors.textDark }]}>Female</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <Text style={styles.fieldLabel}>Phone Number (Primary)</Text>
@@ -236,7 +211,6 @@ export default function LandlordOnboarding2() {
                 nrc: idType === "nrc" ? nrc : "", 
                 passport: idType === "passport" ? passport : "",
                 idType,
-                dob, 
                 gender, 
                 phone,
                 alternativePhone,

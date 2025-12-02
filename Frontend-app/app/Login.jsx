@@ -164,7 +164,7 @@ export default function Login() {
       <Text style={styles.landlordText}>
         <Text
           style={styles.landlordLink}
-          onPress={() => router.push("/super_admin/home")}
+          onPress={() => router.push("/(super_admin)/Home")}
         >
           landlord login
         </Text>
