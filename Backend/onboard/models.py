@@ -125,9 +125,14 @@ class HostelBlock(models.Model):
     room_count = models.IntegerField()
     gender_policy = models.CharField(max_length=10, choices=POLICY_CHOICES, default='co')
     # Manager is a foreign key to User
-    manager = models.ForeignKey(User, on_delete=models.CASCADE)
+    landlord = models.ForeignKey(User, on_delete=models.CASCADE)
     picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True, validators=[validate_image])
     description = models.TextField(null=True, blank=True)
+    # Landlord-defined rules for this block
+    rules = models.TextField(null=True, blank=True, help_text="Hostel-specific rules andrequlations set by the lanflord during onboarding")
+
+    # Landlord digital signature (Upload during onboarding)
+    landlord_signature = models.ImageField(upload_to='landlord_signatures/', null=True, blank=True, help_text="Landlord's digital sognature for contracts")
 
     def __str__(self):
         return self.name
@@ -141,6 +146,7 @@ class HostelBlock(models.Model):
         Defaults: capacity and price come from settings (DEFAULT_ROOM_CAPACITY / DEFAULT_ROOM_PRICE).
         """
         is_new = self.pk is None
+
         old_count = None
         if not is_new:
             try:

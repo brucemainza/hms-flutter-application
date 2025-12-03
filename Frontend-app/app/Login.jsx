@@ -10,7 +10,7 @@ import {
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
-import Colors from "../constants/colors";
+import Colors from "../constants/Colors";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";

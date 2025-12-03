@@ -42,6 +42,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='contract',
             name='signed_document',
-            field=models.FileField(blank=True, null=True, upload_to=apply.models.contract_upload_to),
+            field=models.FileField(blank=True, null=True, upload_to='contracts/', help_text='System-generated signed contract PDF'),
         ),
     ]
