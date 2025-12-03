@@ -1,7 +1,7 @@
 // components/ProgressBar.jsx
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import Colors from "../constants/colors";
+import Colors from "../constants/Colors";
 
 export default function ProgressBar({ step = 1, total = 4 }) {
   return (

@@ -9,6 +9,7 @@ urlpatterns = [
     # Landlord / block manager views
     path("landlord/applications/", LandlordApplicationListView.as_view(), name="landlord_applications"),
     path("application/<int:pk>/review/", ApplicationReviewView.as_view(), name="application_review"),
+    path("application/<int:pk>/accept/", ApplicationAcceptView.as_view(), name="application_accept"),
 
     path("contract-templates/", ContractTemplateListView.as_view(), name="contract_template_list"),
     path("contract-templates/create/", ContractTemplateCreateView.as_view(), name="contract_template_create"),
@@ -16,7 +17,6 @@ urlpatterns = [
     path("contracts/create/", ContractCreateView.as_view(), name="contract_create"),
     path("contracts/<int:pk>/", ContractDetailView.as_view(), name="contract_detail"),
     path("contracts/<int:pk>/finalize/", ContractFinalizeView.as_view(), name="contract_finalize"),
-    path("contracts/<int:pk>/upload/", ContractUploadView.as_view(), name="contract_upload"),
     path("contracts/<int:pk>/fill/", ContractFillView.as_view(), name="contract_fill"),
     path("contracts/<int:pk>/pay/", ContractPaymentView.as_view(), name="contract_payment"),
 ]

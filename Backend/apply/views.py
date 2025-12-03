@@ -11,7 +11,7 @@ from onboard.models import HostelBlock
 from .models import Application, ContractTemplate, Contract, STATUS_OFFERED, STATUS_ACCEPTED
 from .API.serializers import *
 from onboard.permissions import IsLandlordUser
-from .utils import html_to_pdf_and_attach
+from .utils import html_to_pdf_and_attach, render_contract_html
 
 # Create your views here.
 
@@ -78,13 +78,18 @@ class ApplicationReviewView(generics.GenericAPIView):
             if not accept_deadline:
                 return Response({"detail": "accept_deadline is required for approval."}, status=status.HTTP_400_BAD_REQUEST)
             try:
-                from django.utils.dateparse import parse_datetime
-                deadline_dt = parse_datetime(accept_deadline)
-                if deadline_dt is None:
-                    raise ValueError("Invalid datetime format.")
-                if timezone.is_naive(deadline_dt):
-                    from django.utils import timezone
-                    deadline_dt = timezone.make_aware(deadline_dt, timezone.get_current_timezone())
+                from django.utils.dateparse import parse_date
+                from datetime import datetime, time
+
+                #parse data string (expect "YYYY-MM-DD")
+                deadline_date = parse_date(accept_deadline)
+                if deadline_date is None:
+                    raise ValueError("Invalid date format. Expected YYYY-MM-DD.")
+                
+                # Convert date to datetime at the end of the day (23:59:59)
+                deadline_dt = timezone.make_aware(
+                    datetime.combine(deadline_date, time(23, 59, 59))
+                )
             except Exception as exc:
                 return Response({"detail": f"Invalid accept_deadline: {str(exc)}"}, status=status.HTTP_400_BAD_REQUEST)
             
@@ -92,7 +97,10 @@ class ApplicationReviewView(generics.GenericAPIView):
                 app.offer(by_user=request.user, accept_deadline=deadline_dt)
             except Exception as exc:
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-            return Response({"detail": "Offered", "accept_deadline": deadline_dt}, status=status.HTTP_200_OK)
+            return Response({
+                "detail": "Application offered successfully." ,
+                "accept_deadline": deadline_date.isoformat()
+            }, status=status.HTTP_200_OK)
         
         elif action == "reject":
             reason = request.data.get("reason", "")
@@ -103,7 +111,57 @@ class ApplicationReviewView(generics.GenericAPIView):
             return Response({"detail": "Application rejected"}, status=status.HTTP_200_OK)
         
         else:
-            return Response({"detail": "Unknown action. Use 'approve' or 'reject'."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Unknown action. Use 'offer' or 'reject'."}, status=status.HTTP_400_BAD_REQUEST)
+        
+class ApplicationAcceptView(generics.GenericAPIView):
+    """
+    Applicant accepts an offered application.
+    Changes application status from OFFERED to ACCEPTED.
+    """
+    permission_classes = [IsAuthenticated]
+    queryset = Application.objects.all()
+    serializer_class = ApplicationDetailSerializer
+
+    def post(self, request, pk, *args, **kwargs):
+        application = get_object_or_404(Application, pk=pk)
+
+        # Only the applicant can accept their own application
+        if application.applicant != request.user:
+            return Response({"detail": "Only the applicant can accept this offer."}, status=status.HTTP_403_FORBIDDEN)
+        
+        # Check if aplication is in OFFERED status
+        if application.status != STATUS_OFFERED:
+            return Response({"detail": "Application is not in OFFERED status."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Check if accept_deadline has passed
+        if application.accept_deadline and timezone.now() > application.accept_deadline:
+            return Response(
+                {"detail": "The acceptance deadline has passed."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Call the accept method from the model
+            application.accept(by_user=request.user)
+            
+            return Response(
+                {
+                    "detail": "Application accepted successfully",
+                    "application": ApplicationDetailSerializer(application).data
+                },
+                status=status.HTTP_200_OK
+            )
+        except DjangoValidationError as e:
+            return Response(
+                {"detail": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            return Response(
+                {"detail": f"Error accepting application: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
         
 # ---- Contract filling (applicant enters data before finalization) ----
 class ContractFillView(generics.UpdateAPIView):
@@ -117,6 +175,29 @@ class ContractFillView(generics.UpdateAPIView):
     permission_classes = [IsStudentUser]
     serializer_class = ContractFillSerializer
     queryset = Contract.objects.all()
+
+    def update(self, request, *args, **kwargs):
+        contract = self.get_object()
+
+        # Permission check
+        if cintract.application.applicant_id != request.user.pk:
+            return Response({"detail": "Not authorized to fill contract for this application."}, status=status.HTTP_403_FORBIDDEN)
+        if contract.immutable:
+            return Response({"detail": "Contract is Finalized; cannot edit."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Update contract fields
+        serializer = self.get_serializer(contract, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        # Generate preview HTML WITHOUT landlord signature
+        from .utils import render_contract_html
+        preview_html = render_contract_html(contract, show_landlord_signature=False)
+
+        return Response({
+            "contract": ContractSerializer(contract).data,
+            "preview_html": preview_html,
+        }, status=status.HTTP_200_OK)
 
     def get_object(self):
         obj = super().get_object()
@@ -181,29 +262,6 @@ class ContractCreateView(generics.CreateAPIView):
         if application.applicant_id != user.pk:
             self.permission_denied(self.request, message="Not authorized to create contract for this application.")
         serializer.save()
-    
-class ContractUploadView(generics.UpdateAPIView):
-    """
-    Upload a signed contract document. Only the applicant can upload, and only if the contract is not immutable.
-    """
-    permission_classes = [IsAuthenticated]
-    serializer_class = ContractUploadSerializer
-    queryset = Contract.objects.all()
-
-    def get_object(self):
-        obj = super().get_object()
-        # only applicant may upload signed document
-        user = self.request.user
-        # allow applicant OR block manager / landlord group to upload
-        if not (obj.application.applicant_id == user.pk or _is_block_manager(user, obj.application.block)):
-            self.permission_denied(self.request, message="Not authorized to upload contract document for this application.")
-        if obj.immutable:
-            self.permission_denied(self.request, message="Contract is immutable; cannot upload document.")
-        return obj
-    
-    def put(self, request, *args, **kwargs):
-        return self.update(request, *args, **kwargs)
-
 class ContractFinalizeView(generics.GenericAPIView):
     """
     Finalize a contract by supplying either contract_html ot contract_url.
@@ -224,16 +282,30 @@ class ContractFinalizeView(generics.GenericAPIView):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         if contract.immutable:
             return Response({"detail": "Contract already finalized."}, status=status.HTTP_400_BAD_REQUEST)
-        if app_obj.status != STATUS_OFFERED:
-            return Response({"detail": "Applicant must be OFFERED befrore finalizing contract."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Allow both OFFERED and ACCEPTED status 
+        if app_obj.status not in [STATUS_OFFERED, STATUS_ACCEPTED]:
+            return Response({"detail": f"Applicant must be in OFFERED or ACCEPTED to finalizing contract. Current status: {app_obj.get_status_display()}"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Check deadline (convert DateField to datetime)
         if app_obj.accept_deadline and timezone.now() > app_obj.accept_deadline:
             return Response({"detail": "Offer has expired."}, status=status.HTTP_400_BAD_REQUEST)
         
-        html_string = request.data.get("contract_html")
-        html_url = request.data.get("contract_url")
-        if not (html_string or html_url):
-            return Response({"detail": "Either contract_html or contract_url must be provided."}, status=status.HTTP_400_BAD_REQUEST)
+        # Expect signature_image upload (base64 or file)
+        signature_image = request.FILES.get("signature_image")
+        if not signature_image:
+            return Response({"detail": "signature_image is required to finalize contract."}, status=status.HTTP_400_BAD_REQUEST)
         
+        # Validate imge file type
+        allowed_types = ['image/jpeg', 'image/jpg', 'image/png']
+        if signature_image.content_type not in allowed_types:
+            return Response({"detail": "Invalid image type. Allowed types are JPEG and PNG."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Validate file size (max 5MB)
+        max_size = 5 * 1024 * 1024 #5MB
+        if signature_image.size > max_size:
+            return Response({"detail": "Image file size exceeds 5MB limit."}, status=status.HTTP_400_BAD_REQUEST)
+
         # Basic date validation & duration derivation
         if contract.start_date and contract.end_date and contract.start_date >= contract.end_date:
             return Response({"detail": "start_date must be before end_date."}, status=status.HTTP_400_BAD_REQUEST)
@@ -247,11 +319,18 @@ class ContractFinalizeView(generics.GenericAPIView):
             contract.save(update_fields=["stay_duration_months"])
 
         try:
-            # Generate and attach PDF/HTML
-            html_to_pdf_and_attach(contract, html_string=html_string, html_url=html_url, sanitize=True)
-            contract.signature_text = request.data.get("signature_text", contract.signature_text)
+            # Save signature image
+            contract.signature_image = signature_image
+            contract.signed_at = timezone.now()
             contract.signed_by_applicant = True
-            contract.save(update_fields=["signature_text", "signed_by_aplicant"])
+            contract.save(update_fields=["signature_image", "signed_at", "signed_by_applicant"])
+
+            # Generate HTML from template
+            html_string = render_contract_html(contract, show_landlord_signature=True)
+
+
+            # Generate and attach PDF/HTML
+            html_to_pdf_and_attach(contract, html_string=html_string, sanitize=False) # sanitized during rendering
 
             # Now finalize and assign room
             contract.finalize_and_assign(by_user=user)
@@ -261,9 +340,16 @@ class ContractFinalizeView(generics.GenericAPIView):
             app_obj.processed_at = timezone.now()
             app_obj.save(update_fields=["status", "processed_at"])
 
+            # Refresh contract to get all updated fields
+            contract.refresh_from_db()
+
         except DjangoValidationError as ve:
             return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
+            import traceback
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Contract finalization error: {traceback.format_exc()}")
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         
         return Response(ContractSerializer(contract).data, status=status.HTTP_200_OK)

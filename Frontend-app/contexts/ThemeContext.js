@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { lightColors, darkColors } from '../constants/colors';
+import { lightColors, darkColors } from '../constants/Colors';
 
 const ThemeContext = createContext();
 
