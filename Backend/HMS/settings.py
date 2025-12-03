@@ -38,6 +38,7 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     # include testserver host so Django test client and interactive APIClient requests work
     "testserver",
+    "192.168.0.190",
 ]
 
 
@@ -61,7 +62,11 @@ INSTALLED_APPS = [
     'django_filters',
 ]
 
-CORS_ALLOWED_ORIGINS = []
+CORS_ALLOWED_ORIGINS = [
+     "http://192.168.0.15:19000",   # Expo dev server (if using Expo web)
+    "http://192.168.0.15:19001",
+    "http://192.168.0.190:8000",
+]
 AUTH_USER_MODEL = 'onboard.User'
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 DEFAULT_FROM_EMAIL = 'noreply@example.com'
