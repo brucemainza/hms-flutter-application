@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useRouter } from "expo-router";
 import HeaderBack from "../../../components/HeaderBack";
-import Colors from "../../../constants/colors";
+import Colors from "../../../constants/Colors";
 import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Congratulations() {

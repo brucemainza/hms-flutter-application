@@ -7,7 +7,6 @@ from django.apps import apps
 from onboard.models import Bedspace
 from onboard.service import assign_bedspace_to_user
 
-# Create your models here.
 User = settings.AUTH_USER_MODEL
 
 STATUS_PENDING = "PENDING"
@@ -52,6 +51,11 @@ class Application(models.Model):
     class Meta:
         unique_together = ('applicant', 'block') # prevent duplicate application records
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'created_at']), # For filtering by status
+            models.Index(fields=['applicant', 'status']), # For user's applications
+            models.Index(fields=['block', 'status']), # For landlord's block applications
+        ]
 
     def clean(self):
         # Prevent applicant applying if they already have an assigned bedspace (Occupying a bedspace)
@@ -85,13 +89,16 @@ class Application(models.Model):
         if self.status != STATUS_OFFERED:
             raise ValidationError("Only offered application can be accepted.")
         if self.accept_deadline and timezone.now() > self.accept_deadline:
-            self.status = STATUS_EXPIRED
+            with transaction.atomic():
+                self.status = STATUS_EXPIRED
+                self.processed_at = timezone.now()
+                self.save(update_fields=["status", "processed_at"])
+            raise ValidationError("Offer has expired.")
+        
+        with transaction.atomic():
+            self.status = STATUS_ACCEPTED
             self.processed_at = timezone.now()
             self.save(update_fields=["status", "processed_at"])
-            raise ValidationError("Offer has expired.")
-        self.status = STATUS_ACCEPTED
-        self.processed_at = timezone.now()
-        self.save(update_fields=["status", "processed_at"])
         return self
     
     def reject(self, by_user, reason=None):
@@ -141,21 +148,16 @@ class ContractTemplate(models.Model):
     Landlord creates a reusable template for a HostelBlock.
     Template text may include placeholders like {applicant_name}, {start_date}, {end_date}, etc.
     """
-    block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='contract_templates')
-    landlord = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='contract_templates')
+    block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='contract_templates', help_text="Each block has its own contract template with rules and signature")
     title = models.CharField(max_length=200)
-    body = models.TextField(help_text="Template text with placeholders")
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('block', 'title')
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.block} - {self.title}"
-    
-def contract_upload_to(instance, filename):
-    return f"contracts/block_{instance.application.block_id}/app_{instance.application_id}/{filename}"
+        return f"Contract Template for {self.block.name}"
     
 class Contract(models.Model):
     """
@@ -175,10 +177,12 @@ class Contract(models.Model):
     stay_duration_months = models.PositiveIntegerField(null=True, blank=True)
 
     # applicant signature (text or base64 stamp) and timestamp
-    signature_text = models.TextField(null=True, blank=True)
+    signature_image = models.ImageField(upload_to='signatures/', null=True, blank=True, help_text="Base64 or uploaded signature image")
     signed_at = models.DateTimeField(null=True, blank=True)
     signed_by_applicant = models.BooleanField(default=False)
-    signed_document = models.FileField(upload_to=contract_upload_to, null=True, blank=True)
+
+    # System-generated contract PDF (shows landlord signature only after finalization)
+    signed_document = models.FileField(upload_to='contracts/', null=True, blank=True, help_text="System-generated signed contract PDF")
     immutable = models.BooleanField(default=False) # once signed document is uploaded, contract becomes immutable 
 
     # Payment & assignment (moved from application model)
@@ -192,6 +196,10 @@ class Contract(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['immutable', 'payment_made']), # For filtering contracts by status
+            models.Index(fields=['payment_deadline']), # For checking payment deadlines
+        ]
 
     def clean(self):
         # if immutable, prevent changes
@@ -216,6 +224,12 @@ class Contract(models.Model):
             raise ValidationError("Contract already finalized.")
         if not self.signed_document:
             raise ValidationError("Signed document required before finalization.")
+        if not self.signed_document:
+            raise ValidationError("Signed document PDF must be generated before finalization.")
+        if not self.start_date or not self.end_date:
+            raise ValidationError("Contract must have valid start and end dates before finalization.")
+        if self.start_date >= self.end_date:
+            raise ValidationError("Start date must be before end date.")
 
         RoomModel = apps.get_model('onboard', 'Room')
         # a DB transaction and SELECT FOR UPDATE to avoid race conditions.
@@ -240,11 +254,46 @@ class Contract(models.Model):
                 # bubble validation-friendly error
                 raise ValidationError(f"Failed to assign bedspace: {str(exc)}")
             
+            # Set payment deadline: 3 days before start_date.
+            if self.start_date:
+                from datetime import timedelta
+                self.payment_deadline = timezone.make_aware(
+                    timezone.datetime.combine(self.start_date - timedelta(days=3), timezone.datetime.min.time())
+                )
+            
             # Record assigned room, mark finalized and immutable
             self.room = bed.room
-            self.signed_at = timezone.now()
             self.immutable = True
-            self.save(update_fields=['room', 'signed_at', 'immutable'])
+            self.save(update_fields=['room', 'immutable', 'payment_deadline'])
+
+        # Log successful assignment
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(
+            f"Contract {self.id} finalized: User {self.application.applicant.email}"
+            f" assigned to Room {self.room.room_number}, Bedspace {bed.bed_number}."
+        )
+        return self
+    
+    def check_payment_expiry(self):
+        """
+        Check if payment deadline passed. If so, mark contract as expired and free the assigned bedspace.
+        Should be called by a periodic task (Celery beat).
+        """
+        if self.payment_made or not self.immutable:
+            return
+        if self.payment_deadline and timezone.now() > self.payment_deadline:
+            # Free the bedspace
+            if self.room:
+                bed = self.room.bedspaces.filter(occupant=self.application.applicant).first()
+                if bed:
+                    bed.occupant = None
+                    bed.save()
+            # Cancel application
+            self.application.status = STATUS_EXPIRED
+            self.application.processed_at = timezone.now()
+            self.application.save(update_fields=["status", "processed_at"])
+            # TODO: Send notification
         return self
     
     def mark_payment(self, by_user):
@@ -253,40 +302,55 @@ class Contract(models.Model):
             raise ValidationError("Contract must be finalized before payment.")
         if self.payment_made:
             raise ValidationError("Payment already recorded.")
-        self.payment_made = True
-        self.save(update_fields=['payment_made'])
 
-        # Cancel other applications
-        Application.objects.filter(
-            applicant=self.application.applicant,
-            status__in=[STATUS_OFFERED, STATUS_ACCEPTED]
-        ).exclude(pk=self.application.pk).update(
-            status=STATUS_CANCELLED,
-            processed_at=timezone.now()
-        )
-        return self
-
-"""
-    def mark_immutable(self):
-        if not self.signed_document:
-            raise ValidationError("Cannot mark contract as immutable without a signed document.")
-        self.immutable = True
-        self.save(update_fields=['immutable'])
-
-    def upload_signed_document(self, document_file):
-        """
-"""
-        Upload the final signed document (PDF/image). This will set signed_at and immutable.
-        Callers should ensure only applicant or landlord uploads.
-        """
-"""
-        if self.immutable:
-            raise ValidationError("Contract is already final and immutable.")
-        self.signed_document = document_file
-        self.signed_at = timezone.now()
-        self.signed_by_applicant = True  # assuming applicant uploads the signed document
-        self.save(update_fields=['signed_document', 'signed_at', 'signed_by_applicant',])
-        self.mark_immutable()
+        #Check if payment deadline has passeed
+        if self.payment_deadline and timezone.now() > self.payment_deadline:
+            raise ValidationError(
+                f"Payment deadline ({self.payment_deadline.strftime('%B %d, %Y')}) has passed. "
+                "Please contact support."
+            )
         
+        with transaction.atomic():
+            self.payment_made = True
+            self.save(update_fields=['payment_made'])
+
+            # Cancel other applications
+            cancelled_count = Application.objects.filter(
+                applicant=self.application.applicant,
+                status__in=[STATUS_OFFERED, STATUS_ACCEPTED]
+            ).exclude(pk=self.application.pk).update(
+                status=STATUS_CANCELLED,
+                processed_at=timezone.now()
+            )
+
+            # Log the cancellation
+            if cancelled_count > 0:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.info(
+                    f"Payment recorded for contract {self.id}. "
+                    f"Auto-cancelled {cancelled_count} other application(s)."
+                )
         return self
-"""
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=Application)
+def create_contract_for_offered_application(sender, instance, created, **kwargs):
+    """
+    When an application is OFFERED, auto-create a contract if none exists.
+    Link it to the block's contract template.
+    """
+    if instance.status == STATUS_OFFERED:
+        if not hasattr(instance, 'contract'):
+            # Get or create template for this block
+            template, _ = ContractTemplate.objects.get_or_create(
+                block=instance.block,
+                defaults={'title': f'Standard Contract - {instance.block.name}'}
+            )
+            Contract.objects.create(
+                Application=instance,
+                template=template,
+                applicant_name=instance.applicant.name or instance.applicant.email
+            )

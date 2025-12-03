@@ -20,8 +20,29 @@ class UserAdmin(BaseUserAdmin):
     list_display = ('email', 'name', 'role', 'is_staff', 'is_superuser')
     search_fields = ('email', 'name')
     ordering = ('email',)
+@admin.register(HostelBlock)
+class HostelBlockAdmin(admin.ModelAdmin):
+    list_display = ('name', 'landlord', 'room_count', 'available_rooms', 'gender_policy', 'has_rules', 'has_signature',)
+    search_fields = ('name', 'address', 'landlord__email')
+    list_filter = ('gender_policy',)
+    readonly_fields = []
+
+    def has_rules(self, obj):
+        return bool(getattr(obj, 'rules', None))
+    has_rules.boolean = True
+    has_rules.short_description = 'Rules Set'
+
+    def has_signature(self, obj):
+        return bool(getattr(obj, 'landlord_signature', None))
+    has_signature.boolean = True
+    has_signature.short_description = 'Signature'
+
+    def available_rooms(self, obj):
+        return obj.rooms.filter(is_occupied=False).count()
+    available_rooms.boolean = True
+    available_rooms.short_description = 'Available Rooms'
+
 
 admin.site.register(User, UserAdmin)
-admin.site.register(HostelBlock)
 admin.site.register(Room)
 admin.site.register(Bedspace)

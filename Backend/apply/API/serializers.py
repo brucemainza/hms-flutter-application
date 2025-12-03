@@ -58,35 +58,26 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
         read_only_fields = ("status", "created_at", "processed_at", "processed_by", "accept_deadline", "block_id")
 
 class ContractTemplateSerializer(serializers.ModelSerializer):
-    landlord_id = serializers.IntegerField(source="landlord_id", read_only=True)
     class Meta:
         model = ContractTemplate
-        fields = ("id", "block", "landlord_id", "title", "body", "created_at",)
-        read_only_fields = ("id", "landlord_id", "created_at")
-
-    def create(self, validated_data):
-        # ensure landlord is set from request user
-        request = self.context.get('request')
-        if request and request.user and request.user.is_authenticated:
-            validated_data['landlord'] = request.user
-        return super().create(validated_data)
-    
+        fields = ("id", "block", "title", "created_at", "updated_at")
+        read_only_fields = ("id", "created_at", "updated_at",)  
 class ContractSerializer(serializers.ModelSerializer):
     application_id = serializers.IntegerField(read_only=True)
     signed_document = serializers.FileField(required=False, allow_null=True)
     immutable = serializers.BooleanField(read_only=True)
-    room_assigned_id = serializers.IntegerField(read_only=True)
+    room_id = serializers.IntegerField(source='room.id',read_only=True)
 
     class Meta:
         model = Contract
         fields = (
             "id", "application", "template", "application_id",
             "applicant_name", "start_date", "end_date", "stay_duration_months",
-            "signature_text", "signed_at", "signed_by_applicant",
+            "signature_image", "signed_at", "signed_by_applicant",
             "signed_document", "immutable", "payment_made", "payment_deadline",
-            "room_assigned_id","created_at", "updated_at",
+            "room_id","created_at", "updated_at",
         )
-        read_only_fields = ("id", "application_id", "signed_at", "signed_by_applicant", "immutable","payment_made", "room_assigned_id", "created_at", "updated_at")
+        read_only_fields = ("id", "application_id", "signed_at", "signed_by_applicant", "immutable","payment_made","payment_deadline","signed_document", "room_id", "created_at", "updated_at")
     
     def validate(self, data):
         # ensure only landlord can set application and template for this application
@@ -112,7 +103,7 @@ class ContractFillSerializer(serializers.ModelSerializer):
             "start_date",
             "end_date",
             "stay_duration_months",
-            "signature_text",
+            "signature_image",
         )
     
     def validate(self, data):
@@ -121,19 +112,3 @@ class ContractFillSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Cannot modify an immutable contract.")
         return data
     
-class ContractUploadSerializer(serializers.ModelSerializer):
-    signed_document = serializers.FileField(required=True)
-
-    class Meta:
-        model = Contract
-        fields = ("signed_document",)
-
-    def update(self, instance, validated_data):
-        document_file = validated_data.get('signed_document')
-        if instance.immutable:
-            raise serializers.ValidationError("Cannot upload document to an immutable contract.")
-        instance.signed_document = document_file
-        instance.signed_at = timezone.now()
-        instance.signed_by_applicant = True
-        instance.save(update_fields=['signed_document', 'signed_at', 'signed_by_applicant'])
-        return instance    

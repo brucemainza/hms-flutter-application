@@ -175,7 +175,22 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 class HostelBlockSerializer(serializers.ModelSerializer):
     class Meta:
         model = HostelBlock
-        fields = '__all__'
+        fields = [
+            'id', 'name', 'address', 'total_rooms', 'available_rooms',
+            'pictures', 'gender_policy', 'landlord',
+            'rules', 'landlord_signature',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'landlord', 'created_at', 'updated_at']
+    
+    def validate_landlord_signature(self, value):
+        """Validate signature image"""
+        if value:
+            if value.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError("Signature image size should not exceed 5MB.")
+            if not value.content_type.startswith('image/'):
+                raise serializers.ValidationError("Uploaded file must be an image.")
+        return value
 
     def validate_name(self, value):
         if HostelBlock.objects.filter(name=value).exists():
