@@ -11,6 +11,11 @@ djangorestframework = "*"
 djangorestframework-simplejwt = "*"
 django-filter = "*"
 drf-yasg = "*"
+pillow = "*"
+bleach = "*"
+reportlab = "*"
+python-decouple = "*"
+psycopg2-binary = "*"
 
 [dev-packages]
 
