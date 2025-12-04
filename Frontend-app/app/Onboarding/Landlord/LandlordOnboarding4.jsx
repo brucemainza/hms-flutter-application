@@ -57,7 +57,7 @@ export default function LandlordOnboarding4() {
     <ScrollView style={styles.page}>
       <HeaderBack onPress={() => router.back()} />
       <View style={styles.container}>
-        <ProgressBar step={4} total={5} />
+        <ProgressBar step={4} total={4} />
         <Text style={styles.header}>Review Your Information</Text>
         <Text style={styles.sub}>
           Please confirm that your information is correct. These details will be used in your landlord account.

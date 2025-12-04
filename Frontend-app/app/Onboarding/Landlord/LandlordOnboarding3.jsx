@@ -194,7 +194,7 @@ export default function LandlordOnboarding3() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={3} total={5} />
+          <ProgressBar step={3} total={4} />
           <Text style={styles.header}>Login Credentials</Text>
           <Text style={styles.sub}>Create a username and secure password to finalize your account setup.</Text>
 

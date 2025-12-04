@@ -48,7 +48,7 @@ export default function LandlordOnboarding3() {
       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={2} total={5} />
+          <ProgressBar step={2} total={4} />
           <Text style={styles.header}>Contact & Business Info</Text>
           <Text style={styles.sub}>Establish your business identity for invoices, receipts, and future scaling.</Text>
 

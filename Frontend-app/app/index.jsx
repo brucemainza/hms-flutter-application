@@ -22,7 +22,7 @@ export default function Welcome() {
 
       <View style={styles.logoContainer}>
         <Image 
-          source={require("../assets/logo.jpg")} 
+          source={require("../assets/logo.png")} 
           style={styles.logo} 
           resizeMode="contain"
         />
@@ -69,15 +69,15 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.1)",
   },
   logoContainer: {
-    width: 220,
-    height: 140,
+    width: 320,
+    height: 240,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 22,
   },
   logo: {
-    width: 120,
-    height: 120,
+    width: 320,
+    height: 240,
   },
   title: { 
     fontSize: 20, 

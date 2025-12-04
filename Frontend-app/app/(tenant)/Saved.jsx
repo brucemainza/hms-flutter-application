@@ -1,12 +1,11 @@
 // app/Saved.jsx
-import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getMyApplications } from "../../app/lib/api";
 
 const savedHostels = [
   {
@@ -55,25 +54,6 @@ export default function Saved() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [savedItems, setSavedItems] = useState(savedHostels);
-  const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchMyApplications();
-  }, []);
-
-  const fetchMyApplications = async () => {
-    try {
-      setLoading(true);
-      const res = await getMyApplications();
-      setApplications(res.data);
-    } catch (e) {
-      console.error(e);
-      Alert.alert("Failed to load applications");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const removeSaved = (id) => {
     setSavedItems(savedItems.filter((item) => item.id !== id));
@@ -163,8 +143,6 @@ export default function Saved() {
       </View>
     </TouchableOpacity>
   );
-
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
@@ -360,4 +338,3 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
-

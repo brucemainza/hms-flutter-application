@@ -1,7 +1,7 @@
 // components/InfoCard.jsx
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
-import Colors from "../constants/colors";
+import Colors from "../constants/Colors";
 
 export default function InfoCard({ title, lines = [], onEdit = () => {} }) {
   return (

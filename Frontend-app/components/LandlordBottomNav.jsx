@@ -20,40 +20,71 @@ export default function LandlordBottomNav() {
     { name: "Profile", path: "/(super_admin)/Profile", icon: "person-outline" },
   ];
 
-  // Function to check if a tab is active
   const isActive = (tabPath) => {
-    const normalizedPathname = pathname.replace(/\/$/, '');
-    const normalizedTabPath = tabPath.replace(/\/$/, '');
-    
-    return normalizedPathname === normalizedTabPath || 
-           normalizedPathname === normalizedTabPath + "/" ||
-           normalizedPathname.includes(normalizedTabPath);
+    const normalizedPathname = pathname.replace(/\/$/, "");
+    const normalizedTabPath = tabPath.replace(/\/$/, "");
+    return (
+      normalizedPathname === normalizedTabPath ||
+      normalizedPathname === normalizedTabPath + "/"
+    );
   };
 
   return (
-    <View style={[styles.navbar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.background, borderColor: colors.border }]}>
+    <View
+      style={[
+        styles.navbar,
+        {
+          paddingBottom: insets.bottom + 8,
+          backgroundColor: colors.background,
+          borderColor: colors.border,
+        },
+      ]}
+    >
       {tabs.map((tab) => (
         <TouchableOpacity
           key={tab.name}
           onPress={() => router.push(tab.path)}
           style={styles.tab}
         >
-          <Ionicons
-            name={tab.icon}
-            size={24}
-            color={isActive(tab.path) ? colors.primary : colors.textMuted}
-            style={styles.icon}
-          />
+          {/* ★ ACTIVE BLUE BUBBLE WRAPPER (same as tenant) */}
+          <View
+            style={[
+              styles.iconWrapper,
+              isActive(tab.path) && {
+                backgroundColor: colors.primary + "20",
+                borderRadius: 25,
+                padding: 10,
+              },
+            ]}
+          >
+            <Ionicons
+              name={tab.icon}
+              size={24}
+              color={isActive(tab.path) ? colors.primary : colors.textMuted}
+            />
+          </View>
+
           <Text
             style={[
               styles.tabText,
-              { color: isActive(tab.path) ? colors.primary : colors.textMuted },
+              {
+                color: isActive(tab.path) ? colors.primary : colors.textMuted,
+              },
               isActive(tab.path) && styles.activeText,
             ]}
           >
             {tab.name}
           </Text>
-          {isActive(tab.path) && <View style={[styles.activeIndicator, { backgroundColor: colors.primary }]} />}
+
+          {/* The underline indicator can stay */}
+          {isActive(tab.path) && (
+            <View
+              style={[
+                styles.activeIndicator,
+                { backgroundColor: colors.primary },
+              ]}
+            />
+          )}
         </TouchableOpacity>
       ))}
     </View>
@@ -71,19 +102,21 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
   },
-  tab: { 
+  tab: {
     alignItems: "center",
     flex: 1,
     paddingVertical: 4,
   },
-  icon: {
+  iconWrapper: {
+    padding: 6,
+    borderRadius: 20,
     marginBottom: 2,
   },
-  tabText: { 
-    fontSize: 11, 
+  tabText: {
+    fontSize: 12,
     fontWeight: "400",
   },
-  activeText: { 
+  activeText: {
     fontWeight: "500",
   },
   activeIndicator: {
@@ -96,4 +129,3 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
 });
-

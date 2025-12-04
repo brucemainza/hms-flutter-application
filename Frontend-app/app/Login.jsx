@@ -78,8 +78,9 @@ export default function Login() {
         },
         eyeIcon: {
           position: "absolute",
-          right: 12,
-          padding: 4,
+          right: 5,
+          padding: 3,
+          top: 10,
         },
         headerContainer: {
           position: "absolute",
@@ -87,7 +88,8 @@ export default function Login() {
           left: 0,
           right: 0,
           zIndex: 10,
-          paddingTop: insets.top,
+          // nudge the back button a bit closer to the top while keeping safe-area
+          paddingTop: Math.max(insets.top - 100, 4),
         },
       }),
     [colors, rememberMe, insets.top]

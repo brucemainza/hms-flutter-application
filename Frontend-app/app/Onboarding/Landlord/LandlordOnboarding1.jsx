@@ -93,7 +93,7 @@ export default function LandlordOnboarding1() {
       <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={1} total={5} />
+          <ProgressBar step={1} total={4} />
           <Text style={styles.header}>Personal Details</Text>
           <Text style={styles.sub}>Let's verify your identity to ensure secure account management.</Text>
 
