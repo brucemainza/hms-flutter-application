@@ -1,6 +1,9 @@
 // app/Profile.jsx
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, ActivityIndicator, Alert } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { getProfile, updateProfile, changePassword } from "../../app/lib/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +29,68 @@ export default function Profile() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { user, refreshProfile } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [imageUri, setImageUri] = useState(user?.profile_image || null);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getProfile();
+        const u = res.data;
+        setName(u.name || "");
+        setEmail(u.email || "");
+        setImageUri(u.profile_image || null);
+      } catch (e) {
+        console.warn("Profile fetch failed", e);
+      }
+    })();
+  }, []);
+
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.7 });
+    if (!result.cancelled) setImageUri(result.uri);
+  };
+
+  const handleUpdate = async () => {
+    try {
+      setLoading(true);
+      const fd = new FormData();
+      fd.append("name", name);
+      fd.append("email", email);
+      if (imageUri && !imageUri.startsWith("http")) {
+        fd.append("profile_image", { uri: imageUri, name: "profile.jpg", type: "image/jpeg" });
+      }
+      await updateProfile(fd);
+      await refreshProfile();
+      Alert.alert("Success", "Profile updated");
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Update failed", "Check network/backend");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    try {
+      setLoading(true);
+      await changePassword(oldPassword, newPassword);
+      Alert.alert("Success", "Password changed");
+      setShowPasswordChange(false);
+      setOldPassword("");
+      setNewPassword("");
+    } catch (e) {
+      Alert.alert("Failed", "Check current password");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const menuItems = [
     {
@@ -202,6 +267,50 @@ export default function Profile() {
         {/* Menu Items */}
         <View style={styles.menuSection}>
           {menuItems.map(renderMenuItem)}
+        </View>
+
+        {/* Change Password Section */}
+        <View style={[styles.changePasswordSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <TouchableOpacity
+            style={[styles.togglePasswordButton, { backgroundColor: colors.primary }]}
+            onPress={() => setShowPasswordChange((prev) => !prev)}
+          >
+            <Text style={styles.togglePasswordButtonText}>
+              {showPasswordChange ? "Cancel" : "Change Password"}
+            </Text>
+          </TouchableOpacity>
+
+          {showPasswordChange && (
+            <View style={styles.passwordChangeForm}>
+              <TextInput
+                style={[styles.passwordInput, { borderColor: colors.border }]}
+                placeholder="Current Password"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                value={oldPassword}
+                onChangeText={setOldPassword}
+              />
+              <TextInput
+                style={[styles.passwordInput, { borderColor: colors.border }]}
+                placeholder="New Password"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                value={newPassword}
+                onChangeText={setNewPassword}
+              />
+
+              <TouchableOpacity
+                style={[styles.changePasswordButton, { backgroundColor: colors.primary }]}
+                onPress={handleChangePassword}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.changePasswordButtonText}>Submit</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
         {/* Logout Button */}
@@ -445,6 +554,47 @@ const styles = StyleSheet.create({
   },
   rentSummaryDetailText: {
     fontSize: 14,
+  },
+  changePasswordSection: {
+    marginHorizontal: 16,
+    marginBottom: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 16,
+  },
+  togglePasswordButton: {
+    paddingVertical: 12,
+    borderRadius: 8,
+    width: "100%",
+    alignItems: "center",
+  },
+  togglePasswordButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  passwordChangeForm: {
+    marginTop: 16,
+  },
+  passwordInput: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    fontSize: 14,
+  },
+  changePasswordButton: {
+    paddingVertical: 12,
+    borderRadius: 8,
+    width: "100%",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  changePasswordButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
 

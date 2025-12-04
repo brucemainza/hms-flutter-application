@@ -1,55 +1,12 @@
 // app/(super_admin)/Applications.jsx
-import React, { useState } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-
-// Mock data - replace with actual API data
-const applications = [
-  {
-    id: "1",
-    tenantName: "John Doe",
-    hostelName: "Zangalume BH",
-    roomNumber: "Room 12",
-    bedNumber: "Bed 3",
-    appliedDate: "2024-10-15",
-    status: "pending",
-    monthlyRent: "K 1,200",
-  },
-  {
-    id: "2",
-    tenantName: "Jane Smith",
-    hostelName: "Kalundu BH",
-    roomNumber: "Room 5",
-    bedNumber: "Bed 1",
-    appliedDate: "2024-10-14",
-    status: "approved",
-    monthlyRent: "K 1,900",
-  },
-  {
-    id: "3",
-    tenantName: "Mary Johnson",
-    hostelName: "Kamloops BH",
-    roomNumber: "Room 8",
-    bedNumber: "Bed 2",
-    appliedDate: "2024-10-13",
-    status: "rejected",
-    monthlyRent: "K 1,100",
-  },
-  {
-    id: "4",
-    tenantName: "Peter Williams",
-    hostelName: "Zangalume BH",
-    roomNumber: "Room 10",
-    bedNumber: "Bed 4",
-    appliedDate: "2024-10-12",
-    status: "pending",
-    monthlyRent: "K 1,200",
-  },
-];
+import { getLandlordApplications, reviewApplication } from "../../app/lib/api";
 
 const filterTabs = ["All", "Pending", "Approved", "Rejected"];
 
@@ -57,7 +14,35 @@ export default function Applications() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
+
+  useEffect(() => {
+    fetchApplications();
+  }, []);
+
+  const fetchApplications = async () => {
+    try {
+      setLoading(true);
+      const res = await getLandlordApplications();
+      setApplications(res.data);
+    } catch (e) {
+      console.error(e);
+      Alert.alert("Failed to load applications");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReview = async (appId, status) => {
+    try {
+      await reviewApplication(appId, { status });
+      await fetchApplications();
+    } catch (e) {
+      Alert.alert("Failed to review application");
+    }
+  };
 
   const filteredApplications = activeFilter === "All" 
     ? applications 
@@ -86,7 +71,7 @@ export default function Applications() {
     >
       <View style={styles.applicationHeader}>
         <View style={styles.applicationInfo}>
-          <Text style={[styles.tenantName, { color: colors.textDark }]}>{item.tenantName}</Text>
+          <Text style={[styles.tenantName, { color: colors.textDark }]}>{item.tenant_name}</Text>
           <Text style={[styles.hostelInfo, { color: colors.textMuted }]}>
             {item.hostelName} • {item.roomNumber} • {item.bedNumber}
           </Text>
@@ -119,7 +104,7 @@ export default function Applications() {
             style={[styles.approveButton, { backgroundColor: "#10b981" }]}
             onPress={(e) => {
               e.stopPropagation();
-              console.log("Approve application", item.id);
+              handleReview(item.id, "approved");
             }}
           >
             <Ionicons name="checkmark" size={18} color="#fff" />
@@ -129,7 +114,7 @@ export default function Applications() {
             style={[styles.rejectButton, { backgroundColor: "#ef4444" }]}
             onPress={(e) => {
               e.stopPropagation();
-              console.log("Reject application", item.id);
+              handleReview(item.id, "rejected");
             }}
           >
             <Ionicons name="close" size={18} color="#fff" />
@@ -139,6 +124,8 @@ export default function Applications() {
       )}
     </TouchableOpacity>
   );
+
+  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>

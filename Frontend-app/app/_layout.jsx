@@ -3,30 +3,41 @@ import { StyleSheet, Platform, KeyboardAvoidingView, View } from "react-native";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ThemeProvider } from "../contexts/ThemeContext";
+import { ThemeProvider, useTheme } from "../contexts/ThemeContext";
 import { AuthProvider } from "../contexts/AuthContext";
+
+function LayoutContent() {
+  const { isDarkMode } = useTheme();
+
+  return (
+    <View style={styles.wrapper}>
+      <StatusBar
+        style={isDarkMode ? "light" : "dark"}
+        translucent={Platform.OS === "android"}
+      />
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={0}
+      >
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: styles.stackContent,
+            animation: "default",
+          }}
+        />
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
 
 export default function Layout() {
   return (
     <AuthProvider>
       <ThemeProvider>
         <SafeAreaProvider>
-          <View style={styles.wrapper}>
-            <StatusBar style="auto" translucent={Platform.OS === "android"} />
-            <KeyboardAvoidingView
-              style={styles.container}
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              keyboardVerticalOffset={0}
-            >
-              <Stack 
-                screenOptions={{ 
-                  headerShown: false,
-                  contentStyle: styles.stackContent,
-                  animation: "default",
-                }} 
-              />
-            </KeyboardAvoidingView>
-          </View>
+          <LayoutContent />
         </SafeAreaProvider>
       </ThemeProvider>
     </AuthProvider>

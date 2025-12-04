@@ -41,9 +41,13 @@ export default function Onboarding3() {
     }
   };
 
+  const isFormValid = () => {
+    return institution && institution.trim() !== "" && studentIdImage;
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={3} total={5} />
@@ -70,16 +74,20 @@ export default function Onboarding3() {
           </View>
 
           <TouchableOpacity
-            style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({
-              pathname: "/Onboarding/Tenant/Tenantonboarding4",
-              params: {
-                ...params,
-                institution,
-                program,
-                studentIdImage,
-              }
-            })}
+            style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
+            onPress={() => {
+              if (!isFormValid()) return;
+              router.push({
+                pathname: "/Onboarding/Tenant/Tenantonboarding4",
+                params: {
+                  ...params,
+                  institution,
+                  program,
+                  studentIdImage,
+                }
+              });
+            }}
+            disabled={!isFormValid()}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>

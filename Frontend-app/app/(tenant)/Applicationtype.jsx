@@ -1,146 +1,37 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
+import React, { useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import { createApplication } from "../../app/lib/api";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { useTheme } from "../../contexts/ThemeContext";
 
-export default function ApplicationType() {
+export default function Applicationtype() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const [bedspaceId, setBedspaceId] = useState("");
+  const [coverLetter, setCoverLetter] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleApplyAlone = () => {
-    // Navigate to individual application flow
-    router.push("/Applicationsubmitted");
-  };
-
-  const handleApplyGroup = () => {
-    // Navigate to group application flow
-    router.push("/Groupsearch");
+  const handleSubmit = async () => {
+    try {
+      setSubmitting(true);
+      const payload = { bedspace_id: bedspaceId, cover_letter: coverLetter };
+      await createApplication(payload);
+      router.push("/Applicationsubmitted");
+    } catch (e) {
+      console.error(e);
+      Alert.alert("Failed to submit application");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.closeButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="close" size={24} color={colors.textDark} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Title Section */}
-      <View style={styles.titleSection}>
-        <Text style={[styles.title, { color: colors.textDark }]}>Application Type</Text>
-        <Text style={[styles.subtitle, { color: colors.textDark }]}>How would you like to apply?</Text>
-      </View>
-
-      {/* Application Options */}
-      <View style={styles.optionsContainer}>
-        {/* Apply Alone Card */}
-        <View style={[styles.optionCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-          <View style={styles.iconContainer}>
-            <Ionicons name="person-outline" size={48} color={colors.textMuted} />
-          </View>
-          <Text style={[styles.description, { color: colors.textMuted }]}>
-            Just for you. submit your personal application.
-          </Text>
-          <TouchableOpacity 
-            style={[styles.actionButton, { backgroundColor: colors.primary }]}
-            onPress={handleApplyAlone}
-          >
-            <Text style={styles.buttonText}>Apply Alone</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Apply as a Group Card */}
-        <View style={[styles.optionCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-          <View style={styles.iconContainer}>
-            <Ionicons name="people-outline" size={48} color={colors.textMuted} />
-          </View>
-          <Text style={[styles.description, { color: colors.textMuted }]}>
-            Apply together with friends and secure rooms as a group.
-          </Text>
-          <TouchableOpacity 
-            style={[styles.actionButton, { backgroundColor: colors.primary }]}
-            onPress={handleApplyGroup}
-          >
-            <Text style={styles.buttonText}>Apply as a Group</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </SafeAreaView>
+    <View style={{ flex: 1, padding: 16 }}>
+      <Text>Bedspace ID</Text>
+      <TextInput value={bedspaceId} onChangeText={setBedspaceId} style={{ marginBottom: 12 }} />
+      <Text>Cover Letter</Text>
+      <TextInput value={coverLetter} onChangeText={setCoverLetter} multiline numberOfLines={4} style={{ marginBottom: 12 }} />
+      <TouchableOpacity onPress={handleSubmit} disabled={submitting} style={{ padding: 12, backgroundColor: "#1976D2" }}>
+        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: "#fff", textAlign: "center" }}>Submit</Text>}
+      </TouchableOpacity>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-  },
-  closeButton: {
-    padding: 8,
-  },
-  titleSection: {
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 5,
-    marginTop: 50,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: "center",
-  },
-  optionsContainer: {
-    flex: 1,
-    paddingHorizontal: 20,
-    justifyContent: "center",
-  },
-  optionCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 24,
-    marginBottom: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  iconContainer: {
-    marginBottom: 16,
-  },
-  description: {
-    fontSize: 14,
-    textAlign: "center",
-    marginBottom: 24,
-    lineHeight: 20,
-  },
-  actionButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    borderRadius: 8,
-    width: "100%",
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});

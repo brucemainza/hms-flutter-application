@@ -1,17 +1,67 @@
 // app/Onboarding5.jsx
-import React, { useMemo } from "react";
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
+import React, { useMemo, useState } from "react";
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
+import { registerTenant, setAuthTokens, loginRequest } from "../../lib/api";
 
-export default function Onboarding5() {
+export default function Tenantonboarding5() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
+  const [submitting, setSubmitting] = useState(false);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const handleConfirm = async () => {
+    try {
+      setSubmitting(true);
+
+      // Build complete registration payload
+      const payload = {
+        username: params.username,
+        email: params.email,
+        password: params.password,
+        name: params.name,
+        id_type: params.idType, // "nrc" or "passport"
+        nrc_number: params.idType === "nrc" ? params.nrc : undefined,
+        passport_number: params.idType === "passport" ? params.passport : undefined,
+        dob: params.dob,
+        gender: params.gender || undefined,
+        phone: params.phone,
+        alternative_phone: params.alternativePhone || undefined,
+        residence: params.residence,
+        emergency_contact_name: params.emergencyName,
+        emergency_contact_phone: params.emergencyPhone,
+        institution: params.institution,
+        program: params.program,
+      };
+
+      // Call registerTenant with profile image and student ID
+      const resp = await registerTenant(
+        payload,
+        params.profileImage || null,
+        params.studentIdImage || null
+      );
+
+      // If backend returns tokens, store them
+      if (resp?.data?.access && resp?.data?.refresh) {
+        await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
+      } else if (params.username && params.password) {
+        // Otherwise attempt login
+        await loginRequest(params.username, params.password);
+      }
+
+      router.push("/Onboarding/Tenant/Tenantonboardingcongrats");
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Registration failed", err.response?.data?.detail || "Check network/backend or required fields.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.page}>
@@ -33,7 +83,7 @@ export default function Onboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Tenantonboarding1", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -44,42 +94,33 @@ export default function Onboarding5() {
             <Text style={[styles.infoLine, { color: colors.textMuted }]}>Passport Number: {params.passport || ""}</Text>
           )}
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender || ""}</Text>
-        </View>
-
-        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
-          <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Tenantonboarding4", params })}>
-              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Username: {params.username || ""}</Text>
+          {params.gender && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender.charAt(0).toUpperCase() + params.gender.slice(1)}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding2", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone Number: {params.phone || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone || ""}</Text>
+          {params.alternativePhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Alternative Phone: {params.alternativePhone}</Text>}
+          {params.residence && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence}</Text>}
+          {params.emergencyName && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName}</Text>}
+          {params.emergencyPhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding3", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Institution: {params.institution || ""}</Text>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program || ""}</Text>
+          {params.institution && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Institution: {params.institution}</Text>}
+          {params.program && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program}</Text>}
         </View>
 
         {params.studentIdImage ? (
@@ -89,8 +130,26 @@ export default function Onboarding5() {
           </View>
         ) : null}
 
-        <TouchableOpacity style={[styles.confirm, { backgroundColor: colors.primary }]} onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboardingcongrats", params })}>
-          <Text style={styles.confirmText}>Confirm</Text>
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
+          <View style={styles.infoHeader}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Username: {params.username || ""}</Text>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.confirm, { backgroundColor: colors.primary }]}
+          onPress={handleConfirm}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.confirmText}>Confirm & Register</Text>
+          )}
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -103,48 +162,14 @@ function createStyles(colors) {
     container: { padding: 20 },
     header: { fontSize: 20, fontWeight: "700", color: colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
     sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
-    confirm: {
-      paddingVertical: 14,
-      borderRadius: 8,
-      alignItems: "center",
-      marginTop: 18,
-      marginBottom: 30,
-    },
+    confirm: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18, marginBottom: 30 },
     confirmText: { color: "#fff", fontWeight: "700" },
-    profileImage: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      borderWidth: 2,
-    },
-    studentIdImage: {
-      width: 120,
-      height: 90,
-      borderRadius: 8,
-      borderWidth: 2,
-    },
-    infoSection: {
-      marginBottom: 16,
-      borderRadius: 8,
-      padding: 12,
-    },
-    infoHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 6,
-    },
-    infoTitle: {
-      fontWeight: "700",
-      fontSize: 15,
-    },
-    infoLine: {
-      fontSize: 14,
-      marginBottom: 2,
-    },
-    editText: {
-      fontWeight: "600",
-      fontSize: 14,
-    },
+    profileImage: { width: 80, height: 80, borderRadius: 40, borderWidth: 2 },
+    studentIdImage: { width: 120, height: 90, borderRadius: 8, borderWidth: 2 },
+    infoSection: { marginBottom: 16, borderRadius: 8, padding: 12 },
+    infoHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
+    infoTitle: { fontWeight: "700", fontSize: 15 },
+    infoLine: { fontSize: 14, marginBottom: 2 },
+    editText: { fontWeight: "600", fontSize: 14 },
   });
 }

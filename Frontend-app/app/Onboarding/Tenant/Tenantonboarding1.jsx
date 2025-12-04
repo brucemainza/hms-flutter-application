@@ -81,9 +81,18 @@ export default function TenantOnboarding1() {
     setNrcError(nrcPattern.test(digits) || digits === "" ? "" : "Invalid NRC");
   };
 
+  const isFormValid = () => {
+    const idValid = idType === "nrc" ? (nrc && !nrcError) : (passport && passport.trim() !== "");
+    return name && name.trim() !== "" && idValid && dob;
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView
+        style={[styles.page]}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={1} total={5} />
@@ -200,19 +209,27 @@ export default function TenantOnboarding1() {
           </View>
 
           <TouchableOpacity
-            style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({
-              pathname: "/Onboarding/Tenant/Tenantonboarding2",
-              params: { 
-                name, 
-                nrc: idType === "nrc" ? nrc : "", 
-                passport: idType === "passport" ? passport : "",
-                idType,
-                dob, 
-                gender, 
-                profileImage 
-              }
-            })}
+            style={[
+              styles.next,
+              { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 },
+            ]}
+            onPress={() => {
+              if (!isFormValid()) return;
+              router.push({
+                pathname: "/Onboarding/Tenant/Tenantonboarding2",
+                params: {
+                  name,
+                  nrc: idType === "nrc" ? nrc : "",
+                  passport: idType === "passport" ? passport : "",
+                  idType,
+                  dob,
+                  gender,
+                  profileImage,
+                  ...params,
+                },
+              });
+            }}
+            disabled={!isFormValid()}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>

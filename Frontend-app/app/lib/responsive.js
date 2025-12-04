@@ -84,4 +84,3 @@ export const getSafeAreaDimensions = (insets) => {
     right: insets.right,
   };
 };
-

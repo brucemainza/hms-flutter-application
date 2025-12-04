@@ -1,54 +1,61 @@
 // app/(super_admin)/Hostels.jsx
-import React, { useState } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-
-// Mock data - replace with actual API data
-const hostels = [
-  { 
-    id: "1", 
-    name: "Zangalume BH", 
-    address: "Lusaka, Zambia",
-    totalRooms: 12,
-    totalBedspaces: 36,
-    occupied: 28,
-    vacant: 8,
-    monthlyRent: "K 1,200",
-    status: "active"
-  },
-  { 
-    id: "2", 
-    name: "Kalundu BH", 
-    address: "Lusaka, Zambia",
-    totalRooms: 8,
-    totalBedspaces: 24,
-    occupied: 20,
-    vacant: 4,
-    monthlyRent: "K 1,900",
-    status: "active"
-  },
-  { 
-    id: "3", 
-    name: "Kamloops BH", 
-    address: "Lusaka, Zambia",
-    totalRooms: 15,
-    totalBedspaces: 45,
-    occupied: 35,
-    vacant: 10,
-    monthlyRent: "K 1,100",
-    status: "active"
-  },
-];
+import { getHostelBlocks, createHostelBlock, deleteHostelBlock } from "../../app/lib/api";
 
 export default function Hostels() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const [hostels, setHostels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    fetchHostels();
+  }, []);
+
+  const fetchHostels = async () => {
+    try {
+      setLoading(true);
+      const res = await getHostelBlocks();
+      setHostels(res.data);
+    } catch (e) {
+      console.error(e);
+      Alert.alert("Failed to load hostels");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateHostel = async () => {
+    try {
+      setCreating(true);
+      // prompt for hostel name or use modal form; for now simple example
+      const payload = { name: "New Hostel", location: "Location" };
+      await createHostelBlock(payload);
+      await fetchHostels();
+    } catch (e) {
+      Alert.alert("Failed to create hostel");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleDelete = async (blockId) => {
+    try {
+      await deleteHostelBlock(blockId);
+      await fetchHostels();
+    } catch (e) {
+      Alert.alert("Failed to delete hostel");
+    }
+  };
 
   const renderHostelCard = ({ item }) => (
     <TouchableOpacity
@@ -130,6 +137,8 @@ export default function Hostels() {
       </View>
     </TouchableOpacity>
   );
+
+  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>

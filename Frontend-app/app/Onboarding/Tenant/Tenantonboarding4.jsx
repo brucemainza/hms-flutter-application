@@ -1,5 +1,5 @@
 // app/Tenantonboarding4.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   ScrollView,
   View,
@@ -15,6 +15,7 @@ import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
+import { checkUsernameAvailability } from "../../lib/api";
 
 export default function Tenantonboarding4() {
   const router = useRouter();
@@ -31,9 +32,11 @@ export default function Tenantonboarding4() {
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
 
+  const usernameDebounceRef = useRef(null);
+
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  // Password strength checker
+  // Password strength checker (same as before)
   const checkPasswordStrength = (pwd) => {
     const checks = {
       length: pwd.length >= 8,
@@ -42,84 +45,82 @@ export default function Tenantonboarding4() {
       number: /[0-9]/.test(pwd),
       special: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
     };
-
     const score = Object.values(checks).filter(Boolean).length;
     let strength = "weak";
-    let strengthColor = "#ef4444"; // red
-
-    if (score === 5) {
-      strength = "very strong";
-      strengthColor = "#10b981"; // green
-    } else if (score === 4) {
-      strength = "strong";
-      strengthColor = "#22c55e"; // light green
-    } else if (score === 3) {
-      strength = "moderate";
-      strengthColor = "#f59e0b"; // orange
-    } else if (score === 2) {
-      strength = "weak";
-      strengthColor = "#ef4444"; // red
-    } else {
-      strength = "very weak";
-      strengthColor = "#dc2626"; // dark red
-    }
-
+    let strengthColor = "#ef4444";
+    if (score === 5) { strength = "very strong"; strengthColor = "#10b981"; }
+    else if (score === 4) { strength = "strong"; strengthColor = "#22c55e"; }
+    else if (score === 3) { strength = "moderate"; strengthColor = "#f59e0b"; }
+    else if (score === 2) { strength = "weak"; strengthColor = "#ef4444"; }
+    else { strength = "very weak"; strengthColor = "#dc2626"; }
     return { checks, strength, strengthColor, score };
   };
 
   const passwordStrength = useMemo(() => checkPasswordStrength(password), [password]);
 
-  // Check for unique characters in password
   const hasUniqueCharacters = (pwd) => {
     const uniqueChars = new Set(pwd).size;
-    return uniqueChars >= 4; // At least 4 unique characters
+    return uniqueChars >= 4;
   };
 
-  // Validate username
   const validateUsername = async (user) => {
     if (!user) {
-      setUsernameError("");
+      setUsernameError("Username is required");
       return false;
     }
 
-    // Basic validation
     if (user.length < 3) {
       setUsernameError("Username must be at least 3 characters");
       return false;
     }
-
     if (!/^[a-zA-Z0-9_]+$/.test(user)) {
       setUsernameError("Username can only contain letters, numbers, and underscores");
       return false;
     }
 
-    // Check uniqueness (placeholder - in real app, this would be an API call)
+    // call server check if available
     setIsCheckingUsername(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    // For demo purposes, assume these usernames are taken
-    const takenUsernames = ["admin", "user", "test", "demo"];
-    if (takenUsernames.includes(user.toLowerCase())) {
-      setUsernameError("Username is already taken");
+    try {
+      const res = await checkUsernameAvailability(user);
+      // Expecting { available: true } in res.data
+      if (res?.data?.available === false) {
+        setUsernameError("Username is already taken");
+        return false;
+      }
+      setUsernameError("");
+      return true;
+    } catch (err) {
+      // endpoint not available or error -> fallback to client-side check
+      const takenUsernames = ["admin", "user", "test", "demo"];
+      if (takenUsernames.includes(user.toLowerCase())) {
+        setUsernameError("Username is already taken");
+        return false;
+      }
+      // no definitive server response -> assume available
+      setUsernameError("");
+      return true;
+    } finally {
       setIsCheckingUsername(false);
-      return false;
     }
-
-    setUsernameError("");
-    setIsCheckingUsername(false);
-    return true;
   };
 
   const handleUsernameChange = (text) => {
     const trimmed = text.trim();
     setUsername(trimmed);
-    if (trimmed) {
-      validateUsername(trimmed);
-    } else {
-      setUsernameError("");
-    }
+    setUsernameError("");
+    // debounce server check
+    if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
+    if (!trimmed) return;
+    usernameDebounceRef.current = setTimeout(() => {
+      validateUsername(trimmed).catch(() => {});
+    }, 500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
+    };
+  }, []);
 
   const handlePasswordChange = (text) => {
     setPassword(text);
@@ -128,57 +129,35 @@ export default function Tenantonboarding4() {
     } else {
       setConfirmPasswordError("");
     }
-
-    // Validate password requirements
     if (text) {
       const strength = checkPasswordStrength(text);
-      if (strength.score < 3) {
-        setPasswordError("Password is too weak");
-      } else if (!hasUniqueCharacters(text)) {
-        setPasswordError("Password must contain at least 4 unique characters");
-      } else {
-        setPasswordError("");
-      }
-    } else {
-      setPasswordError("");
-    }
+      if (strength.score < 3) setPasswordError("Password is too weak");
+      else if (!hasUniqueCharacters(text)) setPasswordError("Password must contain at least 4 unique characters");
+      else setPasswordError("");
+    } else setPasswordError("");
   };
 
   const handleConfirmPasswordChange = (text) => {
     setConfirmPassword(text);
-    if (text && password && text !== password) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
-    }
+    if (text && password && text !== password) setConfirmPasswordError("Passwords do not match");
+    else setConfirmPasswordError("");
   };
 
   const handleNext = async () => {
-    // Validate all fields
     const isUsernameValid = await validateUsername(username);
     const isPasswordValid = passwordStrength.score >= 3 && hasUniqueCharacters(password);
     const doPasswordsMatch = password === confirmPassword && password !== "";
 
-    if (!isUsernameValid) {
-      return;
-    }
+    if (!isUsernameValid) return;
+    if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
+    if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
 
-    if (!isPasswordValid) {
-      setPasswordError("Password does not meet requirements");
-      return;
-    }
-
-    if (!doPasswordsMatch) {
-      setConfirmPasswordError("Passwords do not match");
-      return;
-    }
-
-    // Navigate to review screen
     router.push({
       pathname: "/Onboarding/Tenant/Tenantonboarding5",
       params: {
         ...params,
         username,
+        password,
       },
     });
   };
@@ -193,13 +172,14 @@ export default function Tenantonboarding4() {
       !confirmPasswordError &&
       password === confirmPassword &&
       passwordStrength.score >= 3 &&
-      hasUniqueCharacters(password)
+      hasUniqueCharacters(password) &&
+      !isCheckingUsername
     );
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={4} total={5} />
@@ -257,7 +237,7 @@ export default function Tenantonboarding4() {
             />
             <TouchableOpacity
               style={styles.eyeIcon}
-              onPress={() => setShowPassword(!showPassword)}
+              onPress={() => setShowPassword((s) => !s)}
             >
               <MaterialIcons
                 name={showPassword ? "visibility" : "visibility-off"}
@@ -415,7 +395,7 @@ export default function Tenantonboarding4() {
             />
             <TouchableOpacity
               style={styles.eyeIcon}
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+              onPress={() => setShowConfirmPassword((s) => !s)}
             >
               <MaterialIcons
                 name={showConfirmPassword ? "visibility" : "visibility-off"}

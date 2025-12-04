@@ -17,11 +17,17 @@ export default function Onboarding2() {
   const [emergencyName, setEmergencyName] = useState(params.emergencyName || "");
   const [emergencyPhone, setEmergencyPhone] = useState(params.emergencyPhone || "");
 
+  const isFormValid = () => {
+    const emailValid = email && /^\S+@\S+\.\S+$/.test(email.trim());
+    const phoneValid = phone && phone.trim().length >= 7;
+    return emailValid && phoneValid;
+  };
+
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={2} total={5} />
@@ -44,18 +50,25 @@ export default function Onboarding2() {
           <TextInput style={styles.input} placeholder="Phone Number of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyPhone} onChangeText={setEmergencyPhone} />
 
           <TouchableOpacity
-            style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({
-              pathname: "/Onboarding/Tenant/Tenantonboarding3",
-              params: {
-                ...params,
-                email,
-                phone,
-                residence,
-                emergencyName,
-                emergencyPhone,
-              }
-            })}
+            style={[
+              styles.next,
+              { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 },
+            ]}
+            onPress={() => {
+              if (!isFormValid()) return;
+              router.push({
+                pathname: "/Onboarding/Tenant/Tenantonboarding3",
+                params: {
+                  ...params,
+                  email,
+                  phone,
+                  residence,
+                  emergencyName,
+                  emergencyPhone,
+                },
+              });
+            }}
+            disabled={!isFormValid()}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
