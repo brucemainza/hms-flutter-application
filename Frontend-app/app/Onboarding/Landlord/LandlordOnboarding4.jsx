@@ -1,4 +1,4 @@
-// app/Onboarding/Landlord/LandlordOnboarding5.jsx
+// app/Onboarding/Landlord/LandlordOnboarding4.jsx
 import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -7,7 +7,7 @@ import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { registerLandlord, setAuthTokens, loginRequest } from "../../lib/api";
 
-export default function LandlordOnboarding5() {
+export default function LandlordOnboarding4() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();

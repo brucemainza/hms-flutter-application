@@ -1,5 +1,5 @@
 // app/Onboarding/Landlord/LandlordOnboarding4.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   ScrollView,
   View,
@@ -15,8 +15,9 @@ import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
+import { checkUsernameAvailability } from "../../lib/api";
 
-export default function LandlordOnboarding4() {
+export default function LandlordOnboarding3() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -30,6 +31,8 @@ export default function LandlordOnboarding4() {
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+
+  const usernameDebounceRef = useRef(null);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -77,7 +80,7 @@ export default function LandlordOnboarding4() {
   // Validate username
   const validateUsername = async (user) => {
     if (!user) {
-      setUsernameError("");
+      setUsernameError("Username is required");
       return false;
     }
 
@@ -92,29 +95,44 @@ export default function LandlordOnboarding4() {
     }
 
     setIsCheckingUsername(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    const takenUsernames = ["admin", "user", "test", "demo"];
-    if (takenUsernames.includes(user.toLowerCase())) {
-      setUsernameError("Username is already taken");
+    try {
+      const res = await checkUsernameAvailability(user);
+      if (res?.data?.available === false) {
+        setUsernameError("Username is already taken");
+        return false;
+      }
+      setUsernameError("");
+      return true;
+    } catch (err) {
+      // fallback client side check
+      const takenUsernames = ["admin", "user", "test", "demo"];
+      if (takenUsernames.includes(user.toLowerCase())) {
+        setUsernameError("Username is already taken");
+        return false;
+      }
+      setUsernameError("");
+      return true;
+    } finally {
       setIsCheckingUsername(false);
-      return false;
     }
-
-    setUsernameError("");
-    setIsCheckingUsername(false);
-    return true;
   };
 
   const handleUsernameChange = (text) => {
     const trimmed = text.trim();
     setUsername(trimmed);
-    if (trimmed) {
-      validateUsername(trimmed);
-    } else {
-      setUsernameError("");
-    }
+    setUsernameError("");
+    if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
+    if (!trimmed) return;
+    usernameDebounceRef.current = setTimeout(() => {
+      validateUsername(trimmed).catch(() => {});
+    }, 500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
+    };
+  }, []);
 
   const handlePasswordChange = (text) => {
     setPassword(text);
@@ -123,28 +141,18 @@ export default function LandlordOnboarding4() {
     } else {
       setConfirmPasswordError("");
     }
-
     if (text) {
       const strength = checkPasswordStrength(text);
-      if (strength.score < 3) {
-        setPasswordError("Password is too weak");
-      } else if (!hasUniqueCharacters(text)) {
-        setPasswordError("Password must contain at least 4 unique characters");
-      } else {
-        setPasswordError("");
-      }
-    } else {
-      setPasswordError("");
-    }
+      if (strength.score < 3) setPasswordError("Password is too weak");
+      else if (!hasUniqueCharacters(text)) setPasswordError("Password must contain at least 4 unique characters");
+      else setPasswordError("");
+    } else setPasswordError("");
   };
 
   const handleConfirmPasswordChange = (text) => {
     setConfirmPassword(text);
-    if (text && password && text !== password) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
-    }
+    if (text && password && text !== password) setConfirmPasswordError("Passwords do not match");
+    else setConfirmPasswordError("");
   };
 
   const handleNext = async () => {
@@ -152,25 +160,16 @@ export default function LandlordOnboarding4() {
     const isPasswordValid = passwordStrength.score >= 3 && hasUniqueCharacters(password);
     const doPasswordsMatch = password === confirmPassword && password !== "";
 
-    if (!isUsernameValid) {
-      return;
-    }
-
-    if (!isPasswordValid) {
-      setPasswordError("Password does not meet requirements");
-      return;
-    }
-
-    if (!doPasswordsMatch) {
-      setConfirmPasswordError("Passwords do not match");
-      return;
-    }
+    if (!isUsernameValid) return;
+    if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
+    if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
 
     router.push({
-      pathname: "/Onboarding/Landlord/LandlordOnboarding5",
+      pathname: "/Onboarding/Landlord/LandlordOnboarding4",
       params: {
         ...params,
         username,
+        password,
       },
     });
   };
@@ -185,29 +184,24 @@ export default function LandlordOnboarding4() {
       !confirmPasswordError &&
       password === confirmPassword &&
       passwordStrength.score >= 3 &&
-      hasUniqueCharacters(password)
+      hasUniqueCharacters(password) &&
+      !isCheckingUsername
     );
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={3} total={5} />
           <Text style={styles.header}>Login Credentials</Text>
-          <Text style={styles.sub}>
-            Create a username and secure password to finalize your account setup.
-          </Text>
+          <Text style={styles.sub}>Create a username and secure password to finalize your account setup.</Text>
 
           <Text style={styles.fieldLabel}>Username</Text>
           <View style={styles.inputContainer}>
             <TextInput
-              style={[
-                styles.input,
-                usernameError && styles.inputError,
-                { borderColor: usernameError ? "#ef4444" : colors.border },
-              ]}
+              style={[styles.input, usernameError && styles.inputError, { borderColor: usernameError ? "#ef4444" : colors.border }]}
               placeholder="Choose a username (or use email)"
               placeholderTextColor={colors.placeholder}
               value={username}
@@ -227,18 +221,12 @@ export default function LandlordOnboarding4() {
             )}
           </View>
           {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
-          {username && !usernameError && (
-            <Text style={styles.helpText}>Username is available</Text>
-          )}
+          {username && !usernameError && <Text style={styles.helpText}>Username is available</Text>}
 
           <Text style={styles.fieldLabel}>Create Password</Text>
           <View style={styles.inputContainer}>
             <TextInput
-              style={[
-                styles.input,
-                passwordError && styles.inputError,
-                { borderColor: passwordError ? "#ef4444" : colors.border },
-              ]}
+              style={[styles.input, passwordError && styles.inputError, { borderColor: passwordError ? "#ef4444" : colors.border }]}
               placeholder="Create a password"
               placeholderTextColor={colors.placeholder}
               value={password}
@@ -247,15 +235,8 @@ export default function LandlordOnboarding4() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <TouchableOpacity
-              style={styles.eyeIcon}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <MaterialIcons
-                name={showPassword ? "visibility" : "visibility-off"}
-                size={22}
-                color={colors.textMuted}
-              />
+            <TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword((s) => !s)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <MaterialIcons name={showPassword ? "visibility" : "visibility-off"} size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
           {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
@@ -263,121 +244,16 @@ export default function LandlordOnboarding4() {
           {password && (
             <View style={styles.strengthContainer}>
               <View style={styles.strengthBar}>
-                <View
-                  style={[
-                    styles.strengthFill,
-                    {
-                      width: `${(passwordStrength.score / 5) * 100}%`,
-                      backgroundColor: passwordStrength.strengthColor,
-                    },
-                  ]}
-                />
+                <View style={[styles.strengthFill, { width: `${(passwordStrength.score / 5) * 100}%`, backgroundColor: passwordStrength.strengthColor }]} />
               </View>
-              <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>
-                {passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}
-              </Text>
-            </View>
-          )}
-
-          {password && (
-            <View style={styles.requirementsContainer}>
-              <Text style={styles.requirementsTitle}>Password must contain:</Text>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.length ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.length ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.length ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  At least 8 characters
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.uppercase ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One uppercase letter
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.lowercase ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One lowercase letter
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.number ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.number ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.number ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One number
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.special ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.special ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.special ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One special character
-                </Text>
-              </View>
+              <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>{passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}</Text>
             </View>
           )}
 
           <Text style={styles.fieldLabel}>Confirm Password</Text>
           <View style={styles.inputContainer}>
             <TextInput
-              style={[
-                styles.input,
-                confirmPasswordError && styles.inputError,
-                { borderColor: confirmPasswordError ? "#ef4444" : colors.border },
-              ]}
+              style={[styles.input, confirmPasswordError && styles.inputError, { borderColor: confirmPasswordError ? "#ef4444" : colors.border }]}
               placeholder="Confirm your password"
               placeholderTextColor={colors.placeholder}
               value={confirmPassword}
@@ -386,35 +262,14 @@ export default function LandlordOnboarding4() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <TouchableOpacity
-              style={styles.eyeIcon}
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              <MaterialIcons
-                name={showConfirmPassword ? "visibility" : "visibility-off"}
-                size={22}
-                color={colors.textMuted}
-              />
+            <TouchableOpacity style={styles.eyeIcon} onPress={() => setShowConfirmPassword((s) => !s)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <MaterialIcons name={showConfirmPassword ? "visibility" : "visibility-off"} size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
-          {confirmPasswordError ? (
-            <Text style={styles.errorText}>{confirmPasswordError}</Text>
-          ) : null}
-          {confirmPassword && password === confirmPassword && !confirmPasswordError && (
-            <Text style={styles.helpText}>Passwords match</Text>
-          )}
+          {confirmPasswordError ? <Text style={styles.errorText}>{confirmPasswordError}</Text> : null}
+          {confirmPassword && password === confirmPassword && !confirmPasswordError && <Text style={styles.helpText}>Passwords match</Text>}
 
-          <TouchableOpacity
-            style={[
-              styles.next,
-              {
-                backgroundColor: isFormValid() ? colors.primary : colors.border,
-                opacity: isFormValid() ? 1 : 0.6,
-              },
-            ]}
-            onPress={handleNext}
-            disabled={!isFormValid()}
-          >
+          <TouchableOpacity style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]} onPress={handleNext} disabled={!isFormValid()}>
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
         </View>
@@ -427,119 +282,26 @@ function createStyles(colors) {
   return StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
     container: { padding: 20 },
-    header: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.textDark,
-      marginTop: 6,
-      marginBottom: 6,
-      textAlign: "center",
-    },
+    header: { fontSize: 20, fontWeight: "700", color: colors.textDark, marginTop: 6, marginBottom: 6, textAlign: "center" },
     sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
-    fieldLabel: {
-      fontSize: 14,
-      fontWeight: "600",
-      color: colors.textDark,
-      marginBottom: 4,
-      marginLeft: 2,
-      marginTop: 10,
-    },
-    inputContainer: {
-      position: "relative",
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    input: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 6,
-      padding: 12,
-      paddingRight: 45,
-      fontSize: 14,
-      backgroundColor: colors.inputBackground,
-      color: colors.textDark,
-      marginBottom: 6,
-    },
-    inputError: {
-      borderColor: "#ef4444",
-    },
-    eyeIcon: {
-      position: "absolute",
-      right: 12,
-      padding: 4,
-    },
-    checkingIndicator: {
-      position: "absolute",
-      right: 12,
-    },
-    checkIndicator: {
-      position: "absolute",
-      right: 12,
-    },
-    errorText: {
-      color: "#ef4444",
-      fontSize: 12,
-      marginLeft: 4,
-      marginTop: -4,
-      marginBottom: 6,
-    },
-    helpText: {
-      color: "#10b981",
-      fontSize: 12,
-      marginLeft: 4,
-      marginTop: -4,
-      marginBottom: 6,
-    },
-    strengthContainer: {
-      marginBottom: 12,
-      marginTop: 4,
-    },
-    strengthBar: {
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-      overflow: "hidden",
-      marginBottom: 4,
-    },
-    strengthFill: {
-      height: "100%",
-      borderRadius: 2,
-    },
-    strengthText: {
-      fontSize: 12,
-      fontWeight: "600",
-    },
-    requirementsContainer: {
-      backgroundColor: colors.card,
-      borderRadius: 8,
-      padding: 12,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    requirementsTitle: {
-      fontSize: 13,
-      fontWeight: "600",
-      color: colors.textDark,
-      marginBottom: 8,
-    },
-    requirementItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: 6,
-    },
-    requirementText: {
-      fontSize: 12,
-      marginLeft: 8,
-    },
-    next: {
-      paddingVertical: 14,
-      borderRadius: 8,
-      alignItems: "center",
-      marginTop: 18,
-      marginBottom: 30,
-    },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.textDark, marginBottom: 4, marginLeft: 2, marginTop: 10 },
+    inputContainer: { position: "relative", flexDirection: "row", alignItems: "center" },
+    input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, paddingRight: 45, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 6 },
+    inputError: { borderColor: "#ef4444" },
+    eyeIcon: { position: "absolute", right: 12, padding: 4 },
+    checkingIndicator: { position: "absolute", right: 12 },
+    checkIndicator: { position: "absolute", right: 12 },
+    errorText: { color: "#ef4444", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
+    helpText: { color: "#10b981", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
+    strengthContainer: { marginBottom: 12, marginTop: 4 },
+    strengthBar: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: "hidden", marginBottom: 4 },
+    strengthFill: { height: "100%", borderRadius: 2 },
+    strengthText: { fontSize: 12, fontWeight: "600" },
+    requirementsContainer: { backgroundColor: colors.card, borderRadius: 8, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+    requirementsTitle: { fontSize: 13, fontWeight: "600", color: colors.textDark, marginBottom: 8 },
+    requirementItem: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
+    requirementText: { fontSize: 12, marginLeft: 8 },
+    next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18, marginBottom: 30 },
     nextText: { color: "#fff", fontWeight: "700" },
   });
 }

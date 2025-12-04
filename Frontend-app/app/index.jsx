@@ -22,7 +22,7 @@ export default function Welcome() {
 
       <View style={styles.logoContainer}>
         <Image 
-          source={require("../assets/icon.png")} 
+          source={require("../assets/logo.jpg")} 
           style={styles.logo} 
           resizeMode="contain"
         />

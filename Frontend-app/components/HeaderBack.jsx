@@ -14,7 +14,7 @@ export default function HeaderBack({ onPress = () => {}, close = false }) {
 
 const styles = StyleSheet.create({
   container: {
-    height: 60, // Slightly reduced height
+    height: 80, // Slightly reduced height
     justifyContent: "flex-end",
     paddingLeft: 8,
     paddingBottom: 0, // Lower the button a bit
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   icon: {
-    fontSize: 32, // Slightly reduced icon size
+    fontSize: 40, // Slightly reduced icon size
     color: "#111827",
     fontWeight: "bold",
     lineHeight: 32,

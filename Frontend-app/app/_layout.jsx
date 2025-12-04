@@ -1,5 +1,5 @@
-import React from "react";
-import { StyleSheet, Platform, KeyboardAvoidingView, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { StyleSheet, Platform, KeyboardAvoidingView, View, Keyboard } from "react-native";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -7,23 +7,33 @@ import { ThemeProvider, useTheme } from "../contexts/ThemeContext";
 import { AuthProvider } from "../contexts/AuthContext";
 
 function LayoutContent() {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, colors } = useTheme();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, { backgroundColor: colors.background }]}>
       <StatusBar
         style={isDarkMode ? "light" : "dark"}
-        translucent={Platform.OS === "android"}
+        translucent={false} // avoid layout behind status bar causing visible OS background
       />
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: colors.background }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={0}
       >
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: styles.stackContent,
+            contentStyle: [styles.stackContent, { backgroundColor: colors.background }],
             animation: "default",
           }}
         />

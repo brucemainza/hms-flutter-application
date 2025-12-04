@@ -16,6 +16,8 @@ export default function LandlordOnboarding3() {
   const [businessName, setBusinessName] = useState(params.businessName || "");
   const [businessType, setBusinessType] = useState(params.businessType || "");
   const [showBusinessTypeDropdown, setShowBusinessTypeDropdown] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [businessNameError, setBusinessNameError] = useState("");
 
   const businessTypes = [
     "Private individual",
@@ -25,9 +27,25 @@ export default function LandlordOnboarding3() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const handleEmailChange = (text) => {
+    setEmail(text);
+    setEmailError(text && !/^\S+@\S+\.\S+$/.test(text.trim()) ? "Invalid email format" : "");
+  };
+
+  const handleBusinessNameChange = (text) => {
+    setBusinessName(text);
+    setBusinessNameError(text && text.trim() === "" ? "Business name is required" : "");
+  };
+
+  const isFormValid = () => {
+    const emailValid = email && /^\S+@\S+\.\S+$/.test(email.trim());
+    const businessNameValid = businessName && businessName.trim() !== "";
+    return emailValid && businessNameValid && businessType;
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={2} total={5} />
@@ -35,37 +53,37 @@ export default function LandlordOnboarding3() {
           <Text style={styles.sub}>Establish your business identity for invoices, receipts, and future scaling.</Text>
 
           <Text style={styles.fieldLabel}>Email Address</Text>
-          <TextInput 
-            style={styles.input} 
-            placeholder="Email Address" 
-            placeholderTextColor={colors.placeholder} 
-            value={email} 
-            onChangeText={setEmail}
+          <TextInput
+            style={[styles.input, emailError && { borderColor: "#ef4444" }]}
+            placeholder="Email Address"
+            placeholderTextColor={colors.placeholder}
+            value={email}
+            onChangeText={handleEmailChange}
             keyboardType="email-address"
             autoCapitalize="none"
           />
+          {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
 
           <Text style={styles.fieldLabel}>Business or Hostel Brand Name</Text>
-          <TextInput 
-            style={styles.input} 
-            placeholder="e.g. Individual Hostel Owner" 
-            placeholderTextColor={colors.placeholder} 
-            value={businessName} 
-            onChangeText={setBusinessName}
+          <TextInput
+            style={[styles.input, businessNameError && { borderColor: "#ef4444" }]}
+            placeholder="e.g. Individual Hostel Owner"
+            placeholderTextColor={colors.placeholder}
+            value={businessName}
+            onChangeText={handleBusinessNameChange}
           />
+          {businessNameError ? <Text style={styles.errorText}>{businessNameError}</Text> : null}
           <Text style={[styles.helpText, { color: colors.textMuted }]}>
             If you don't have a company, enter "Individual Hostel Owner"
           </Text>
 
           <Text style={styles.fieldLabel}>Business Type</Text>
-          <TouchableOpacity 
-            style={[styles.input, styles.inputWithIcon]} 
-            onPress={() => setShowBusinessTypeDropdown((prev) => !prev)} 
+          <TouchableOpacity
+            style={[styles.input, styles.inputWithIcon, !businessType && { borderColor: "#ef4444" }]}
+            onPress={() => setShowBusinessTypeDropdown((prev) => !prev)}
             activeOpacity={0.8}
           >
-            <Text style={{ color: businessType ? colors.textDark : colors.textMuted }}>
-              {businessType || "Select Business Type"}
-            </Text>
+            <Text style={{ color: businessType ? colors.textDark : colors.textMuted }}>{businessType || "Select Business Type"}</Text>
             <MaterialIcons name="arrow-drop-down" size={26} color={colors.textMuted} />
           </TouchableOpacity>
 
@@ -86,16 +104,20 @@ export default function LandlordOnboarding3() {
           )}
 
           <TouchableOpacity
-            style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({
-              pathname: "/Onboarding/Landlord/LandlordOnboarding4",
-              params: {
-                ...params,
-                email,
-                businessName,
-                businessType,
-              }
-            })}
+            style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
+            onPress={() => {
+              if (!isFormValid()) return;
+              router.push({
+                pathname: "/Onboarding/Landlord/LandlordOnboarding3",
+                params: {
+                  ...params,
+                  email,
+                  businessName,
+                  businessType,
+                },
+              });
+            }}
+            disabled={!isFormValid()}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
@@ -117,6 +139,7 @@ function createStyles(colors) {
     dropdown: { borderWidth: 1, borderRadius: 6, zIndex: 10, elevation: 3, marginTop: -6, marginBottom: 12 },
     dropdownItem: { padding: 15, fontSize: 14 },
     helpText: { fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
+    errorText: { color: "#ef4444", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
     next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18, marginBottom: 30 },
     nextText: { color: "#fff", fontWeight: "700" },
   });

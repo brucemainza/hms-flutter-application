@@ -1,4 +1,4 @@
-// app/Onboarding/Landlord/LandlordOnboarding2.jsx
+// app/Onboarding/Landlord/LandlordOnboarding1.jsx
 import React, { useState, useMemo } from "react";
 import {
   ScrollView,
@@ -18,7 +18,7 @@ import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function LandlordOnboarding2() {
+export default function LandlordOnboarding1() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -32,6 +32,8 @@ export default function LandlordOnboarding2() {
   const [profileImage, setProfileImage] = useState(params.profileImage || null);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [idType, setIdType] = useState(params.idType || "nrc"); // "nrc" or "passport"
 
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -71,9 +73,24 @@ export default function LandlordOnboarding2() {
     setNrcError(nrcPattern.test(digits) || digits === "" ? "" : "Invalid NRC");
   };
 
+  const handleNameChange = (text) => {
+    setName(text);
+    setNameError(text && text.trim() === "" ? "Name is required" : "");
+  };
+
+  const handlePhoneChange = (text) => {
+    setPhone(text);
+    setPhoneError(text && text.trim().length < 10 ? "Phone must be at least 10 digits" : "");
+  };
+
+  const isFormValid = () => {
+    const idValid = idType === "nrc" ? (nrc && !nrcError) : (passport && passport.trim() !== "");
+    return name && name.trim() !== "" && !nameError && idValid && phone && phone.trim().length >= 7 && !phoneError;
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={1} total={5} />
@@ -94,13 +111,14 @@ export default function LandlordOnboarding2() {
           </View>
 
           <Text style={styles.fieldLabel}>Full Name</Text>
-          <TextInput 
-            style={styles.input} 
-            placeholder="Full Name" 
-            placeholderTextColor={colors.placeholder} 
-            value={name} 
-            onChangeText={setName} 
+          <TextInput
+            style={[styles.input, nameError && { borderColor: "#ef4444" }]}
+            placeholder="Full Name"
+            placeholderTextColor={colors.placeholder}
+            value={name}
+            onChangeText={handleNameChange}
           />
+          {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
 
           <Text style={styles.fieldLabel}>ID Type</Text>
           <View style={styles.row}>
@@ -184,13 +202,14 @@ export default function LandlordOnboarding2() {
 
           <Text style={styles.fieldLabel}>Phone Number (Primary)</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, phoneError && { borderColor: "#ef4444" }]}
             placeholder="Phone Number"
             placeholderTextColor={colors.placeholder}
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={handlePhoneChange}
             keyboardType="phone-pad"
           />
+          {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
           <Text style={styles.fieldLabel}>Alternative Phone (Optional)</Text>
           <TextInput
@@ -203,20 +222,25 @@ export default function LandlordOnboarding2() {
           />
 
           <TouchableOpacity
-            style={[styles.next, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({
-              pathname: "/Onboarding/Landlord/LandlordOnboarding3",
-              params: { 
-                name, 
-                nrc: idType === "nrc" ? nrc : "", 
-                passport: idType === "passport" ? passport : "",
-                idType,
-                gender, 
-                phone,
-                alternativePhone,
-                profileImage 
-              }
-            })}
+            style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
+            onPress={() => {
+              if (!isFormValid()) return;
+              router.push({
+                pathname: "/Onboarding/Landlord/LandlordOnboarding2",
+                params: {
+                  name,
+                  nrc: idType === "nrc" ? nrc : "",
+                  passport: idType === "passport" ? passport : "",
+                  idType,
+                  gender,
+                  phone,
+                  alternativePhone,
+                  profileImage,
+                  ...params,
+                },
+              });
+            }}
+            disabled={!isFormValid()}
           >
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
