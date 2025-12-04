@@ -53,6 +53,24 @@ class LandlordApplicationListView(generics.ListAPIView):
         blocks = HostelBlock.objects.filter(manager=user)
         return Application.objects.filter(block__in=blocks).order_by("-created_at")
     
+class ApplicantProfileView(generics.RetrieveAPIView):
+    """
+    Landlord views detailed profile of an applicant from their application.
+    Permission: Only landlord managing the block can view.
+    """
+    permission_classes = [IsLandlordUser]
+    serializer_class = ApplicantProfileSerializer
+
+    def get_object(self):
+        application_id = self.kwargs.get('application_id')
+        application = get_object_or_404(Application, pk=application_id)
+
+        # Verify landlord manages this block
+        if not _is_block_manager(self.request_user, application.block):
+            self.permission_denied(self.request, message="You don't manage this block.")
+
+        return application.applicant
+    
 class ApplicationReviewView(generics.GenericAPIView):
     """
     Landlord/block manager can offer or reject applications.
