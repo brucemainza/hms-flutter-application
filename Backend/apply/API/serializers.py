@@ -122,8 +122,8 @@ class ContractSerializer(serializers.ModelSerializer):
         if not user or not user.is_authenticated:
             raise serializers.ValidationError("Authentication required")
         if application and application.applicant_id != user.pk:
-            # allow landlord/manager to view but not create/modify applicant-specific fields
-            if not (application.block.manager_id == user.pk or user.groups.filter(name="Landlord").exists()):
+            # allow landlord to view but not create/modify applicant-specific fields
+            if not (application.block.landlord_id == user.pk or user.groups.filter(name="Landlord").exists()):
                 raise serializers.ValidationError("Not authorized to create contract for this application.")
         if template  and template.landlord_id != getattr(template, "landlord_id", None):
             pass # (landlord ownership already implied; leave or tighten)

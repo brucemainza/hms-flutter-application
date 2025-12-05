@@ -20,7 +20,7 @@ def render_contract_html(contract, show_landlord_signature: bool = True) -> str:
     """
     application = contract.application
     block = application.block if application else None
-    landlord = block.manager if block else None 
+    landlord = block.landlord if block else None 
     room = contract.room
 
     template_string = """
