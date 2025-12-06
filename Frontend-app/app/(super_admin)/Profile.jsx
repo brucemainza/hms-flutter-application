@@ -209,7 +209,9 @@ const styles = StyleSheet.create({
 
   header: {
     paddingHorizontal: 18,
-    paddingBottom: 8,
+    paddingBottom: 20,
+    alignItems: "center",
+    marginTop: 10,
   },
   headerTitle: { fontSize: 24, fontWeight: "700" },
 
