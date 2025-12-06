@@ -28,18 +28,27 @@ class HostelBlockAdmin(admin.ModelAdmin):
     readonly_fields = []
 
     def has_rules(self, obj):
-        return bool(getattr(obj, 'rules', None))
+        return bool(getattr(obj, 'rules', None) and getattr(obj, 'rules', '').strip())
     has_rules.boolean = True
     has_rules.short_description = 'Rules Set'
 
     def has_signature(self, obj):
-        return bool(getattr(obj, 'landlord_signature', None))
+        """Check if block has landlord signature"""
+        signature = getattr(obj, 'landlord_signature', None)
+        # Check if field exists and has file
+        if signature:
+            try:
+                # This will be True if file exists
+                return bool(signature.name)
+            except (ValueError, AttributeError):
+                return False
+        return False
     has_signature.boolean = True
-    has_signature.short_description = 'Signature'
+    has_signature.short_description = 'Landlord Signature'
 
     def available_rooms(self, obj):
-        return obj.rooms.filter(is_occupied=False).count()
-    available_rooms.boolean = True
+        """Count of available rooms in the block"""
+        return obj.rooms.filter(bedspaces__occupant__isnull=True).distinct().count()
     available_rooms.short_description = 'Available Rooms'
 
 

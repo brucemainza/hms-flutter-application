@@ -350,7 +350,7 @@ def create_contract_for_offered_application(sender, instance, created, **kwargs)
                 defaults={'title': f'Standard Contract - {instance.block.name}'}
             )
             Contract.objects.create(
-                Application=instance,
+                application=instance,
                 template=template,
                 applicant_name=instance.applicant.name or instance.applicant.email
             )

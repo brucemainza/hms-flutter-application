@@ -20,7 +20,12 @@ def _is_block_manager(user, block):
         return True
     if hasattr(block, "landlord_id") and block.landlord_id == getattr(user, "pk", None):
         return True
-    # also allow users in Landlord group
+    
+    #Also check if user has is_landlord flag set
+    if getattr(user, "is_landlord", False):
+        return True
+    
+    # Fallback: Check Landlord group membership
     return user.groups.filter(name="Landlord").exists()
 
 class ApplicationCreateView(generics.CreateAPIView):
@@ -28,9 +33,6 @@ class ApplicationCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ApplicationCreateSerializer
     queryset = Application.objects.all()
-
-    def perform_create(self, serializer):
-        serializer.save(applicant=self.request.user)
 
 class UserApplicationListView(generics.ListAPIView):
     """List applications made by the authenticated user."""
@@ -80,7 +82,7 @@ class ApplicationReviewView(generics.GenericAPIView):
     - accept_deadline: ISO datetime string (required if action == "offer")
     - reason: (optional, if action == "reject")
     """
-    permission_classes = [IsLandlordUser]
+    permission_classes = [IsAuthenticated]
     serializer_class = ApplicationDetailSerializer
 
     def post(self, request, pk, *args, **kwargs):
