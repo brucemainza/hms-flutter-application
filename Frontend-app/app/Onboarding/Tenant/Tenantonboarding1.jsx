@@ -224,7 +224,7 @@ export default function TenantOnboarding1() {
                   idType,
                   dob,
                   gender,
-                  profileImage,
+                  profile_picture: profileImage,
                   ...params,
                 },
               });

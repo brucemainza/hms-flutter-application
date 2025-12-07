@@ -158,6 +158,7 @@ export default function Tenantonboarding4() {
         ...params,
         username,
         password,
+        password2: confirmPassword,
       },
     });
   };

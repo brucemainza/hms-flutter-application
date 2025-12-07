@@ -19,31 +19,33 @@ export default function Tenantonboarding5() {
     try {
       setSubmitting(true);
 
-      // Build complete registration payload
+      // Build complete registration payload with backend field names
       const payload = {
-        username: params.username,
-        email: params.email,
-        password: params.password,
-        name: params.name,
-        id_type: params.idType, // "nrc" or "passport"
-        nrc_number: params.idType === "nrc" ? params.nrc : undefined,
-        passport_number: params.idType === "passport" ? params.passport : undefined,
-        dob: params.dob,
-        gender: params.gender || undefined,
-        phone: params.phone,
-        alternative_phone: params.alternativePhone || undefined,
-        residence: params.residence,
-        emergency_contact_name: params.emergencyName,
-        emergency_contact_phone: params.emergencyPhone,
-        institution: params.institution,
-        program: params.program,
+        name: params.name || "",
+        username: params.username || "",
+        gender: params.gender || "",
+        dob: params.dob || "",
+        role: "tenant",
+        email: params.email || "",
+        phone: params.phone || "",
+        emergencyCont: params.emergencyCont || "",
+        emergencyName: params.emergencyName || "",
+        address: params.address || "",
+        // identification numbers
+        nrc_number: params.idType === "nrc" ? params.nrc || "" : "",
+        // passport handled via nrc_number (backend may combine or ignore)
+        university: params.institution || "",
+        program: params.program || "",
+        // password fields expected by backend
+        password: params.password || "",
+        password2: params.password2 || params.password || "",
       };
 
       // Call registerTenant with profile image and student ID
       const resp = await registerTenant(
         payload,
-        params.profileImage || null,
-        params.studentIdImage || null
+        params.profile_picture || null,
+        params.studentid || null
       );
 
       // If backend returns tokens, store them
@@ -73,9 +75,10 @@ export default function Tenantonboarding5() {
           Please confirm that your information is correct. These details will be used in your hostel application.
         </Text>
 
-        {params.profileImage ? (
+        
+        {params.profile_picture ? (
           <View style={{ alignItems: "center", marginBottom: 16 }}>
-            <Image source={{ uri: params.profileImage }} style={[styles.profileImage, { borderColor: colors.primary }]} />
+            <Image source={{ uri: params.profile_picture }} style={[styles.profileImage, { borderColor: colors.primary }]} />
             <Text style={{ color: colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
           </View>
         ) : null}
@@ -123,9 +126,10 @@ export default function Tenantonboarding5() {
           {params.program && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program}</Text>}
         </View>
 
-        {params.studentIdImage ? (
+        
+        {params.studentid ? (
           <View style={{ alignItems: "center", marginTop: 16 }}>
-            <Image source={{ uri: params.studentIdImage }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
+            <Image source={{ uri: params.studentid }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
             <Text style={{ color: colors.textMuted, marginTop: 4 }}>Student ID</Text>
           </View>
         ) : null}

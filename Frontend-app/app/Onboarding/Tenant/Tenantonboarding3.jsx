@@ -83,7 +83,7 @@ export default function Onboarding3() {
                   ...params,
                   institution,
                   program,
-                  studentIdImage,
+                  studentid: studentIdImage,
                 }
               });
             }}

@@ -62,9 +62,9 @@ export default function Onboarding2() {
                   ...params,
                   email,
                   phone,
-                  residence,
+                  address: residence,
                   emergencyName,
-                  emergencyPhone,
+                  emergencyCont: emergencyPhone,
                 },
               });
             }}
