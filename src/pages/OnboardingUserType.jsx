@@ -44,8 +44,7 @@ export default function OnboardingUserType() {
   };
 
   return (
-    // 🔑 CHANGE: Removed 'justify-center' from the main div to position the back button at the top
-    <div className="flex flex-col items-center h-screen mx-auto max-w-md px-6 pt-10 pb-10">
+    <div className="flex flex-col items-center justify-center h-screen mx-auto max-w-md px-6 pt-10 pb-10">
       {/* 🔑 NEW: Back Button Container */}
       <div className="flex flex-row justify-start w-full mb-8">
         <svg

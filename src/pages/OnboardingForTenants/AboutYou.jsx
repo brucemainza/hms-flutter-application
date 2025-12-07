@@ -4,7 +4,6 @@ import InputComponent from "../../components/InputComponent";
 import DatePickerComponent from "../../components/DatePickerComponent";
 import RadioCard2 from "../../components/RadioCard2";
 import NrcNumberComponent from "../../components/NrcNumberComponent";
-import { Label } from "../../components/ui/label";
 
 export default function AboutYou({ formData, handleChange }) {
   return (

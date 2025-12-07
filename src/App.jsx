@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Onboarding from "./pages/Onboarding";
 import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
+import OnboardingForLandlordsForm from "./pages/OnboardingForLandlords/OnboardingForLandlordsForm";
 
 // This function manages the theme logic
 const useDynamicTheme = () => {
@@ -78,10 +79,7 @@ export default function App() {
         {/* This assumes you will create this component in the future */}
         <Route
           path="/onboarding/landlord"
-          element={
-            // Replace this with your actual component once created
-            <div>Onboarding For Landlords Form (Coming Soon)</div>
-          }
+          element={<OnboardingForLandlordsForm />}
         />
 
         {/* 3. Login Route: onboarding.jsx -> login */}
