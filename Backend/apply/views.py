@@ -18,9 +18,14 @@ from .utils import html_to_pdf_and_attach, render_contract_html
 def _is_block_manager(user, block):
     if getattr(user, "is_superuser", False):
         return True
-    if hasattr(block, "manager_id") and block.manager_id == getattr(user, "pk", None):
+    if hasattr(block, "landlord_id") and block.landlord_id == getattr(user, "pk", None):
         return True
-    # also allow users in Landlord group
+    
+    #Also check if user has is_landlord flag set
+    if getattr(user, "is_landlord", False):
+        return True
+    
+    # Fallback: Check Landlord group membership
     return user.groups.filter(name="Landlord").exists()
 
 class ApplicationCreateView(generics.CreateAPIView):
@@ -28,9 +33,6 @@ class ApplicationCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ApplicationCreateSerializer
     queryset = Application.objects.all()
-
-    def perform_create(self, serializer):
-        serializer.save(applicant=self.request.user)
 
 class UserApplicationListView(generics.ListAPIView):
     """List applications made by the authenticated user."""
@@ -50,8 +52,26 @@ class LandlordApplicationListView(generics.ListAPIView):
         if not getattr(user, "is_authenticated", False):
             return Application.objects.none()
         # blocks managed by this user
-        blocks = HostelBlock.objects.filter(manager=user)
+        blocks = HostelBlock.objects.filter(landlord=user)
         return Application.objects.filter(block__in=blocks).order_by("-created_at")
+    
+class ApplicantProfileView(generics.RetrieveAPIView):
+    """
+    Landlord views detailed profile of an applicant from their application.
+    Permission: Only landlord managing the block can view.
+    """
+    permission_classes = [IsLandlordUser]
+    serializer_class = ApplicantProfileSerializer
+
+    def get_object(self):
+        application_id = self.kwargs.get('application_id')
+        application = get_object_or_404(Application, pk=application_id)
+
+        # Verify landlord manages this block
+        if not _is_block_manager(self.request.user, application.block):
+            self.permission_denied(self.request, message="You don't manage this block.")
+
+        return application.applicant
     
 class ApplicationReviewView(generics.GenericAPIView):
     """
@@ -62,7 +82,7 @@ class ApplicationReviewView(generics.GenericAPIView):
     - accept_deadline: ISO datetime string (required if action == "offer")
     - reason: (optional, if action == "reject")
     """
-    permission_classes = [IsLandlordUser]
+    permission_classes = [IsAuthenticated]
     serializer_class = ApplicationDetailSerializer
 
     def post(self, request, pk, *args, **kwargs):
@@ -180,7 +200,7 @@ class ContractFillView(generics.UpdateAPIView):
         contract = self.get_object()
 
         # Permission check
-        if cintract.application.applicant_id != request.user.pk:
+        if contract.application.applicant_id != request.user.pk:
             return Response({"detail": "Not authorized to fill contract for this application."}, status=status.HTTP_403_FORBIDDEN)
         if contract.immutable:
             return Response({"detail": "Contract is Finalized; cannot edit."}, status=status.HTTP_400_BAD_REQUEST)
@@ -246,7 +266,7 @@ class ContractDetailView(generics.RetrieveAPIView):
         obj = super().get_object()
         # only applicant or landlord may view/update (updates prevented once immutable)
         user = self.request.user
-        if obj.application.applicant_id != user.pk and not obj.application.block.manager_id == user.pk and not user.groups.filter(name="Landlord").exists():
+        if obj.application.applicant_id != user.pk and not obj.application.block.landlord_id == user.pk and not user.groups.filter(name="Landlord").exists():
             self.permission_denied(self.request, message="Not authorized to create contract for this application.")
         return obj
     

@@ -132,7 +132,7 @@ class HostelBlock(models.Model):
     location = models.CharField(max_length=255)
     room_count = models.IntegerField()
     gender_policy = models.CharField(max_length=10, choices=POLICY_CHOICES, default='co')
-    # Manager is a foreign key to User
+    # Landlord is a foreign key to User
     landlord = models.ForeignKey(User, on_delete=models.CASCADE)
     picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True, validators=[validate_image])
     description = models.TextField(null=True, blank=True)

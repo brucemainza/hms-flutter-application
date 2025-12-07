@@ -3,7 +3,28 @@ from rest_framework import serializers
 from ..models import Application
 from onboard.models import Bedspace, Room
 from ..models import Application, Contract, ContractTemplate
+from onboard.models import User
 
+class ApplicantProfileSerializer(serializers.ModelSerializer):
+    """Serializer for applicant profile information visible to landlord/manager"""
+    age = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            'id', 'name', 'email', 'phone', 'dob', 'age',
+            'address', 'profile_picture', 'university', 'study_program'
+        ]
+        read_only_fields = fields
+
+    def get_age(self, obj):
+        """Calculate age from date of birth"""
+        if obj.dob:
+            from datetime import date
+            today = date.today()
+            age = today.year - obj.dob.year - ((today.month, today.day) < (obj.dob.month, obj.dob.day))
+            return age
+        return None
 class ApplicationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
@@ -48,14 +69,27 @@ class BedspaceInfoSerializer(serializers.ModelSerializer):
         fields = ("id", "bed_number", "is_occupied")
 
 class ApplicationDetailSerializer(serializers.ModelSerializer):
-    block_id = serializers.IntegerField(read_only=True)
+    applicant = ApplicantProfileSerializer(read_only=True)
+    block = serializers.StringRelatedField()
+    block_id = serializers.IntegerField(source='block.id', read_only=True)
     room_assigned_id = serializers.IntegerField(read_only=True)
-    applicant_id = serializers.IntegerField(read_only=True)
+    applicant_id = serializers.IntegerField(source='applicant.id', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    has_contract = serializers.SerializerMethodField()
 
     class Meta:
         model = Application 
-        fields = ("id", "applicant_id", "block_id", "message", "status", "accept_deadline", "created_at", "processed_at", "processed_by")
-        read_only_fields = ("status", "created_at", "processed_at", "processed_by", "accept_deadline", "block_id")
+        fields = (
+            "id", "applicant", "applicant_id", "block", "block_id",
+            "message", "status", "status_display", "accept_deadline",
+            "created_at", "processed_at", "processed_by", "has_contract",
+            "room_assigned_id",
+        )
+        read_only_fields = fields
+
+    def get_has_contract(self, obj):
+        """Check if applicant has an associated contract"""
+        return hasattr(obj, 'contract')
 
 class ContractTemplateSerializer(serializers.ModelSerializer):
     class Meta:
@@ -88,8 +122,8 @@ class ContractSerializer(serializers.ModelSerializer):
         if not user or not user.is_authenticated:
             raise serializers.ValidationError("Authentication required")
         if application and application.applicant_id != user.pk:
-            # allow landlord/manager to view but not create/modify applicant-specific fields
-            if not (application.block.manager_id == user.pk or user.groups.filter(name="Landlord").exists()):
+            # allow landlord to view but not create/modify applicant-specific fields
+            if not (application.block.landlord_id == user.pk or user.groups.filter(name="Landlord").exists()):
                 raise serializers.ValidationError("Not authorized to create contract for this application.")
         if template  and template.landlord_id != getattr(template, "landlord_id", None):
             pass # (landlord ownership already implied; leave or tighten)
