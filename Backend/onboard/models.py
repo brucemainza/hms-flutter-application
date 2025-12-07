@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 import secrets
 from datetime import timedelta
+import re
 
 GENDER_CHOICES = [
         ('male', 'Male'),
@@ -18,6 +19,11 @@ POLICY_CHOICES = [
     ('male', 'Male-only'),
     ('female', 'Female-only'),
 ]
+
+def validate_nrc(value):
+    pattern = r'^\d{6}/\d{2}/\d{1,2}$'
+    if not re.match(pattern, value):
+        raise ValidationError("NRC must be in the format xxxxxx/xx/xx")
 
 # Custom manager for User model to handle user creation
 class CustomUserManager(BaseUserManager):
@@ -57,13 +63,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Personal Information
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
+    username = models.CharField(max_length=150, unique=True,)
     dob = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
     phone = models.CharField(max_length=20, null=True, blank=True)
     emergencyCont = models.CharField(max_length=20, null=True, blank=True)
+    emergencyName = models.CharField(max_length=100, null=True, blank=True)
     address = models.CharField(max_length=255, null=True, blank=True)
     profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True, validators=[validate_image])
-    # nrc_number = models.IntegerField(max_length= 8)
+    nrc_number = models.CharField(max_length= 15, unique=True, null=True, blank=True, validators=[validate_nrc])
 
     # School related information
     university = models.CharField(max_length=100, null=True, blank=True)
