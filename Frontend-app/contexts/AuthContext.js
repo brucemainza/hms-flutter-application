@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { loginRequest, logoutRequest, getProfile } from "../app/lib/api";
+import { loginRequest, logoutRequest, getProfile, clearAuthTokens } from "../app/lib/api";
 
 const AuthContext = createContext();
 
@@ -22,11 +22,16 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     (async () => {
       try {
-        const access = await SecureStore.getItemAsync("accessToken");
-        if (access) {
-          await refreshProfile();
-        }
+        // Try to hydrate profile on startup.
+        // If access token exists this will succeed.
+        // If access is missing/expired but refresh exists, the client interceptor will
+        // perform a refresh and retry the request.
+        await refreshProfile();
       } catch (e) {
+        // If refresh fails (or no tokens), ensure tokens are cleared and user is null.
+        try {
+          await clearAuthTokens();
+        } catch (_) {}
         setUser(null);
       } finally {
         setLoadingAuth(false);

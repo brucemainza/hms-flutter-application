@@ -1,6 +1,6 @@
 // app/Saved.jsx
-import React, { useState } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
+import React, { useState, useMemo } from "react";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,6 +54,56 @@ export default function Saved() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [savedItems, setSavedItems] = useState(savedHostels);
+
+  // filter UI state
+  const [filterVisible, setFilterVisible] = useState(false);
+  const [availabilityFilter, setAvailabilityFilter] = useState("all"); // all, available, limited, full
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [minBeds, setMinBeds] = useState("");
+
+  const availableServices = ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"];
+
+  const toggleService = (svc) => {
+    setSelectedServices((prev) => (prev.includes(svc) ? prev.filter((s) => s !== svc) : [...prev, svc]));
+  };
+
+  const clearFilters = () => {
+    setAvailabilityFilter("all");
+    setSelectedServices([]);
+    setLocationQuery("");
+    setMinBeds("");
+  };
+
+  const applyFilters = () => {
+    setFilterVisible(false);
+  };
+
+  const filteredItems = useMemo(() => {
+    return savedItems.filter((item) => {
+      // availability
+      if (availabilityFilter !== "all" && item.bedspaceStatus !== availabilityFilter) return false;
+      // min beds
+      if (minBeds) {
+        const min = parseInt(minBeds, 10);
+        if (!isNaN(min) && (typeof item.availableBeds !== "number" || item.availableBeds < min)) return false;
+      }
+      // services (assumes item.amenities or item.services)
+      if (selectedServices.length > 0) {
+        const amenities = item.amenities || item.services || [];
+        const hasAll = selectedServices.every((s) => amenities.includes(s));
+        if (!hasAll) return false;
+      }
+      // location / name query
+      if (locationQuery) {
+        const q = locationQuery.toLowerCase();
+        const name = (item.name || "").toLowerCase();
+        const distance = (item.distance || "").toLowerCase();
+        if (!name.includes(q) && !distance.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [savedItems, availabilityFilter, selectedServices, locationQuery, minBeds]);
 
   const removeSaved = (id) => {
     setSavedItems(savedItems.filter((item) => item.id !== id));
@@ -149,12 +199,12 @@ export default function Saved() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: colors.textDark }]}>Saved Hostels</Text>
+          <Text style={[styles.title, { color: colors.textDark }]}>Favourites (Saved Hostels)</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {savedItems.length} {savedItems.length === 1 ? "hostel" : "hostels"} saved
+            {filteredItems.length} {filteredItems.length === 1 ? "hostel" : "hostels"} saved
           </Text>
         </View>
-        <TouchableOpacity style={styles.filterButton}>
+        <TouchableOpacity style={styles.filterButton} onPress={() => setFilterVisible(true)}>
           <Ionicons name="options-outline" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
@@ -175,7 +225,7 @@ export default function Saved() {
         </View>
       ) : (
         <FlatList
-          data={savedItems}
+          data={filteredItems}
           keyExtractor={(item) => item.id}
           renderItem={renderHostelCard}
           contentContainerStyle={[
@@ -185,6 +235,94 @@ export default function Saved() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      {/* Filter Modal */}
+      <Modal
+        visible={filterVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          // handle Android hardware back button
+          setFilterVisible(false);
+        }}
+      >
+        <TouchableWithoutFeedback
+          onPress={() => {
+            // tapping outside the sheet closes modal and dismisses keyboard
+            Keyboard.dismiss();
+            setFilterVisible(false);
+          }}
+        >
+          <View style={[modalStyles.backdrop]}>
+            {/* prevent backdrop press from closing when tapping inside sheet */}
+            <TouchableWithoutFeedback>
+              <View style={[modalStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[modalStyles.heading, { color: colors.textDark }]}>Filter Saved Hostels</Text>
+
+                <Text style={[modalStyles.label, { color: colors.textMuted }]}>Availability</Text>
+                <View style={modalStyles.row}>
+                  {["all", "available", "limited", "full"].map((opt) => (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[
+                        modalStyles.pill,
+                        availabilityFilter === opt && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
+                      ]}
+                      onPress={() => setAvailabilityFilter(opt)}
+                    >
+                      <Text style={{ color: availabilityFilter === opt ? colors.primary : colors.textMuted, textTransform: "capitalize" }}>{opt}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Services</Text>
+                <View style={modalStyles.servicesWrap}>
+                  {availableServices.map((svc) => {
+                    const selected = selectedServices.includes(svc);
+                    return (
+                      <TouchableOpacity
+                        key={svc}
+                        onPress={() => toggleService(svc)}
+                        style={[modalStyles.serviceItem, selected && { borderColor: colors.primary, backgroundColor: colors.primary + "12" }]}
+                      >
+                        <Text style={{ color: selected ? colors.primary : colors.textMuted }}>{svc}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Min available beds</Text>
+                <TextInput
+                  value={minBeds}
+                  onChangeText={setMinBeds}
+                  keyboardType="number-pad"
+                  placeholder="e.g. 1"
+                  placeholderTextColor={colors.textMuted}
+                  style={[modalStyles.input, { borderColor: colors.border, color: colors.textDark }]}
+                />
+
+                <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Location / Name</Text>
+                <TextInput
+                  value={locationQuery}
+                  onChangeText={setLocationQuery}
+                  placeholder="e.g. Lusaka, Zangalume"
+                  placeholderTextColor={colors.textMuted}
+                  style={[modalStyles.input, { borderColor: colors.border, color: colors.textDark }]}
+                />
+
+                <View style={modalStyles.actions}>
+                  <TouchableOpacity style={[modalStyles.btn, { borderColor: colors.border }]} onPress={clearFilters}>
+                    <Text style={{ color: colors.textDark }}>Clear</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[modalStyles.btnPrimary, { backgroundColor: colors.primary }]} onPress={applyFilters}>
+                    <Text style={{ color: "#fff" }}>Apply</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
 
       <BottomNav />
     </View>
@@ -203,8 +341,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "700",
+    paddingTop: 4,
+    fontSize: 22,
+    fontWeight: "500",
     marginBottom: 4,
   },
   subtitle: {
@@ -337,4 +476,36 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
   },
+});
+
+const modalStyles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  sheet: {
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+  },
+  heading: {
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 6,
+  },
+  row: { flexDirection: "row", gap: 8, marginBottom: 8, flexWrap: "wrap" },
+  pill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: "transparent", marginRight: 6 },
+  servicesWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  serviceItem: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "transparent", marginRight: 8, marginBottom: 8 },
+  input: { borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 6 },
+  actions: { flexDirection: "row", justifyContent: "space-between", marginTop: 12 },
+  btn: { flex: 1, padding: 12, borderRadius: 8, alignItems: "center", borderWidth: 1, marginRight: 8 },
+  btnPrimary: { flex: 1, padding: 12, borderRadius: 8, alignItems: "center" },
 });

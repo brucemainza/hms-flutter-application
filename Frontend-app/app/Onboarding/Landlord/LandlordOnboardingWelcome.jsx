@@ -13,6 +13,7 @@ export default function LandlordOnboarding1() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.container}>
+      
       <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Ionicons name="business-outline" size={64} color={colors.primary} />
