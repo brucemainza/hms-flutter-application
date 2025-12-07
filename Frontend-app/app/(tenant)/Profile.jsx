@@ -1,158 +1,199 @@
 // app/Profile.jsx
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, ActivityIndicator, Alert } from "react-native";
-import * as ImagePicker from "expo-image-picker";
-import { getProfile, updateProfile, changePassword } from "../../app/lib/api";
-import { useAuth } from "../../contexts/AuthContext";
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
 
-const rentSummary = {
-  currentMonth: "October 2024",
-  amountDue: "K 1,200",
-  dueDate: "2024-10-31",
-  status: "pending", // paid, pending, overdue
-  lastPayment: "K 1,200",
-  lastPaymentDate: "2024-09-28",
-  totalPaid: "K 3,600",
-  paymentHistory: [
-    { month: "September 2024", amount: "K 1,200", status: "paid", date: "2024-09-28" },
-    { month: "August 2024", amount: "K 1,200", status: "paid", date: "2024-08-30" },
-    { month: "July 2024", amount: "K 1,200", status: "paid", date: "2024-07-29" },
-  ],
-};
-
 export default function Profile() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
-  const { user, refreshProfile } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [imageUri, setImageUri] = useState(user?.profile_image || null);
-  const [showPasswordChange, setShowPasswordChange] = useState(false);
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
+  const { colors, isDarkMode, toggleDarkMode } = useTheme();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await getProfile();
-        const u = res.data;
-        setName(u.name || "");
-        setEmail(u.email || "");
-        setImageUri(u.profile_image || null);
-      } catch (e) {
-        console.warn("Profile fetch failed", e);
-      }
-    })();
-  }, []);
+  const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
+  const [emailUpdates, setEmailUpdates] = React.useState(true);
+  const [smsAlerts, setSmsAlerts] = React.useState(false);
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.7 });
-    if (!result.cancelled) setImageUri(result.uri);
-  };
-
-  const handleUpdate = async () => {
-    try {
-      setLoading(true);
-      const fd = new FormData();
-      fd.append("name", name);
-      fd.append("email", email);
-      if (imageUri && !imageUri.startsWith("http")) {
-        fd.append("profile_image", { uri: imageUri, name: "profile.jpg", type: "image/jpeg" });
-      }
-      await updateProfile(fd);
-      await refreshProfile();
-      Alert.alert("Success", "Profile updated");
-    } catch (err) {
-      console.error(err);
-      Alert.alert("Update failed", "Check network/backend");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleChangePassword = async () => {
-    try {
-      setLoading(true);
-      await changePassword(oldPassword, newPassword);
-      Alert.alert("Success", "Password changed");
-      setShowPasswordChange(false);
-      setOldPassword("");
-      setNewPassword("");
-    } catch (e) {
-      Alert.alert("Failed", "Check current password");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const menuItems = [
+  const personalInfoItems = [
     {
-      id: "applications",
-      title: "My Applications",
-      icon: "document-text-outline",
-      action: () => console.log("Applications"),
-      badge: 3,
+      id: "name",
+      title: "Full Name",
+      value: "Mambwe Chilebela",
+      editable: true,
+      action: () => console.log("Edit name"),
     },
     {
-      id: "saved",
-      title: "Saved Hostels",
-      icon: "bookmark-outline",
-      action: () => router.push("/saved"),
+      id: "email",
+      title: "Email Address",
+      value: "mambwechilebela@gmail.com",
+      editable: true,
+      action: () => console.log("Edit email"),
     },
+    {
+      id: "phone",
+      title: "Phone Number",
+      value: "+260 97 123 4567",
+      editable: true,
+      action: () => console.log("Edit phone"),
+    },
+    {
+      id: "university",
+      title: "University",
+      value: "University of Zambia",
+      editable: true,
+      action: () => console.log("Edit university"),
+    },
+    {
+      id: "studentId",
+      title: "Student ID",
+      value: "2023-12345",
+      editable: false,
+    },
+  ];
+
+  const settingsItems = [
     {
       id: "notifications",
-      title: "Notifications",
-      icon: "notifications-outline",
-      action: () => console.log("Notifications"),
-      badge: 2,
+      title: "Push Notifications",
+      subtitle: "Receive app notifications",
+      type: "toggle",
+      value: notificationsEnabled,
+      action: () => setNotificationsEnabled(!notificationsEnabled),
     },
     {
-      id: "settings",
-      title: "Settings",
-      icon: "settings-outline",
-      action: () => console.log("Settings"),
+      id: "darkMode",
+      title: "Dark Mode",
+      subtitle: "Switch between themes",
+      type: "toggle",
+      value: isDarkMode,
+      action: toggleDarkMode,
     },
+    {
+      id: "emailUpdates",
+      title: "Email Updates",
+      subtitle: "Receive email notifications",
+      type: "toggle",
+      value: emailUpdates,
+      action: () => setEmailUpdates(!emailUpdates),
+    },
+    {
+      id: "smsAlerts",
+      title: "SMS Alerts",
+      subtitle: "Receive SMS notifications",
+      type: "toggle",
+      value: smsAlerts,
+      action: () => setSmsAlerts(!smsAlerts),
+    },
+    {
+      id: "language",
+      title: "Language",
+      subtitle: "English",
+      type: "chevron",
+      action: () => console.log("Change language"),
+    },
+    {
+      id: "privacy",
+      title: "Privacy & Security",
+      subtitle: "Manage your data",
+      type: "chevron",
+      action: () => console.log("Privacy settings"),
+    },
+  ];
+
+  const supportItems = [
     {
       id: "help",
-      title: "Help & Support",
+      title: "Help Center",
       icon: "help-circle-outline",
-      action: () => console.log("Help"),
+      action: () => console.log("Help Center"),
+    },
+    {
+      id: "contact",
+      title: "Contact Support",
+      icon: "chatbubble-outline",
+      action: () => console.log("Contact Support"),
+    },
+    {
+      id: "faq",
+      title: "FAQs",
+      icon: "document-text-outline",
+      action: () => console.log("FAQs"),
+    },
+    {
+      id: "terms",
+      title: "Terms of Service",
+      icon: "shield-checkmark-outline",
+      action: () => console.log("Terms"),
+    },
+    {
+      id: "privacyPolicy",
+      title: "Privacy Policy",
+      icon: "lock-closed-outline",
+      action: () => console.log("Privacy Policy"),
     },
     {
       id: "about",
-      title: "About",
+      title: "About HostelHub",
       icon: "information-circle-outline",
       action: () => console.log("About"),
     },
   ];
 
-  const renderMenuItem = (item) => (
+  const renderPersonalInfoItem = (item) => (
+    <View key={item.id} style={[styles.infoItem, { borderBottomColor: colors.border }]}>
+      <Text style={[styles.infoLabel, { color: colors.textMuted }]}>{item.title}</Text>
+      <View style={styles.infoValueRow}>
+        <Text style={[styles.infoValue, { color: colors.textDark }]}>{item.value}</Text>
+        {item.editable && (
+          <TouchableOpacity onPress={item.action}>
+            <Ionicons name="pencil" size={18} color={colors.primary} />
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  const renderSettingsItem = (item) => (
     <TouchableOpacity
       key={item.id}
-      style={[styles.menuItem, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[styles.settingsItem, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={item.type === "toggle" ? undefined : item.action}
+      activeOpacity={item.type === "toggle" ? 1 : 0.7}
+    >
+      <View style={styles.settingsItemLeft}>
+        <Text style={[styles.settingsTitle, { color: colors.textDark }]}>{item.title}</Text>
+        <Text style={[styles.settingsSubtitle, { color: colors.textMuted }]}>{item.subtitle}</Text>
+      </View>
+      <View style={styles.settingsItemRight}>
+        {item.type === "toggle" ? (
+          <Switch
+            value={item.value}
+            onValueChange={item.action}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#fff"
+          />
+        ) : (
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+
+  const renderSupportItem = (item) => (
+    <TouchableOpacity
+      key={item.id}
+      style={[styles.supportItem, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={item.action}
     >
-      <View style={styles.menuItemLeft}>
-        <View style={[styles.menuIcon, { backgroundColor: colors.inputBackground }]}>
+      <View style={styles.supportItemLeft}>
+        <View style={[styles.supportIcon, { backgroundColor: colors.inputBackground }]}>
           <Ionicons name={item.icon} size={20} color={colors.textDark} />
         </View>
-        <Text style={[styles.menuText, { color: colors.textDark }]}>{item.title}</Text>
+        <Text style={[styles.supportText, { color: colors.textDark }]}>{item.title}</Text>
       </View>
-      <View style={styles.menuItemRight}>
-        {item.badge && (
-          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-            <Text style={styles.badgeText}>{item.badge}</Text>
-          </View>
-        )}
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
     </TouchableOpacity>
   );
 
@@ -160,9 +201,9 @@ export default function Profile() {
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.textDark }]}>Profile</Text>
-        <TouchableOpacity style={styles.settingsButton}>
-          <Ionicons name="settings-outline" size={24} color={colors.textDark} />
+        <Text style={[styles.headerTitle, { color: colors.textDark }]}>Profile & Settings</Text>
+        <TouchableOpacity style={styles.settingsButton} onPress={() => console.log("Quick settings")}>
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.textDark} />
         </TouchableOpacity>
       </View>
 
@@ -171,163 +212,93 @@ export default function Profile() {
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Section */}
-        <View style={[styles.profileSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.profileHeader}>
+        {/* Profile Header */}
+        <View style={[styles.profileHeader, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.profileHeaderContent}>
             <View style={[styles.avatarContainer, { backgroundColor: colors.inputBackground }]}>
               <Ionicons name="person" size={48} color={colors.textMuted} />
             </View>
-            <TouchableOpacity
-              style={[styles.editAvatarButton, { backgroundColor: colors.primary }]}
-              onPress={() => console.log("Edit photo")}
-            >
-              <Ionicons name="camera" size={16} color="#fff" />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.profileInfo}>
-            <Text style={[styles.profileName, { color: colors.textDark }]}>Mambwe Chilebela</Text>
-            <Text style={[styles.profileEmail, { color: colors.textMuted }]}>mambwechilebela@gmail.com</Text>
-            <Text style={[styles.profilePhone, { color: colors.textMuted }]}>+260 97 123 4567</Text>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.editButton, { backgroundColor: colors.primary }]}
-            onPress={() => console.log("Edit profile")}
-          >
-            <Text style={styles.editButtonText}>Edit Profile</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Quick Stats */}
-        <View style={styles.statsContainer}>
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="document-text-outline" size={24} color={colors.primary} />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>3</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Applications</Text>
-          </View>
-
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="bookmark-outline" size={24} color={colors.primary} />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>5</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Saved</Text>
-          </View>
-
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="checkmark-circle-outline" size={24} color="#10b981" />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>1</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Approved</Text>
-          </View>
-        </View>
-
-        {/* Rent Summary */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 12, paddingHorizontal: 16 }]}>Rent Summary</Text>
-          <View style={[styles.rentSummaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.rentSummaryHeader}>
-              <View>
-                <Text style={[styles.rentSummaryMonth, { color: colors.textMuted }]}>{rentSummary.currentMonth}</Text>
-                <Text style={[styles.rentSummaryAmount, { color: colors.textDark }]}>{rentSummary.amountDue}</Text>
-              </View>
-              <View style={[styles.rentSummaryStatusBadge, { 
-                backgroundColor: rentSummary.status === "paid" ? "#10b98120" : 
-                                rentSummary.status === "overdue" ? "#ef444420" : "#f59e0b20"
-              }]}>
-                <Text style={[styles.rentSummaryStatusText, { 
-                  color: rentSummary.status === "paid" ? "#10b981" : 
-                         rentSummary.status === "overdue" ? "#ef4444" : "#f59e0b"
-                }]}>
-                  {rentSummary.status.charAt(0).toUpperCase() + rentSummary.status.slice(1)}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.rentSummaryDetails}>
-              <View style={styles.rentSummaryDetailRow}>
-                <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
-                <Text style={[styles.rentSummaryDetailText, { color: colors.textMuted }]}>
-                  Due: {rentSummary.dueDate}
-                </Text>
-              </View>
-              <View style={styles.rentSummaryDetailRow}>
-                <Ionicons name="checkmark-circle-outline" size={16} color="#10b981" />
-                <Text style={[styles.rentSummaryDetailText, { color: colors.textMuted }]}>
-                  Last paid: {rentSummary.lastPayment} on {rentSummary.lastPaymentDate}
-                </Text>
-              </View>
-              <View style={styles.rentSummaryDetailRow}>
-                <Ionicons name="cash-outline" size={16} color={colors.primary} />
-                <Text style={[styles.rentSummaryDetailText, { color: colors.textMuted }]}>
-                  Total paid: {rentSummary.totalPaid}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Menu Items */}
-        <View style={styles.menuSection}>
-          {menuItems.map(renderMenuItem)}
-        </View>
-
-        {/* Change Password Section */}
-        <View style={[styles.changePasswordSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <TouchableOpacity
-            style={[styles.togglePasswordButton, { backgroundColor: colors.primary }]}
-            onPress={() => setShowPasswordChange((prev) => !prev)}
-          >
-            <Text style={styles.togglePasswordButtonText}>
-              {showPasswordChange ? "Cancel" : "Change Password"}
-            </Text>
-          </TouchableOpacity>
-
-          {showPasswordChange && (
-            <View style={styles.passwordChangeForm}>
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border }]}
-                placeholder="Current Password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                value={oldPassword}
-                onChangeText={setOldPassword}
-              />
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border }]}
-                placeholder="New Password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                value={newPassword}
-                onChangeText={setNewPassword}
-              />
-
+            <View style={styles.profileInfo}>
+              <Text style={[styles.profileName, { color: colors.textDark }]}>Mambwe Chilebela</Text>
+              <Text style={[styles.profileStatus, { color: colors.textMuted }]}>Verified Student</Text>
               <TouchableOpacity
-                style={[styles.changePasswordButton, { backgroundColor: colors.primary }]}
-                onPress={handleChangePassword}
+                style={[styles.editProfileButton, { backgroundColor: colors.inputBackground }]}
+                onPress={() => console.log("Edit full profile")}
               >
-                {loading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.changePasswordButtonText}>Submit</Text>
-                )}
+                <Text style={[styles.editProfileButtonText, { color: colors.primary }]}>Edit Profile</Text>
               </TouchableOpacity>
             </View>
-          )}
+          </View>
+          <TouchableOpacity
+            style={[styles.editAvatarButton, { backgroundColor: colors.primary }]}
+            onPress={() => console.log("Edit photo")}
+          >
+            <Ionicons name="camera" size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Personal Information */}
+        <View style={[styles.section, { marginHorizontal: 16, marginBottom: 24 }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 12 }]}>Personal Information</Text>
+          <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {personalInfoItems.map(renderPersonalInfoItem)}
+          </View>
+        </View>
+
+        {/* Settings */}
+        <View style={[styles.section, { marginHorizontal: 16, marginBottom: 24 }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 12 }]}>Preferences</Text>
+          <View style={styles.settingsList}>
+            {settingsItems.map(renderSettingsItem)}
+          </View>
+        </View>
+
+        {/* Support & Legal */}
+        <View style={[styles.section, { marginHorizontal: 16, marginBottom: 24 }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 12 }]}>Support & Legal</Text>
+          <View style={styles.supportList}>
+            {supportItems.map(renderSupportItem)}
+          </View>
+        </View>
+
+        {/* Account Actions */}
+        <View style={[styles.section, { marginHorizontal: 16, marginBottom: 24 }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 12 }]}>Account</Text>
+          <TouchableOpacity
+            style={[styles.accountButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={() => console.log("Change password")}
+          >
+            <Ionicons name="key-outline" size={20} color={colors.textDark} />
+            <Text style={[styles.accountButtonText, { color: colors.textDark }]}>Change Password</Text>
+            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[styles.accountButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={() => console.log("Delete account")}
+          >
+            <Ionicons name="trash-outline" size={20} color="#ef4444" />
+            <Text style={[styles.accountButtonText, { color: "#ef4444" }]}>Delete Account</Text>
+            <Ionicons name="chevron-forward" size={20} color="#ef4444" />
+          </TouchableOpacity>
         </View>
 
         {/* Logout Button */}
         <TouchableOpacity
-          style={[styles.logoutButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[styles.logoutButton, { backgroundColor: "#ef4444" }]}
           onPress={() => {
             // Handle logout
             router.replace("/Login");
           }}
         >
-          <Ionicons name="log-out-outline" size={20} color="#ef4444" />
-          <Text style={[styles.logoutText, { color: "#ef4444" }]}>Logout</Text>
+          <Ionicons name="log-out-outline" size={20} color="#fff" />
+          <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
         {/* App Version */}
         <View style={styles.versionContainer}>
-          <Text style={[styles.versionText, { color: colors.textMuted }]}>Version 1.0.0</Text>
+          <Text style={[styles.versionText, { color: colors.textMuted }]}>Hostel Management System v1.0.0</Text>
+          <Text style={[styles.copyrightText, { color: colors.textMuted }]}>© 2025 GladTidings Software Ltd. All rights reserved.</Text>
         </View>
       </ScrollView>
 
@@ -349,7 +320,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontWeight: "500",
   },
   settingsButton: {
     padding: 8,
@@ -357,29 +328,34 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  profileSection: {
+  profileHeader: {
     marginHorizontal: 16,
     marginBottom: 24,
     borderRadius: 12,
     borderWidth: 1,
     padding: 20,
-    alignItems: "center",
-  },
-  profileHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     position: "relative",
-    marginBottom: 16,
+  },
+  profileHeaderContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
   },
   avatarContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     justifyContent: "center",
     alignItems: "center",
+    marginRight: 16,
   },
   editAvatarButton: {
     position: "absolute",
-    bottom: 0,
-    right: 0,
+    top: 60,
+    left: 60,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -389,124 +365,26 @@ const styles = StyleSheet.create({
     borderColor: "#fff",
   },
   profileInfo: {
-    alignItems: "center",
-    marginBottom: 20,
+    flex: 1,
   },
   profileName: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  profileEmail: {
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  profilePhone: {
-    fontSize: 14,
-  },
-  editButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 8,
-    width: "100%",
-    alignItems: "center",
-  },
-  editButtonText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  statsContainer: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    marginBottom: 24,
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-  },
-  statNumber: {
     fontSize: 20,
     fontWeight: "700",
-    marginTop: 8,
     marginBottom: 4,
   },
-  statLabel: {
-    fontSize: 12,
-  },
-  menuSection: {
-    paddingHorizontal: 16,
-    marginBottom: 24,
-  },
-  menuItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
+  profileStatus: {
+    fontSize: 14,
     marginBottom: 12,
   },
-  menuItemLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-  },
-  menuIcon: {
-    width: 40,
-    height: 40,
+  editProfileButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
+    alignSelf: "flex-start",
   },
-  menuText: {
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  menuItemRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 6,
-  },
-  badgeText: {
-    color: "#fff",
+  editProfileButtonText: {
     fontSize: 12,
     fontWeight: "600",
-  },
-  logoutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    gap: 8,
-  },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  versionContainer: {
-    alignItems: "center",
-    paddingBottom: 16,
-  },
-  versionText: {
-    fontSize: 12,
   },
   section: {
     marginBottom: 24,
@@ -515,86 +393,120 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
   },
-  rentSummaryCard: {
+  infoCard: {
     borderWidth: 1,
     borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
+    paddingHorizontal: 16,
   },
-  rentSummaryHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 16,
+  infoItem: {
+    paddingVertical: 16,
+    borderBottomWidth: 1,
   },
-  rentSummaryMonth: {
-    fontSize: 14,
+  infoLabel: {
+    fontSize: 12,
     marginBottom: 4,
   },
-  rentSummaryAmount: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  rentSummaryStatusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  rentSummaryStatusText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  rentSummaryDetails: {
-    gap: 12,
-  },
-  rentSummaryDetailRow: {
+  infoValueRow: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
+  },
+  infoValue: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  settingsList: {
     gap: 8,
   },
-  rentSummaryDetailText: {
-    fontSize: 14,
-  },
-  changePasswordSection: {
-    marginHorizontal: 16,
-    marginBottom: 24,
-    borderRadius: 12,
+  settingsItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     borderWidth: 1,
+    borderRadius: 12,
     padding: 16,
   },
-  togglePasswordButton: {
-    paddingVertical: 12,
-    borderRadius: 8,
-    width: "100%",
+  settingsItemLeft: {
+    flex: 1,
+  },
+  settingsTitle: {
+    fontSize: 16,
+    fontWeight: "500",
+    marginBottom: 4,
+  },
+  settingsSubtitle: {
+    fontSize: 12,
+  },
+  settingsItemRight: {
+    marginLeft: 12,
+  },
+  supportList: {
+    gap: 8,
+  },
+  supportItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-  },
-  togglePasswordButtonText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  passwordChangeForm: {
-    marginTop: 16,
-  },
-  passwordInput: {
-    height: 48,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    fontSize: 14,
+    borderRadius: 12,
+    padding: 16,
   },
-  changePasswordButton: {
-    paddingVertical: 12,
-    borderRadius: 8,
-    width: "100%",
+  supportItemLeft: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    flex: 1,
   },
-  changePasswordButtonText: {
+  supportIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  supportText: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  accountButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+  },
+  accountButtonText: {
+    fontSize: 16,
+    fontWeight: "500",
+    marginLeft: 12,
+    flex: 1,
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 16,
+    marginBottom: 24,
+    gap: 8,
+  },
+  logoutText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "600",
+  },
+  versionContainer: {
+    alignItems: "center",
+    paddingBottom: 16,
+  },
+  versionText: {
+    fontSize: 14,
+    fontWeight: "500",
+    marginBottom: 4,
+  },
+  copyrightText: {
+    fontSize: 12,
   },
 });
-

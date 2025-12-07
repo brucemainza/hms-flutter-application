@@ -155,7 +155,7 @@ function createStyles(colors, selected) {
     wrapper: {
       flex: 1,
       padding: 24,
-      justifyContent: "center",
+      paddingTop: 150,
     },
     header: {
       marginBottom: 32,
