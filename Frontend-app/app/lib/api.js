@@ -141,39 +141,38 @@ export async function registerLandlord(payload = {}, imageUri = null) {
 }
  
 export async function registerTenant(payload = {}, profileImageUri = null, studentIdImageUri = null) {
-   if (profileImageUri || studentIdImageUri) {
-     const fd = new FormData();
-     
-     // Append all payload fields
-     Object.keys(payload).forEach((k) => {
-       if (payload[k] !== undefined && payload[k] !== null) {
-         fd.append(k, payload[k]);
-       }
-     });
-     
-     // Append profile image
-     if (profileImageUri) {
-       fd.append("profile_image", {
-         uri: profileImageUri,
-         name: "profile.jpg",
-         type: "image/jpeg",
-       });
-     }
-     
-     // Append student ID image
-     if (studentIdImageUri) {
-       fd.append("student_id_image", {
-         uri: studentIdImageUri,
-         name: "student_id.jpg",
-         type: "image/jpeg",
-       });
-     }
- 
-    return axios.post(`${API_BASE}/api/register/tenant/`, fd, {
-       headers: { "Content-Type": "multipart/form-data" },
-     });
-   }
-   
+  if (profileImageUri || studentIdImageUri) {
+    const fd = new FormData();
+
+    // Append all payload fields (payload keys should already match backend names)
+    Object.keys(payload).forEach((k) => {
+      if (payload[k] !== undefined && payload[k] !== null) {
+        fd.append(k, payload[k]);
+      }
+    });
+
+    // Append profile picture using backend field name 'profile_picture'
+    if (profileImageUri) {
+      fd.append("profile_picture", {
+        uri: profileImageUri,
+        name: "profile.jpg",
+        type: "image/jpeg",
+      });
+    }
+
+    // Append student ID image using backend field name 'studentid'
+    if (studentIdImageUri) {
+      fd.append("studentid", {
+        uri: studentIdImageUri,
+        name: "student_id.jpg",
+        type: "image/jpeg",
+      });
+    }
+
+    // Do not set Content-Type manually; let axios set the multipart boundary
+    return axios.post(`${API_BASE}/api/register/tenant/`, fd);
+  }
+
   return axios.post(`${API_BASE}/api/register/tenant/`, payload);
  }
  
