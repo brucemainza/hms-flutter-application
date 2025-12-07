@@ -11,7 +11,9 @@ const DEFAULT_DEV_URLS = [
 ];
 
 const API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000";
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000"; // replace with your dev server IP if needed
+
+// Axios client
 
 const client = axios.create({
   baseURL: API_BASE,
