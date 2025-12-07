@@ -106,7 +106,14 @@ export async function loginRequest(username, password) {
 
 export async function logoutRequest() {
   try {
-    await client.post("/api/auth/logout/");
+    const refresh = await SecureStore.getItemAsync("refreshToken");
+    if (refresh) {
+      // send refresh token so backend can blacklist/revoke it
+      await axios.post(`${API_BASE}/api/auth/logout/`, { refresh });
+    } else {
+      // fallback call (may require auth) — don't fail if it errors
+      await client.post("/api/auth/logout/");
+    }
   } catch (e) {
     // ignore backend errors on logout
   } finally {
