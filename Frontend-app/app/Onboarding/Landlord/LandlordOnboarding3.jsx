@@ -22,7 +22,7 @@ export default function LandlordOnboarding3() {
   const params = useLocalSearchParams();
   const { colors } = useTheme();
 
-  const [username, setUsername] = useState(params.username || params.email || "");
+  const [username, setUsername] = useState(params.username || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -164,14 +164,18 @@ export default function LandlordOnboarding3() {
     if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
     if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
 
-    router.push({
-      pathname: "/Onboarding/Landlord/LandlordOnboarding4",
-      params: {
-        ...params,
-        username,
-        password,
-      },
-    });
+    const nextParams = {
+      ...params,
+      username,
+      password,
+    };
+
+    // If coming from review, go back to review; otherwise continue to next step
+    if (params.fromReview === "true") {
+      router.replace({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
+    } else {
+      router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
+    }
   };
 
   const isFormValid = () => {
@@ -202,7 +206,7 @@ export default function LandlordOnboarding3() {
           <View style={styles.inputContainer}>
             <TextInput
               style={[styles.input, usernameError && styles.inputError, { borderColor: usernameError ? "#ef4444" : colors.border }]}
-              placeholder="Choose a username (or use email)"
+              placeholder="Choose a username"
               placeholderTextColor={colors.placeholder}
               value={username}
               onChangeText={handleUsernameChange}
@@ -270,7 +274,7 @@ export default function LandlordOnboarding3() {
           {confirmPassword && password === confirmPassword && !confirmPasswordError && <Text style={styles.helpText}>Passwords match</Text>}
 
           <TouchableOpacity style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]} onPress={handleNext} disabled={!isFormValid()}>
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

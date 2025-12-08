@@ -123,7 +123,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -140,22 +140,21 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone Number: {params.phone || ""}</Text>
-          {params.alternativePhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Alternative Phone: {params.alternativePhone}</Text>}
-          {params.residence && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence}</Text>}
+          {(params.address || params.residence) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.address || params.residence}</Text>}
           {params.emergencyName && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName}</Text>}
-          {params.emergencyPhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone}</Text>}
+          {(params.emergencyCont || params.emergencyPhone) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyCont || params.emergencyPhone}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -174,7 +173,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>

@@ -29,7 +29,7 @@ export default function TenantOnboarding1() {
   const [passport, setPassport] = useState(params.passport || "");
   const [dob, setDob] = useState(params.dob || "");
   const [gender, setGender] = useState(params.gender || "");
-  const [profileImage, setProfileImage] = useState(params.profileImage || null);
+  const [profileImage, setProfileImage] = useState(params.profile_picture || params.profileImage || null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
@@ -81,9 +81,18 @@ export default function TenantOnboarding1() {
     setNrcError(nrcPattern.test(digits) || digits === "" ? "" : "Invalid NRC");
   };
 
+  const handleNameChange = (text) => {
+    // Allow letters and spaces only
+    const filtered = text.replace(/[^A-Za-z\s]/g, "");
+    setName(filtered);
+  };
+
   const isFormValid = () => {
+    const nameValid = name && name.trim().length > 3;
     const idValid = idType === "nrc" ? (nrc && !nrcError) : (passport && passport.trim() !== "");
-    return name && name.trim() !== "" && idValid && dob;
+    const dobValid = dob && dob.trim() !== "";
+    const genderValid = gender && gender.trim() !== "";
+    return nameValid && idValid && dobValid && genderValid;
   };
 
   return (
@@ -113,7 +122,10 @@ export default function TenantOnboarding1() {
           </View>
 
           <Text style={styles.fieldLabel}>Full Name</Text>
-          <TextInput style={styles.input} placeholder="Full Name" placeholderTextColor={colors.placeholder} value={name} onChangeText={setName} />
+          <TextInput style={[styles.input, (name && name.trim().length > 0 && name.trim().length <= 3) && { borderColor: "#ef4444" }]} placeholder="Full Name" placeholderTextColor={colors.placeholder} value={name} onChangeText={handleNameChange} />
+          {name && name.trim().length > 0 && name.trim().length <= 3 ? (
+            <Text style={styles.errorText}>Full name must be at least 4 letters.</Text>
+          ) : null}
 
           <Text style={styles.fieldLabel}>ID Type</Text>
           <View style={styles.row}>
@@ -154,7 +166,7 @@ export default function TenantOnboarding1() {
             <>
               <Text style={styles.fieldLabel}>NRC Number</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, nrcError && { borderColor: "#ef4444" }]}
                 placeholder="e.g. 123456/78/9"
                 placeholderTextColor={colors.placeholder}
                 value={nrc}
@@ -215,23 +227,26 @@ export default function TenantOnboarding1() {
             ]}
             onPress={() => {
               if (!isFormValid()) return;
-              router.push({
-                pathname: "/Onboarding/Tenant/Tenantonboarding2",
-                params: {
-                  name,
-                  nrc: idType === "nrc" ? nrc : "",
-                  passport: idType === "passport" ? passport : "",
-                  idType,
-                  dob,
-                  gender,
-                  profile_picture: profileImage,
-                  ...params,
-                },
-              });
+              const nextParams = {
+                ...params,
+                name,
+                nrc: idType === "nrc" ? nrc : "",
+                passport: idType === "passport" ? passport : "",
+                idType,
+                dob,
+                gender,
+                profile_picture: profileImage,
+              };
+              // If coming from review, go back to review; otherwise continue to next step
+              if (params.fromReview === "true") {
+                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+              } else {
+                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params: nextParams });
+              }
             }}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

@@ -23,7 +23,7 @@ function LayoutContent() {
     <View style={[styles.wrapper, { backgroundColor: colors.background }]}>
       <StatusBar
         style={isDarkMode ? "light" : "dark"}
-        translucent={false} // avoid layout behind status bar causing visible OS background
+        translucent={false}
       />
       <KeyboardAvoidingView
         style={[styles.container, { backgroundColor: colors.background }]}
@@ -34,7 +34,17 @@ function LayoutContent() {
           screenOptions={{
             headerShown: false,
             contentStyle: [styles.stackContent, { backgroundColor: colors.background }],
-            animation: "default",
+            // Disable all animations and transitions
+            animation: "none",
+            animationDuration: 0,
+            // Disable gesture animations too
+            gestureEnabled: false,
+            // Ensure no other animations interfere
+            cardStyleInterpolator: () => ({}),
+            transitionSpec: {
+              open: { animation: "timing", config: { duration: 1 } },
+              close: { animation: "timing", config: { duration: 1 } },
+            },
           }}
         />
       </KeyboardAvoidingView>
