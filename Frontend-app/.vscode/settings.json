@@ -1,0 +1,7 @@
+{
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.tsserver.maxTsServerMemory": 4096,
+  "typescript.tsserver.trace": "off",
+  "typescript.locale": "en",
+  "editor.codeActionsOnSave": {}
+}

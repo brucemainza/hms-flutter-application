@@ -10,8 +10,14 @@ const DEFAULT_DEV_URLS = [
   "http://localhost:8000",
 ];
 
-const API_BASE =
+export let API_BASE =
   EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000"; // replace with your dev server IP if needed
+
+// Helper to change the API base at runtime (useful for testing emulators/devices)
+export function setApiBase(url) {
+  API_BASE = url;
+  client.defaults.baseURL = url;
+}
 
 // Axios client
 
@@ -98,7 +104,7 @@ export async function clearAuthTokens() {
 
 // Auth endpoints
 export async function loginRequest(username, password) {
-  const res = await axios.post(`${API_BASE}/api/token/`, { username, password });
+  const res = await client.post(`/api/token/`, { username, password });
   const { access, refresh } = res.data;
   await setAuthTokens({ access, refresh });
   return res.data;
@@ -109,7 +115,7 @@ export async function logoutRequest() {
     const refresh = await SecureStore.getItemAsync("refreshToken");
     if (refresh) {
       // send refresh token so backend can blacklist/revoke it
-      await axios.post(`${API_BASE}/api/auth/logout/`, { refresh });
+      await client.post(`/api/auth/logout/`, { refresh });
     } else {
       // fallback call (may require auth) — don't fail if it errors
       await client.post("/api/auth/logout/");
@@ -133,48 +139,135 @@ export async function registerLandlord(payload = {}, imageUri = null) {
       name: "profile.jpg",
       type: "image/jpeg",
     });
-    return axios.post(`${API_BASE}/api/register/landlord/`, fd, {
+    // use client so baseURL and interceptors are applied
+    return client.post(`/api/register/landlord/`, fd, {
       headers: { "Content-Type": "multipart/form-data" },
     });
   }
-  return axios.post(`${API_BASE}/api/register/landlord/`, payload);
+  return client.post(`/api/register/landlord/`, payload);
 }
  
 export async function registerTenant(payload = {}, profileImageUri = null, studentIdImageUri = null) {
-  if (profileImageUri || studentIdImageUri) {
-    const fd = new FormData();
-
-    // Append all payload fields (payload keys should already match backend names)
-    Object.keys(payload).forEach((k) => {
-      if (payload[k] !== undefined && payload[k] !== null) {
-        fd.append(k, payload[k]);
+  try {
+    console.log("=== REGISTER TENANT ===");
+    console.log("Original payload:", payload);
+    
+    // Create a clean copy WITHOUT modifying the username
+    const registrationPayload = { ...payload };
+    
+    // Don't modify the username here - let Django handle validation
+    // Just ensure all values are strings for FormData
+    Object.keys(registrationPayload).forEach(k => {
+      if (registrationPayload[k] !== undefined && registrationPayload[k] !== null) {
+        registrationPayload[k] = String(registrationPayload[k]);
       }
     });
+    
+    console.log("Processed payload:", registrationPayload);
+    
+    if (profileImageUri || studentIdImageUri) {
+      const fd = new FormData();
 
-    // Append profile picture using backend field name 'profile_picture'
-    if (profileImageUri) {
-      fd.append("profile_picture", {
-        uri: profileImageUri,
-        name: "profile.jpg",
-        type: "image/jpeg",
+      // Append all payload fields as strings
+      Object.keys(registrationPayload).forEach((k) => {
+        if (registrationPayload[k] !== undefined && registrationPayload[k] !== null && registrationPayload[k] !== "") {
+          fd.append(k, registrationPayload[k]);
+          console.log(`FormData field: ${k} = ${registrationPayload[k]}`);
+        }
+      });
+
+      // Append profile picture if exists
+      if (profileImageUri) {
+        console.log("Adding profile picture...");
+        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        fd.append("profile_picture", {
+          uri: profileImageUri,
+          name: filename,
+          type: type,
+        });
+        console.log(`Added profile_picture: ${filename}`);
+      }
+
+      // Append student ID if exists
+      if (studentIdImageUri) {
+        console.log("Adding student ID...");
+        const filename = studentIdImageUri.split('/').pop() || 'student_id.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        fd.append("studentid", {
+          uri: studentIdImageUri,
+          name: filename,
+          type: type,
+        });
+        console.log(`Added studentid: ${filename}`);
+      }
+
+      console.log("Sending FormData request...");
+      
+      // Use simple axios call without client for file uploads
+      return await axios({
+        method: 'post',
+        url: `${API_BASE}/api/register/tenant/`,
+        data: fd,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Accept': 'application/json',
+        },
+        timeout: 30000,
       });
     }
 
-    // Append student ID image using backend field name 'studentid'
-    if (studentIdImageUri) {
-      fd.append("studentid", {
-        uri: studentIdImageUri,
-        name: "student_id.jpg",
-        type: "image/jpeg",
-      });
+    // If no images, send as JSON
+    console.log("Sending JSON request...");
+    return await client.post(`/api/register/tenant/`, registrationPayload);
+    
+  } catch (error) {
+    console.error("❌ REGISTER TENANT ERROR");
+    
+    // Extract more detailed error information
+    let errorDetails = {
+      message: error.message,
+      code: error.code,
+    };
+    
+    if (error.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.headers = error.response.headers;
+      
+      // Try to parse the response data
+      if (error.response.data) {
+        if (typeof error.response.data === 'string') {
+          // Check if it's HTML error page
+          if (error.response.data.includes('<!doctype html>')) {
+            // Extract text from HTML if possible
+            const match = error.response.data.match(/<h1[^>]*>([^<]+)<\/h1>/);
+            errorDetails.data = match ? match[1] : 'HTML Error Page';
+          } else {
+            errorDetails.data = error.response.data;
+          }
+        } else {
+          errorDetails.data = error.response.data;
+        }
+      }
+      
+      // Try to get response text
+      if (error.response.request && error.response.request._response) {
+        errorDetails.rawResponse = error.response.request._response.substring(0, 500);
+      }
+    } else if (error.request) {
+      errorDetails.request = 'No response received from server';
     }
-
-    // Do not set Content-Type manually; let axios set the multipart boundary
-    return axios.post(`${API_BASE}/api/register/tenant/`, fd);
+    
+    console.error("Error details:", JSON.stringify(errorDetails, null, 2));
+    
+    // Create a more informative error
+    const enhancedError = new Error(`Registration failed: ${errorDetails.message}`);
+    enhancedError.details = errorDetails;
+    throw enhancedError;
   }
-
-  return axios.post(`${API_BASE}/api/register/tenant/`, payload);
- }
+}
  
  // Profile helpers
 export function getProfile() {
@@ -191,11 +284,11 @@ export function changePassword(oldPassword, newPassword) {
 }
 
 export function resetPasswordRequest(email) {
-  return axios.post(`${API_BASE}/api/auth/password-reset/`, { email });
+  return client.post(`/api/auth/password-reset/`, { email });
 }
 
 export function resetPasswordConfirm(uid, token, newPassword) {
-  return axios.post(`${API_BASE}/api/auth/password-reset/confirm/`, { uid, token, new_password: newPassword });
+  return client.post(`/api/auth/password-reset/confirm/`, { uid, token, new_password: newPassword });
 }
 
 // Hostel Blocks

@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "jsx": "react-native",
+    "baseUrl": "."
+  },
+  "exclude": [
+    "node_modules",
+    ".expo",
+    "android",
+    "ios",
+    "web",
+    "db.sqlite3",
+    "../Backend",
+    "../Backend/**",
+    "media",
+    "profile_pics",
+    "student_IDs",
+    ".git"
+  ]
+}

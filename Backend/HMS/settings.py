@@ -31,7 +31,7 @@ MAX_IMAGE_SIZE_MB = 5 * 1024 * 1024  # 5 MB
 SECRET_KEY = 'django-insecure-fyov1s6+8py9_$cj4i*i)l*)2p@@+j)(it*%xz5l9etg3tdpr$'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = [
     "localhost",

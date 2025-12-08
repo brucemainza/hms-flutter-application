@@ -15,31 +15,49 @@ export default function Tenantonboarding5() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const convertToDjangoDate = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = dateStr.split('/');
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+    }
+    return dateStr;
+  };
+
   const handleConfirm = async () => {
     try {
       setSubmitting(true);
 
-      // Build complete registration payload with backend field names
+      // Build payload matching Django serializer EXACTLY
       const payload = {
         name: params.name || "",
         username: params.username || "",
         gender: params.gender || "",
-        dob: params.dob || "",
-        role: "tenant",
+        dob: convertToDjangoDate(params.dob) || "", // Convert to YYYY-MM-DD
+        role: "student", // MUST be 'student'
         email: params.email || "",
         phone: params.phone || "",
-        emergencyCont: params.emergencyCont || "",
         emergencyName: params.emergencyName || "",
-        address: params.address || "",
-        // identification numbers
-        nrc_number: params.idType === "nrc" ? params.nrc || "" : "",
-        // passport handled via nrc_number (backend may combine or ignore)
-        university: params.institution || "",
-        program: params.program || "",
-        // password fields expected by backend
+        emergencyCont: params.emergencyCont || params.emergencyPhone || "", // lowercase
+        address: params.address || params.residence || "",
+        university: params.institution || "", // field name MUST be 'university'
+        study_program: params.program || "", // Change from 'program' to 'study_program'
         password: params.password || "",
-        password2: params.password2 || params.password || "",
+        password2: params.password2 || "",
       };
+
+      // Add identification number based on idType
+      if (params.idType === "nrc" && params.nrc) {
+        payload.nrc_number = params.nrc;
+      } else if (params.idType === "passport" && params.passport) {
+        // If your model has passport field, uncomment:
+        // payload.passport_number = params.passport;
+      }
+
+      console.log("=== REGISTRATION PAYLOAD ===");
+      console.log("Payload:", JSON.stringify(payload, null, 2));
+      console.log("Profile image exists:", !!params.profile_picture);
+      console.log("Student ID exists:", !!params.studentid);
 
       // Call registerTenant with profile image and student ID
       const resp = await registerTenant(
@@ -47,6 +65,8 @@ export default function Tenantonboarding5() {
         params.profile_picture || null,
         params.studentid || null
       );
+
+      console.log("Registration response:", resp.data);
 
       // If backend returns tokens, store them
       if (resp?.data?.access && resp?.data?.refresh) {
@@ -58,8 +78,25 @@ export default function Tenantonboarding5() {
 
       router.push("/Onboarding/Tenant/Tenantonboardingcongrats");
     } catch (err) {
-      console.error(err);
-      Alert.alert("Registration failed", err.response?.data?.detail || "Check network/backend or required fields.");
+      console.error("=== REGISTRATION ERROR ===");
+      console.error("Full error:", err);
+      console.error("Response data:", err.response?.data);
+      console.error("Response status:", err.response?.status);
+      
+      let errorMessage = "Registration failed. Please check your information.";
+      if (err.response?.data) {
+        if (typeof err.response.data === 'object') {
+          errorMessage = Object.entries(err.response.data)
+            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+            .join('\n');
+        } else {
+          errorMessage = err.response.data;
+        }
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      Alert.alert("Registration Failed", errorMessage);
     } finally {
       setSubmitting(false);
     }
