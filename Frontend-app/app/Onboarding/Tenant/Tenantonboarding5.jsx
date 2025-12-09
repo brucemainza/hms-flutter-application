@@ -7,11 +7,46 @@ import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { registerTenant, setAuthTokens, loginRequest } from "../../lib/api";
 
+// Helper to pretty-print DRF validation errors
+function formatBackendErrors(err) {
+  const data = err?.response?.data;
+  if (!data) return err?.message || "Unknown error";
+  try {
+    // flatten { field: [messages] } into "field: msg"
+    const lines = Object.entries(data).map(([k, v]) => {
+      const msg = Array.isArray(v) ? v.join("; ") : String(v);
+      return `${k}: ${msg}`;
+    });
+    return lines.join("\n");
+  } catch {
+    return JSON.stringify(data);
+  }
+}
+
+
+
 export default function Tenantonboarding5() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
   const [submitting, setSubmitting] = useState(false);
+
+  // Define helpers BEFORE useMemo and handleConfirm
+  const asString = (v) => (Array.isArray(v) ? v[0] : v);
+  const orUndefined = (v) => {
+    const s = asString(v);
+    return s === undefined || s === null || s === "" ? undefined : s;
+  };
+  const toDateYmd = (v) => {
+    const s = asString(v);
+    if (!s) return undefined;
+    // If already YYYY-MM-DD (no slashes), keep it
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    // Convert DD/MM/YYYY or DD-MM-YYYY to YYYY-MM-DD
+    const m = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    return s; // fallback
+  };
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -19,45 +54,64 @@ export default function Tenantonboarding5() {
     try {
       setSubmitting(true);
 
-      // Build complete registration payload
+      // Normalize ALL values before building payload
+      const username = asString(params.username);
+      const email = asString(params.email);
+      const password = asString(params.password);
+      const name = asString(params.name);
+      const idType = asString(params.idType);
+      const nrc = asString(params.nrc);
+      const passport = asString(params.passport);
+      const dob = toDateYmd(params.dob);
+      const gender = asString(params.gender)?.toLowerCase();
+      const phone = asString(params.phone);
+      const alternativePhone = orUndefined(params.alternativePhone);
+      const residence = asString(params.residence);
+      const emergencyName = asString(params.emergencyName);
+      const emergencyPhone = asString(params.emergencyPhone);
+      const institution = asString(params.institution);
+      const program = asString(params.program);
+      const profileImage = asString(params.profileImage);
+      const studentIdImage = asString(params.studentIdImage);
+
+      // Build payload from normalized variables
       const payload = {
-        username: params.username,
-        email: params.email,
-        password: params.password,
-        name: params.name,
-        id_type: params.idType, // "nrc" or "passport"
-        nrc_number: params.idType === "nrc" ? params.nrc : undefined,
-        passport_number: params.idType === "passport" ? params.passport : undefined,
-        dob: params.dob,
-        gender: params.gender || undefined,
-        phone: params.phone,
-        alternative_phone: params.alternativePhone || undefined,
-        residence: params.residence,
-        emergency_contact_name: params.emergencyName,
-        emergency_contact_phone: params.emergencyPhone,
-        institution: params.institution,
-        program: params.program,
+        username,
+        email,
+        password,
+        confirm_password: password,
+        name,
+        id_type: idType,
+        nrc_number: idType === "nrc" ? nrc : undefined,
+        passport_number: idType === "passport" ? passport : undefined,
+        dob,
+        gender,
+        phone,
+        alternative_phone: alternativePhone,
+        residence,
+        emergency_contact_name: emergencyName,
+        emergency_contact_phone: emergencyPhone,
+        institution,
+        program,
       };
 
-      // Call registerTenant with profile image and student ID
-      const resp = await registerTenant(
-        payload,
-        params.profileImage || null,
-        params.studentIdImage || null
-      );
+      const profileImageUri = asString(params.profileImage) || null;
+      const studentIdImageUri = asString(params.studentIdImage) || null;
 
-      // If backend returns tokens, store them
+      console.log("Payload before registerTenant:", payload); // debug
+
+      const resp = await registerTenant(payload, profileImageUri, studentIdImageUri);
+
       if (resp?.data?.access && resp?.data?.refresh) {
         await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
-      } else if (params.username && params.password) {
-        // Otherwise attempt login
-        await loginRequest(params.username, params.password);
+      } else if (payload.username && payload.password) {
+        await loginRequest(payload.username, payload.password);
       }
 
       router.push("/Onboarding/Tenant/Tenantonboardingcongrats");
     } catch (err) {
-      console.error(err);
-      Alert.alert("Registration failed", err.response?.data?.detail || "Check network/backend or required fields.");
+      console.error("Registration failed:", err.response?.status, err.response?.data || err.message);
+      Alert.alert("Registration failed", formatBackendErrors(err));
     } finally {
       setSubmitting(false);
     }

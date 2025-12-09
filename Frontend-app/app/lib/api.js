@@ -11,7 +11,18 @@ const DEFAULT_DEV_URLS = [
 ];
 
 const API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000";
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.1.165:8000";
+
+// quick server reachability check (call from a debug screen)
+export async function checkServer(){
+  try{
+    const res = await axios.get(`${API_BASE}/api/hostel_blocks/`, { timeout: 5000 });
+    console.log("Server reacheable:", res.status);
+    return true;
+  } catch (err) {
+    console.log("Server check failed:", err.message || err);
+  }
+}
 
 const client = axios.create({
   baseURL: API_BASE,
@@ -104,7 +115,12 @@ export async function loginRequest(username, password) {
 
 export async function logoutRequest() {
   try {
-    await client.post("/api/auth/logout/");
+    const refresh = await SecureStore.getItemAsync("refreshToken");
+    if (refresh) {
+      await client.post("/api/auth/logout/", { refresh });
+    } else {
+      await client.post("/api/auth/logout/");
+    }
   } catch (e) {
     // ignore backend errors on logout
   } finally {
@@ -132,41 +148,52 @@ export async function registerLandlord(payload = {}, imageUri = null) {
 }
  
 export async function registerTenant(payload = {}, profileImageUri = null, studentIdImageUri = null) {
-   if (profileImageUri || studentIdImageUri) {
-     const fd = new FormData();
-     
-     // Append all payload fields
-     Object.keys(payload).forEach((k) => {
-       if (payload[k] !== undefined && payload[k] !== null) {
-         fd.append(k, payload[k]);
-       }
-     });
-     
-     // Append profile image
-     if (profileImageUri) {
-       fd.append("profile_image", {
-         uri: profileImageUri,
-         name: "profile.jpg",
-         type: "image/jpeg",
-       });
-     }
-     
-     // Append student ID image
-     if (studentIdImageUri) {
-       fd.append("student_id_image", {
-         uri: studentIdImageUri,
-         name: "student_id.jpg",
-         type: "image/jpeg",
-       });
-     }
- 
-    return axios.post(`${API_BASE}/api/register/tenant/`, fd, {
-       headers: { "Content-Type": "multipart/form-data" },
-     });
-   }
-   
-  return axios.post(`${API_BASE}/api/register/tenant/`, payload);
- }
+  //Map UI keys to backend keys
+  const data = {
+    username: payload.username,
+    email: payload.email,
+    password: payload.password,
+    password2: payload.confirm_password || payload.password2,
+    name: payload.name,
+    dob: payload.dob,                // must be YYYY-MM-DD
+    gender: payload.gender,          // "male" | "female"
+    phone: payload.phone,
+    address: payload.residence || payload.address,
+    emergencyName: payload.emergency_contact_name || payload.emergencyName,
+    emergencyCont: payload.emergency_contact_phone || payload.emergencyCont,
+    nrc_number: payload.nrc_number || payload.nrc,
+    university: payload.institution || payload.university,
+    study_program: payload.program || payload.study_program,
+    role: "student",
+  };
+
+  const hasFiles = !!(profileImageUri || studentIdImageUri);
+  if (hasFiles) {
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) form.append(k, String(v));
+    });
+    if (profileImageUri) {
+      form.append("profile_image",{
+        uri: profileImageUri,
+        name: "profile.jpg",
+        type: "image/jpeg",
+      });
+    }
+    if (studentIdImageUri) {
+      form.append("student_id_image", {
+        uri: studentIdImageUri,
+        name: "student_id.jpg",
+        type: "image/jpeg"
+      });
+    }
+    return client.post("/api/register/tenant/", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+
+  return client.post("/api/register/tenant/", data);
+}
  
  // Profile helpers
 export function getProfile() {
