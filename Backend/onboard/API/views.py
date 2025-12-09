@@ -11,6 +11,7 @@ from ..service import assign_bedspace_to_user as assign_bedspace
 from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.apps import apps
+from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 
 class OnboardingOptionsView(APIView):
     permission_classes = [AllowAny]
@@ -264,40 +265,42 @@ class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsLandlordUser]
 
 # This is so that users can view their own profile andcalso update it.
-
 class UserProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSignupSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     def get_object(self):
         return self.request.user
 
 class TenantRegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny,)
     serializer_class = UserSignupSerializer
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
 
-    def perform_create(self, serializer):
-        data = serializer.validated_data.copy()
-        # server-enforced role for tenant
-        data['role'] = 'student'
-        serializer.save(role='student')
+    def create(self, request, *args, **kwargs):
+        raw = request.data.copy()
+        data = {}
+        if hasattr(raw, "lists"):
+            for key, values in raw.lists():
+                data[key] = values[-1] if isinstance(values, list) else values
+        else:
+            data = dict(raw)
+        data["role"] = "student"
 
-    def get(self, request, *args, **kwargs):
-        #return onboarding metadata for tenant registration
-        resp = OnboardingOptionsView().get(request)
-        role_data = resp.data.get('roles', {}).get('student', {})
-        return Response(role_data, status=status.HTTP_200_OK)
-
-    def post(self, request, *args, **kwargs):
-        data = request.data.copy()
-        data['role'] = 'student' # server-enforced role
-        serializer = UserSignupSerializer(data=data, context={'request': request})
+        serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response({"detail": "Tenant registered successfully"}, status=status.HTTP_201_CREATED)
+        user = serializer.save()
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {"detail": "Tenant registered successfully",
+             "access": str(refresh.access_token),
+             "refresh": str(refresh)},
+            status=status.HTTP_201_CREATED,
+        )
 
 class LandlordRegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny,)
     serializer_class = UserSignupSerializer
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
 
     def perform_create(self, serializer):
         # server-enforced role for landlord
@@ -315,4 +318,13 @@ class LandlordRegisterView(generics.CreateAPIView):
         serializer = UserSignupSerializer(data=data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        return Response({'detail': 'Landlord registered - pending verification'}, status=status.HTTP_201_CREATED)
+        
+        # Issue tokens immediately and return them
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "detail": "Landlord registered successfully",
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+            }, status=status.HTTP_201_CREATED,
+        )

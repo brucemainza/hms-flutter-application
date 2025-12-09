@@ -39,6 +39,7 @@ ALLOWED_HOSTS = [
     # include testserver host so Django test client and interactive APIClient requests work
     "testserver",
     "192.168.0.190",
+    "192.186.1.165"
 ]
 
 
@@ -66,6 +67,7 @@ CORS_ALLOWED_ORIGINS = [
      "http://192.168.0.15:19000",   # Expo dev server (if using Expo web)
     "http://192.168.0.15:19001",
     "http://192.168.0.190:8000",
+    "http://192.168.1.165:19001",
 ]
 AUTH_USER_MODEL = 'onboard.User'
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
@@ -91,10 +93,10 @@ SIMPLE_JWT = {
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

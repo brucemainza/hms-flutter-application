@@ -30,63 +30,47 @@ def assign_landlord_permissions(user):
 class UserSignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
     password2 = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+    confirm_password = serializers.CharField(write_only=True, required=False)
     class Meta:
         model = User
-        fields = ['name', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 
-                  'address', 'university', 'studentid', 'profile_picture','ownership_proof', 'role',
-                  'password', 'password2'
+        fields = ['name','username', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
+                  'address', 'nrc_number', 'university', 'studentid', 'profile_picture','ownership_proof', 'role',
+                  'password', 'password2', 'confirm_password'
                   ]
-
-    def validate(self, data):
-        # password match + strength
-        pw = data.get('password')
-        pw2 = data.get('password2')
+    
+    def to_internal_value(self, data):
+        d = dict(data)
+        d.setdefault("password2", d.get("confirm_password"))
+        d.setdefault("address", d.get("residence"))
+        d.setdefault("emergencyName", d.get("emergency_contact_name"))
+        d.setdefault("emergencyCont", d.get("emergency_contact_phone"))
+        d.setdefault("nrc_number", d.get("nrc"))
+        d.setdefault("university", d.get("institution"))
+        d.setdefault("study_program", d.get("program"))
+        d.setdefault("profile_picture", d.get("profile_image"))
+        d.setdefault("studentid", d.get("student_id_image"))
+        return super().to_internal_value(d)
+    
+    def validate(self, attrs):
+        pw = attrs.get("password")
+        pw2 = attrs.get("password2") or attrs.get("confirm_password")
+        if not pw:
+            raise serializers.ValidationError({"password": "This field is required."})
         if pw != pw2:
             raise serializers.ValidationError({"password2": "Passwords do not match."})
-        validate_password(pw, user=User(email=data.get('email')))
-        if not data.get('password'):
-            raise serializers.ValidationError({'password': 'This field is required.'})
-
-        # role-based required fields validation
-        # NOTE: role may be injected by the view (perform_create). Only run role-specific
-        # required-field checks when role is present in incoming data.
-        role = data.get('role', None)
-        if role == 'student':
-            required_fields = ['name','email','university','emergencyCont', 'dob', 'gender']
-            for field in required_fields:
-                if not data.get(field):
-                    raise serializers.ValidationError({field: f"{field} is required for students."})
-        elif role == 'SuperAdmin':
-            #Add any specific validations for SuperAdmin if needed
-            required_fields = ['name', 'ownership_proof']
-            for field in required_fields:
-                if not data.get(field):
-                    raise serializers.ValidationError({field: f"{field} is required for SuperAdmin."})
-        return data
+        validate_password(pw)
+        return attrs
     
-    def create(self, validated_data):
-        password = validated_data.pop('password', None)
-        validated_data.pop('password2', None)
-        role = validated_data.get('role')
-        user = super().create(validated_data)
-        if password:
-            user.set_password(password)
-            user.save()
-
-        #Group assignment
-        # Map app role -> Canonical group name
-        if role == 'student':
-            group_name = 'Tenant'
-        elif role == 'SuperAdmin':
-            group_name = 'Landlord'
-        else:
-            group_name = None
-
-        if group_name:
-            group, _ = Group.objects.get_or_create(name=group_name)
-            user.groups.add(group)
-            if role == 'SuperAdmin':
-                assign_landlord_permissions(user)
+    def create(self, validated):
+        validated.pop("password2", None)
+        validated.pop("confirm_password", None)
+        password = validated.pop("password")
+        if not validated.get("username"):
+            base = (validated.get("email") or "user").split("@")[0]
+            validated["username"] = base
+        user = super().create(validated)
+        user.set_password(password)
+        user.save()
         return user
     
 #PasswordSetupSerializer removed - Signup uses password + password2 in UserSignupSerializer.
@@ -221,4 +205,3 @@ class BedspaceSerializer(serializers.ModelSerializer):
         if not occupant or not getattr(occupant, 'gender', None):
             raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
         return data
-
