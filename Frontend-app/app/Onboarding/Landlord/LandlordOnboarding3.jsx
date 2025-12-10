@@ -168,6 +168,7 @@ export default function LandlordOnboarding3() {
       ...params,
       username,
       password,
+      password2: confirmPassword,
     };
 
     // If coming from review, go back to review; otherwise continue to next step
@@ -193,94 +194,258 @@ export default function LandlordOnboarding3() {
     );
   };
 
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <HeaderBack onPress={() => router.back()} />
-        <View style={styles.container}>
-          <ProgressBar step={3} total={4} />
-          <Text style={styles.header}>Login Credentials</Text>
-          <Text style={styles.sub}>Create a username and secure password to finalize your account setup.</Text>
-
-          <Text style={styles.fieldLabel}>Username</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[styles.input, usernameError && styles.inputError, { borderColor: usernameError ? "#ef4444" : colors.border }]}
-              placeholder="Choose a username"
-              placeholderTextColor={colors.placeholder}
-              value={username}
-              onChangeText={handleUsernameChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {isCheckingUsername && (
-              <View style={styles.checkingIndicator}>
-                <MaterialIcons name="hourglass-empty" size={20} color={colors.textMuted} />
-              </View>
-            )}
-            {username && !usernameError && !isCheckingUsername && (
-              <View style={styles.checkIndicator}>
-                <MaterialIcons name="check-circle" size={20} color="#10b981" />
-              </View>
-            )}
-          </View>
-          {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
-          {username && !usernameError && <Text style={styles.helpText}>Username is available</Text>}
-
-          <Text style={styles.fieldLabel}>Create Password</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[styles.input, passwordError && styles.inputError, { borderColor: passwordError ? "#ef4444" : colors.border }]}
-              placeholder="Create a password"
-              placeholderTextColor={colors.placeholder}
-              value={password}
-              onChangeText={handlePasswordChange}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword((s) => !s)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <MaterialIcons name={showPassword ? "visibility" : "visibility-off"} size={22} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-          {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
-
-          {password && (
-            <View style={styles.strengthContainer}>
-              <View style={styles.strengthBar}>
-                <View style={[styles.strengthFill, { width: `${(passwordStrength.score / 5) * 100}%`, backgroundColor: passwordStrength.strengthColor }]} />
-              </View>
-              <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>{passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}</Text>
-            </View>
-          )}
-
-          <Text style={styles.fieldLabel}>Confirm Password</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[styles.input, confirmPasswordError && styles.inputError, { borderColor: confirmPasswordError ? "#ef4444" : colors.border }]}
-              placeholder="Confirm your password"
-              placeholderTextColor={colors.placeholder}
-              value={confirmPassword}
-              onChangeText={handleConfirmPasswordChange}
-              secureTextEntry={!showConfirmPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setShowConfirmPassword((s) => !s)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <MaterialIcons name={showConfirmPassword ? "visibility" : "visibility-off"} size={22} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-          {confirmPasswordError ? <Text style={styles.errorText}>{confirmPasswordError}</Text> : null}
-          {confirmPassword && password === confirmPassword && !confirmPasswordError && <Text style={styles.helpText}>Passwords match</Text>}
-
-          <TouchableOpacity style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]} onPress={handleNext} disabled={!isFormValid()}>
-            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-}
+ return (
+     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+       <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+         <HeaderBack onPress={() => router.back()} />
+         <View style={styles.container}>
+           <ProgressBar step={4} total={5} />
+           <Text style={styles.header}>Create Account</Text>
+           <Text style={styles.sub}>
+             Choose a username and create a secure password to complete your account setup.
+           </Text>
+ 
+           <Text style={styles.fieldLabel}>Username</Text>
+           <View style={styles.inputContainer}>
+             <TextInput
+               style={[
+                 styles.input,
+                 usernameError && styles.inputError,
+                 { borderColor: usernameError ? "#ef4444" : colors.border },
+               ]}
+               placeholder="Choose a username"
+               placeholderTextColor={colors.placeholder}
+               value={username}
+               onChangeText={handleUsernameChange}
+               autoCapitalize="none"
+               autoCorrect={false}
+             />
+             {isCheckingUsername && (
+               <View style={styles.checkingIndicator}>
+                 <MaterialIcons name="hourglass-empty" size={20} color={colors.textMuted} />
+               </View>
+             )}
+             {username && !usernameError && !isCheckingUsername && (
+               <View style={styles.checkIndicator}>
+                 <MaterialIcons name="check-circle" size={20} color="#10b981" />
+               </View>
+             )}
+           </View>
+           {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
+           {username && !usernameError && (
+             <Text style={styles.helpText}>Username is available</Text>
+           )}
+ 
+           <Text style={styles.fieldLabel}>Create Password</Text>
+           <View style={styles.inputContainer}>
+             <TextInput
+               style={[
+                 styles.input,
+                 passwordError && styles.inputError,
+                 { borderColor: passwordError ? "#ef4444" : colors.border },
+               ]}
+               placeholder="Create a password"
+               placeholderTextColor={colors.placeholder}
+               value={password}
+               onChangeText={handlePasswordChange}
+               secureTextEntry={!showPassword}
+               autoCapitalize="none"
+               autoCorrect={false}
+             />
+             <TouchableOpacity
+               style={styles.eyeIcon}
+               onPress={() => setShowPassword((s) => !s)}
+             >
+               <MaterialIcons
+                 name={showPassword ? "visibility" : "visibility-off"}
+                 size={22}
+                 color={colors.textMuted}
+               />
+             </TouchableOpacity>
+           </View>
+           {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
+ 
+           {/* Password Strength Indicator */}
+           {password && (
+             <View style={styles.strengthContainer}>
+               <View style={styles.strengthBar}>
+                 <View
+                   style={[
+                     styles.strengthFill,
+                     {
+                       width: `${(passwordStrength.score / 5) * 100}%`,
+                       backgroundColor: passwordStrength.strengthColor,
+                     },
+                   ]}
+                 />
+               </View>
+               <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>
+                 {passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}
+               </Text>
+             </View>
+           )}
+ 
+           {/* Password Requirements */}
+           {password && (
+             <View style={styles.requirementsContainer}>
+               <Text style={styles.requirementsTitle}>Password must contain:</Text>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={passwordStrength.checks.length ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={passwordStrength.checks.length ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: passwordStrength.checks.length ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   At least 8 characters
+                 </Text>
+               </View>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={passwordStrength.checks.uppercase ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   One uppercase letter
+                 </Text>
+               </View>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={passwordStrength.checks.lowercase ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   One lowercase letter
+                 </Text>
+               </View>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={passwordStrength.checks.number ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={passwordStrength.checks.number ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: passwordStrength.checks.number ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   One number
+                 </Text>
+               </View>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={passwordStrength.checks.special ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={passwordStrength.checks.special ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: passwordStrength.checks.special ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   One special character
+                 </Text>
+               </View>
+               <View style={styles.requirementItem}>
+                 <MaterialIcons
+                   name={hasUniqueCharacters(password) ? "check-circle" : "radio-button-unchecked"}
+                   size={16}
+                   color={hasUniqueCharacters(password) ? "#10b981" : colors.textMuted}
+                 />
+                 <Text
+                   style={[
+                     styles.requirementText,
+                     {
+                       color: hasUniqueCharacters(password) ? "#10b981" : colors.textMuted,
+                     },
+                   ]}
+                 >
+                   At least 4 unique characters
+                 </Text>
+               </View>
+             </View>
+           )}
+ 
+           <Text style={styles.fieldLabel}>Confirm Password</Text>
+           <View style={styles.inputContainer}>
+             <TextInput
+               style={[
+                 styles.input,
+                 confirmPasswordError && styles.inputError,
+                 { borderColor: confirmPasswordError ? "#ef4444" : colors.border },
+               ]}
+               placeholder="Confirm your password"
+               placeholderTextColor={colors.placeholder}
+               value={confirmPassword}
+               onChangeText={handleConfirmPasswordChange}
+               secureTextEntry={!showConfirmPassword}
+               autoCapitalize="none"
+               autoCorrect={false}
+             />
+             <TouchableOpacity
+               style={styles.eyeIcon}
+               onPress={() => setShowConfirmPassword((s) => !s)}
+             >
+               <MaterialIcons
+                 name={showConfirmPassword ? "visibility" : "visibility-off"}
+                 size={22}
+                 color={colors.textMuted}
+               />
+             </TouchableOpacity>
+           </View>
+           {confirmPasswordError ? (
+             <Text style={styles.errorText}>{confirmPasswordError}</Text>
+           ) : null}
+           {confirmPassword && password === confirmPassword && !confirmPasswordError && (
+             <Text style={styles.helpText}>Passwords match</Text>
+           )}
+ 
+           <TouchableOpacity
+             style={[
+               styles.next,
+               {
+                 backgroundColor: isFormValid() ? colors.primary : colors.border,
+                 opacity: isFormValid() ? 1 : 0.6,
+               },
+             ]}
+             onPress={handleNext}
+             disabled={!isFormValid()}
+           >
+             <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
+           </TouchableOpacity>
+         </View>
+       </ScrollView>
+     </KeyboardAvoidingView>
+   );
+ }
 
 function createStyles(colors) {
   return StyleSheet.create({

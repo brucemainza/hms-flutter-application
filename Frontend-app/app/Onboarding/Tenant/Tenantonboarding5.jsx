@@ -76,7 +76,14 @@ export default function Tenantonboarding5() {
         await loginRequest(params.username, params.password);
       }
 
-      router.push("/Onboarding/Tenant/Tenantonboardingcongrats");
+      // Navigate to congratulations screen (no auto-redirect to home)
+      router.push({
+        pathname: "/Onboarding/Tenant/Tenantonboardingcongrats",
+        params: {
+          username: params.username,
+          name: params.name,
+        }
+      });
     } catch (err) {
       console.error("=== REGISTRATION ERROR ===");
       console.error("Full error:", err);

@@ -205,3 +205,4 @@ class BedspaceSerializer(serializers.ModelSerializer):
         if not occupant or not getattr(occupant, 'gender', None):
             raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
         return data
+

@@ -127,24 +127,120 @@ export async function logoutRequest() {
   }
 }
 
-// Registers (handle JSON or multipart if imageUri provided)
-export async function registerLandlord(payload = {}, imageUri = null) {
-  if (imageUri) {
-    const fd = new FormData();
-    Object.keys(payload).forEach((k) => {
-      if (payload[k] !== undefined && payload[k] !== null) fd.append(k, payload[k]);
+// Register Landlord function - enhanced to match registerTenant
+export async function registerLandlord(payload = {}, profileImageUri = null) {
+  try {
+    console.log("=== REGISTER LANDLORD ===");
+    console.log("Original payload:", payload);
+    
+    // Create a clean copy and ensure all values are proper strings (not arrays)
+    const registrationPayload = {};
+    Object.keys(payload).forEach(k => {
+      let value = payload[k];
+      
+      // Handle array values (shouldn't happen but just in case)
+      if (Array.isArray(value)) {
+        value = value[0] || '';
+      }
+      
+      // Convert to string and trim whitespace
+      if (value !== undefined && value !== null) {
+        registrationPayload[k] = String(value).trim();
+      }
     });
-    fd.append("profile_image", {
-      uri: imageUri,
-      name: "profile.jpg",
-      type: "image/jpeg",
-    });
-    // use client so baseURL and interceptors are applied
-    return client.post(`/api/register/landlord/`, fd, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    
+    console.log("Processed payload:", registrationPayload);
+    
+    if (profileImageUri) {
+      const fd = new FormData();
+
+      // Append all payload fields as strings (one by one, carefully)
+      Object.entries(registrationPayload).forEach(([key, value]) => {
+        if (value && value !== "") {
+          fd.append(key, value);
+          console.log(`FormData field: ${key} = ${value}`);
+        }
+      });
+
+     // Append profile picture if exists
+      if (profileImageUri) {
+        console.log("Adding profile picture...");
+        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        const file = {
+          uri: profileImageUri,
+          name: filename,
+          type: type,
+        };
+        
+        fd.append("profile_picture", file);
+        console.log(`Added profile_picture: ${filename}`);
+      }
+
+      console.log("Sending FormData request...");
+      
+      // Use simple axios call without client for file uploads
+      return await axios({
+        method: 'post',
+        url: `${API_BASE}/api/register/landlord/`,
+        data: fd,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Accept': 'application/json',
+        },
+        timeout: 30000,
+      });
+    }
+
+    // If no images, send as JSON
+    console.log("Sending JSON request...");
+    return await client.post(`/api/register/landlord/`, registrationPayload);
+    
+  } catch (error) {
+    console.error("❌ REGISTER LANDLORD ERROR");
+    
+    // Extract more detailed error information
+    let errorDetails = {
+      message: error.message,
+      code: error.code,
+    };
+    
+    if (error.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.headers = error.response.headers;
+      
+      // Try to parse the response data
+      if (error.response.data) {
+        if (typeof error.response.data === 'string') {
+          // Check if it's HTML error page
+          if (error.response.data.includes('<!doctype html>')) {
+            // Extract text from HTML if possible
+            const match = error.response.data.match(/<h1[^>]*>([^<]+)<\/h1>/);
+            errorDetails.data = match ? match[1] : 'HTML Error Page';
+          } else {
+            errorDetails.data = error.response.data;
+          }
+        } else {
+          errorDetails.data = error.response.data;
+        }
+      }
+      
+      // Try to get response text
+      if (error.response.request && error.response.request._response) {
+        errorDetails.rawResponse = error.response.request._response.substring(0, 500);
+      }
+    } else if (error.request) {
+      errorDetails.request = 'No response received from server';
+    }
+    
+    console.error("Error details:", JSON.stringify(errorDetails, null, 2));
+    
+    // Create a more informative error
+    const enhancedError = new Error(`Landlord registration failed: ${errorDetails.message}`);
+    enhancedError.details = errorDetails;
+    throw enhancedError;
   }
-  return client.post(`/api/register/landlord/`, payload);
 }
  
 export async function registerTenant(payload = {}, profileImageUri = null, studentIdImageUri = null) {
@@ -152,14 +248,19 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
     console.log("=== REGISTER TENANT ===");
     console.log("Original payload:", payload);
     
-    // Create a clean copy WITHOUT modifying the username
-    const registrationPayload = { ...payload };
-    
-    // Don't modify the username here - let Django handle validation
-    // Just ensure all values are strings for FormData
-    Object.keys(registrationPayload).forEach(k => {
-      if (registrationPayload[k] !== undefined && registrationPayload[k] !== null) {
-        registrationPayload[k] = String(registrationPayload[k]);
+    // Create a clean copy and ensure all values are proper strings (not arrays)
+    const registrationPayload = {};
+    Object.keys(payload).forEach(k => {
+      let value = payload[k];
+      
+      // Handle array values (shouldn't happen but just in case)
+      if (Array.isArray(value)) {
+        value = value[0] || '';
+      }
+      
+      // Convert to string and trim whitespace
+      if (value !== undefined && value !== null) {
+        registrationPayload[k] = String(value).trim();
       }
     });
     
@@ -168,11 +269,11 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
     if (profileImageUri || studentIdImageUri) {
       const fd = new FormData();
 
-      // Append all payload fields as strings
-      Object.keys(registrationPayload).forEach((k) => {
-        if (registrationPayload[k] !== undefined && registrationPayload[k] !== null && registrationPayload[k] !== "") {
-          fd.append(k, registrationPayload[k]);
-          console.log(`FormData field: ${k} = ${registrationPayload[k]}`);
+      // Append all payload fields as strings (one by one, carefully)
+      Object.entries(registrationPayload).forEach(([key, value]) => {
+        if (value && value !== "") {
+          fd.append(key, value);
+          console.log(`FormData field: ${key} = ${value}`);
         }
       });
 
@@ -182,11 +283,13 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
         const filename = profileImageUri.split('/').pop() || 'profile.jpg';
         const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
         
-        fd.append("profile_picture", {
+        const file = {
           uri: profileImageUri,
           name: filename,
           type: type,
-        });
+        };
+        
+        fd.append("profile_picture", file);
         console.log(`Added profile_picture: ${filename}`);
       }
 
@@ -196,11 +299,13 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
         const filename = studentIdImageUri.split('/').pop() || 'student_id.jpg';
         const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
         
-        fd.append("studentid", {
+        const file = {
           uri: studentIdImageUri,
           name: filename,
           type: type,
-        });
+        };
+        
+        fd.append("studentid", file);
         console.log(`Added studentid: ${filename}`);
       }
 

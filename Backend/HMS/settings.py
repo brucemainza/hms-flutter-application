@@ -31,7 +31,7 @@ MAX_IMAGE_SIZE_MB = 5 * 1024 * 1024  # 5 MB
 SECRET_KEY = 'django-insecure-fyov1s6+8py9_$cj4i*i)l*)2p@@+j)(it*%xz5l9etg3tdpr$'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
 ALLOWED_HOSTS = [
     "localhost",
@@ -39,7 +39,7 @@ ALLOWED_HOSTS = [
     # include testserver host so Django test client and interactive APIClient requests work
     "testserver",
     "192.168.0.190",
-    "192.186.1.165"
+    "192.168.1.165",
 ]
 
 
