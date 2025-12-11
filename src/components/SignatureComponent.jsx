@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { Label } from "./ui/label";
 import { X, Pencil, Upload, ImageIcon } from "lucide-react";
 
 export default function SignatureComponent({ onSaveSignature }) {
@@ -372,12 +373,12 @@ export default function SignatureComponent({ onSaveSignature }) {
             checked={agreedToTerms}
             onCheckedChange={(checked) => setAgreedToTerms(checked)}
           />
-          <label
+          <Label
             htmlFor="terms"
             className="text-xs sm:text-sm text-muted-foreground cursor-pointer"
           >
             I understand this is a legal representation of my signature.
-          </label>
+          </Label>
         </div>
       </div>
     </div>

@@ -131,7 +131,7 @@ export default function ConfirmationModalComponent({
             <ContactComponent
               label="Emergency Contact Phone"
               name="emergencyContactPhone"
-              value={data.emergencyContactPhone}
+              value={data.emergencyContact}
               onChange={handleChange}
             />
 
