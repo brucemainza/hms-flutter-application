@@ -15,17 +15,17 @@ import { useTheme } from "../contexts/ThemeContext";
 import HeaderBack from "../components/HeaderBack";
             
 const OPTIONS = [
+   {
+    id: "tenant",
+    icon: "person-outline",
+    title: "Tenant",
+    desc: "I'm looking for a hostel/room.",
+  },
   {
     id: "landlord",
     icon: "home-outline",
     title: "Landlord",
     desc: "I manage or own one or more hostels.",
-  },
-  {
-    id: "tenant",
-    icon: "person-outline",
-    title: "Tenant",
-    desc: "I'm looking for a hostel/room.",
   },
 ];
 

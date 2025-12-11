@@ -28,6 +28,8 @@ export default function LandlordOnboarding1() {
   const [passport, setPassport] = useState(params.passport || "");
   const [gender, setGender] = useState(params.gender || "");
   const [phone, setPhone] = useState(params.phone || "");
+  const [email, setEmail] = useState(params.email || "");
+  const [emailError, setEmailError] = useState("");
   const [profileImage, setProfileImage] = useState(params.profile_picture || params.profileImage || null);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
@@ -36,6 +38,11 @@ export default function LandlordOnboarding1() {
   const [idType, setIdType] = useState(params.idType || "nrc"); // "nrc" or "passport"
 
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+   const handleEmailChange = (text) => {
+    setEmail(text);
+    setEmailError(text && !/^\S+@\S+\.\S+$/.test(text.trim()) ? "Invalid email format" : "");
+  };
 
   const pickImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -91,7 +98,8 @@ export default function LandlordOnboarding1() {
     const idValid = idType === "nrc" ? (nrc && !nrcError) : (passport && passport.trim() !== "");
     const phoneValid = phone && phone.length === 10 && !phoneError;
     const genderValid = gender && gender.trim() !== "";
-    return nameValid && idValid && phoneValid && genderValid;
+    const emailValid = email && /^\S+@\S+\.\S+$/.test(email.trim());
+    return nameValid && idValid && phoneValid && genderValid && emailValid;
   };
 
   return (
@@ -100,8 +108,8 @@ export default function LandlordOnboarding1() {
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
           <ProgressBar step={1} total={4} />
-          <Text style={styles.header}>Personal Details</Text>
-          <Text style={styles.sub}>Let's verify your identity to ensure secure account management.</Text>
+          <Text style={styles.header}>About You</Text>
+          <Text style={styles.sub}>Let's set up your Landlord profile so your hostel listings are verified and trusted.</Text>
 
           <Text style={styles.fieldLabel}>Upload Profile Picture</Text>
           <View style={styles.uploadBox}>
@@ -113,7 +121,17 @@ export default function LandlordOnboarding1() {
             <TouchableOpacity style={styles.takeBtn} onPress={takePicture}>
               <Text style={styles.takeBtnText}>Take Picture</Text>
             </TouchableOpacity>
-            {profileImage && <Image source={{ uri: profileImage }} style={styles.profilePreview} />}
+            {profileImage && (
+              <View style={styles.imageContainer}>
+                <Image source={{ uri: profileImage }} style={styles.profilePreview} />
+                <TouchableOpacity 
+                  style={styles.cancelButton}
+                  onPress={() => setProfileImage(null)}
+                >
+                  <MaterialIcons name="close" size={20} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <Text style={styles.fieldLabel}>Full Name</Text>
@@ -218,6 +236,18 @@ export default function LandlordOnboarding1() {
           />
           {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
+          <Text style={styles.fieldLabel}>Email Address</Text>
+                    <TextInput
+                      style={[styles.input, emailError && { borderColor: "#ef4444" }]}
+                      placeholder="Email Address"
+                      placeholderTextColor={colors.placeholder}
+                      value={email}
+                      onChangeText={handleEmailChange}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                    {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
+
           <TouchableOpacity
             style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
             onPress={() => {
@@ -230,6 +260,7 @@ export default function LandlordOnboarding1() {
                 idType,
                 gender,
                 phone,
+                email,
                 profile_picture: profileImage,
               };
               // If coming from review, go back to review; otherwise continue to next step
@@ -262,7 +293,9 @@ function createStyles(colors) {
     uploadText: { color: colors.textMuted, fontSize: 13, marginBottom: 2 },
     takeBtn: { backgroundColor: colors.primary, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 24, marginTop: 2 },
     takeBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-    profilePreview: { width: 60, height: 60, borderRadius: 30, marginTop: 10, borderWidth: 2, borderColor: colors.primary },
+    imageContainer: { position: "relative", alignItems: "center", justifyContent: "center", marginTop: 16 },
+    profilePreview: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: colors.primary },
+    cancelButton: { position: "absolute", top: -8, right: -8, backgroundColor: "#265a96ff", borderRadius: 20, width: 32, height: 32, justifyContent: "center", alignItems: "center" },
     input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 6 },
     row: { flexDirection: "row", marginBottom: 12 },
     smallInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, minHeight: 48 },

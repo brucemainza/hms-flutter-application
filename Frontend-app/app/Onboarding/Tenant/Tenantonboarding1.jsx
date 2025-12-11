@@ -118,7 +118,17 @@ export default function TenantOnboarding1() {
             <TouchableOpacity style={styles.takeBtn} onPress={takePicture}>
               <Text style={styles.takeBtnText}>Take Picture</Text>
             </TouchableOpacity>
-            {profileImage && <Image source={{ uri: profileImage }} style={styles.profilePreview} />}
+            {profileImage && (
+              <View style={styles.imageContainer}>
+                <Image source={{ uri: profileImage }} style={styles.profilePreview} />
+                <TouchableOpacity 
+                  style={styles.cancelButton}
+                  onPress={() => setProfileImage(null)}
+                >
+                  <MaterialIcons name="close" size={20} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <Text style={styles.fieldLabel}>Full Name</Text>
@@ -267,7 +277,9 @@ function createStyles(colors) {
     uploadText: { color: colors.textMuted, fontSize: 13, marginBottom: 2 },
     takeBtn: { backgroundColor: colors.primary, borderRadius: 6, paddingVertical: 8, paddingHorizontal: 24, marginTop: 2 },
     takeBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-    profilePreview: { width: 60, height: 60, borderRadius: 30, marginTop: 10, borderWidth: 2, borderColor: colors.primary },
+    imageContainer: { position: "relative", alignItems: "center", justifyContent: "center", marginTop: 16 },
+    profilePreview: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: colors.primary },
+    cancelButton: { position: "absolute", top: -8, right: -8, backgroundColor: "#265a96ff", borderRadius: 20, width: 32, height: 32, justifyContent: "center", alignItems: "center" },
     input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 6 },
     row: { flexDirection: "row", marginBottom: 12 },
     smallInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, minHeight: 48 },

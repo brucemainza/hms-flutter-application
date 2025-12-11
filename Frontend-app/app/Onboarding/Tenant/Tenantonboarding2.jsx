@@ -61,7 +61,7 @@ export default function Onboarding2() {
           {phone && phone.length !== 10 ? <Text style={styles.errorText}>Phone number must be 10 digits.</Text> : null}
 
           <Text style={styles.fieldLabel}>Residential Address</Text>
-          <TextInput style={styles.input} placeholder="Residential Address" placeholderTextColor={colors.placeholder} value={residence} onChangeText={setResidence} />
+          <TextInput style={styles.input} placeholder="e.g. Plot 123, Lake Road" placeholderTextColor={colors.placeholder} value={residence} onChangeText={setResidence} />
 
           <Text style={styles.fieldLabel}>Name of Emergency Contact</Text>
           <TextInput style={[styles.input, (emergencyName && emergencyName.trim() === "") && { borderColor: "#ef4444" }]} placeholder="Name of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyName} onChangeText={handleEmergencyNameChange} />

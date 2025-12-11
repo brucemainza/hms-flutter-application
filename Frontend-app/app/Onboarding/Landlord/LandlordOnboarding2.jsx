@@ -12,11 +12,9 @@ export default function LandlordOnboarding3() {
   const params = useLocalSearchParams();
   const { colors } = useTheme();
 
-  const [email, setEmail] = useState(params.email || "");
   const [businessName, setBusinessName] = useState(params.businessName || "");
   const [businessType, setBusinessType] = useState(params.businessType || "");
   const [showBusinessTypeDropdown, setShowBusinessTypeDropdown] = useState(false);
-  const [emailError, setEmailError] = useState("");
   const [businessNameError, setBusinessNameError] = useState("");
 
   const businessTypes = [
@@ -26,20 +24,14 @@ export default function LandlordOnboarding3() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const handleEmailChange = (text) => {
-    setEmail(text);
-    setEmailError(text && !/^\S+@\S+\.\S+$/.test(text.trim()) ? "Invalid email format" : "");
-  };
-
   const handleBusinessNameChange = (text) => {
     setBusinessName(text);
     setBusinessNameError(text && text.trim() === "" ? "Business name is required" : "");
   };
 
   const isFormValid = () => {
-    const emailValid = email && /^\S+@\S+\.\S+$/.test(email.trim());
     const businessNameValid = businessName && businessName.trim() !== "";
-    return emailValid && businessNameValid && businessType;
+    return businessNameValid && businessType;
   };
 
   return (
@@ -52,16 +44,6 @@ export default function LandlordOnboarding3() {
           <Text style={styles.sub}>Establish your business identity for invoices, receipts, and future scaling.</Text>
 
           <Text style={styles.fieldLabel}>Email Address</Text>
-          <TextInput
-            style={[styles.input, emailError && { borderColor: "#ef4444" }]}
-            placeholder="Email Address"
-            placeholderTextColor={colors.placeholder}
-            value={email}
-            onChangeText={handleEmailChange}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
 
           <Text style={styles.fieldLabel}>Business or Hostel Brand Name</Text>
           <TextInput
@@ -108,7 +90,6 @@ export default function LandlordOnboarding3() {
               if (!isFormValid()) return;
               const nextParams = {
                 ...params,
-                email,
                 businessName,
                 businessType,
               };

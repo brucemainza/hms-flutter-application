@@ -5,6 +5,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
+import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
 
 export default function Onboarding3() {
@@ -67,10 +68,10 @@ export default function Onboarding3() {
           <Text style={styles.sub}>Confirm your student status so we can validate your eligibility for hostels.</Text>
 
           <Text style={styles.fieldLabel}>Name of Institution</Text>
-          <TextInput style={styles.input} placeholder="Name of Institution" placeholderTextColor={colors.placeholder} value={institution} onChangeText={handleInstitutionChange} />
+          <TextInput style={styles.input} placeholder="e.g. The University of Zambia" placeholderTextColor={colors.placeholder} value={institution} onChangeText={handleInstitutionChange} />
 
           <Text style={styles.fieldLabel}>Program of Study</Text>
-          <TextInput style={styles.input} placeholder="Program of Study" placeholderTextColor={colors.placeholder} value={program} onChangeText={handleProgramChange} />
+          <TextInput style={styles.input} placeholder="e.g. Bsc. in Computer Science" placeholderTextColor={colors.placeholder} value={program} onChangeText={handleProgramChange} />
 
           <Text style={styles.fieldLabel}>Upload Student ID</Text>
           <View style={[styles.uploadBox, { borderColor: colors.border }]}>
@@ -82,7 +83,17 @@ export default function Onboarding3() {
             <TouchableOpacity style={[styles.takeBtn, { backgroundColor: colors.primary }]} onPress={takeStudentId}>
               <Text style={styles.takeBtnText}>Take Picture</Text>
             </TouchableOpacity>
-            {studentIdImage && <Image source={{ uri: studentIdImage }} style={[styles.idPreview, { borderColor: colors.primary }]} />}
+            {studentIdImage && (
+              <View style={styles.imageContainer}>
+                <Image source={{ uri: studentIdImage }} style={styles.idPreview} />
+                <TouchableOpacity 
+                  style={styles.cancelButton}
+                  onPress={() => setStudentIdImage(null)}
+                >
+                  <MaterialIcons name="close" size={20} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <TouchableOpacity
@@ -126,7 +137,9 @@ function createStyles(colors) {
     uploadText: { fontSize: 13, marginBottom: 2 },
     takeBtn: { borderRadius: 6, paddingVertical: 8, paddingHorizontal: 24, marginTop: 2 },
     takeBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-    idPreview: { width: 100, height: 75, borderRadius: 8, marginTop: 10, borderWidth: 2 },
+    imageContainer: { position: "relative", alignItems: "center", justifyContent: "center", marginTop: 16 },
+    idPreview: { width: 100, height: 75, borderRadius: 8, borderWidth: 2, borderColor: colors.primary },
+    cancelButton: { position: "absolute", top: -8, right: -8, backgroundColor: "#265a96ff", borderRadius: 20, width: 32, height: 32, justifyContent: "center", alignItems: "center" },
     next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
     nextText: { color: "#fff", fontWeight: "700" },
   });
