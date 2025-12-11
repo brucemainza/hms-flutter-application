@@ -16,11 +16,10 @@ function LayoutContent() {
     const updateNavigationBar = async () => {
       if (Platform.OS === "android") {
         try {
-          // Set button style and background color
+          // Only set button style (background color causes warnings with edge-to-edge)
           await NavigationBar.setButtonStyleAsync(isDarkMode ? "light" : "dark");
-          await NavigationBar.setBackgroundColorAsync(colors.navigationBarBackground || colors.background);
           
-          console.log("✅ Navigation bar updated:", isDarkMode ? "light" : "dark", colors.navigationBarBackground);
+          console.log("✅ Navigation bar button style updated:", isDarkMode ? "light" : "dark");
         } catch (error) {
           console.log("❌ Failed to update navigation bar:", error);
         }
@@ -40,7 +39,7 @@ function LayoutContent() {
     return () => {
       subscription?.remove();
     };
-  }, [isDarkMode, colors.navigationBarBackground]);
+  }, [isDarkMode]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));

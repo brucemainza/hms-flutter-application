@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,11 +6,14 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  KeyboardAvoidingView,
+  ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
 import Colors from "../constants/Colors";
+import * as SecureStore from "expo-secure-store";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";
@@ -25,19 +28,47 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Load saved credential if present
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const stored = await SecureStore.getItemAsync("rememberedCredentials");
+        if (mounted && stored) {
+          try {
+            const parsed = JSON.parse(stored);
+            if (parsed?.username) setUsername(parsed.username);
+            if (parsed?.password) setPassword(parsed.password);
+            setRememberMe(true);
+          } catch (e) {
+            // fallback: older single-value key
+            setUsername(stored);
+            setRememberMe(true);
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   // create themed styles so UI adapts to light/dark
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        container: { flex: 1, padding: 20, justifyContent: "center", backgroundColor: colors.background },
+        // push the screen content down a bit so header/back doesn't overlap
+        container: { flex: 1, padding: 20, justifyContent: "flex-start", paddingTop: 210, backgroundColor: colors.background },
         title: { fontSize: 22, fontWeight: "bold", textAlign: "center", color: colors.textDark },
-        subtitle: { fontSize: 14, textAlign: "center", color: colors.muted, marginBottom: 20 },
+        subtitle: { fontSize: 14, textAlign: "center", color: colors.muted, marginBottom: 30 },
         input: {
           borderWidth: 1,
           borderColor: colors.border,
           borderRadius: 6,
           padding: 12,
-          marginBottom: 12,
+          marginBottom: 15,
           backgroundColor: colors.inputBackground,
           color: colors.textDark,
         },
@@ -50,7 +81,7 @@ export default function Login() {
         landlordText: { textAlign: "center", marginTop: 12, color: colors.textMuted },
         landlordLink: { color: colors.primary, fontWeight: "bold" },
         fieldLabel: {
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: "600",
           color: colors.textDark,
           marginBottom: 6,
@@ -96,81 +127,113 @@ export default function Login() {
   );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerContainer}>
-        <HeaderBack onPress={() => router.replace("/")} close />
-      </View>
-      <Text style={styles.title}>Welcome Back!</Text>
-      <Text style={styles.subtitle}>
-        Log in to continue your hostel search and manage your applications.
-      </Text>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.background }}>
+        <View style={styles.container}>
+          <View style={styles.headerContainer}>
+            <HeaderBack onPress={() => router.replace("/")} close />
+          </View>
+          <Text style={styles.title}>Welcome Back!</Text>
+          <Text style={styles.subtitle}>
+            Log in to continue your hostel search and manage your applications.
+          </Text>
 
-      <Text style={styles.fieldLabel}>Username</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Username"
-        placeholderTextColor={colors.placeholder}
-        value={username}
-        onChangeText={setUsername}
-      />
-      
-      <Text style={styles.fieldLabel}>Password</Text>
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={[styles.input, styles.passwordInput]}
-          placeholder="Password"
-          placeholderTextColor={colors.placeholder}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-        />
-        <TouchableOpacity
-          style={styles.eyeIcon}
-          onPress={() => setShowPassword(!showPassword)}
-        >
-          <MaterialIcons
-            name={showPassword ? "visibility" : "visibility-off"}
-            size={22}
-            color={colors.textMuted}
+          <Text style={styles.fieldLabel}>Username/Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Username/Email"
+            placeholderTextColor={colors.placeholder}
+            value={username}
+            onChangeText={setUsername}
+            keyboardType="email-address"
+            autoCapitalize="none"
           />
-        </TouchableOpacity>
-      </View>
+          
+          <Text style={styles.fieldLabel}>Password</Text>
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={[styles.input, styles.passwordInput]}
+              placeholder="Password"
+              placeholderTextColor={colors.placeholder}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+            />
+            <TouchableOpacity
+              style={styles.eyeIcon}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <MaterialIcons
+                name={showPassword ? "visibility" : "visibility-off"}
+                size={22}
+                color={colors.textMuted}
+              />
+            </TouchableOpacity>
+          </View>
 
-      <View style={styles.rememberRow}>
-        <TouchableOpacity
-          style={styles.customCheckbox}
-          onPress={() => setRememberMe(!rememberMe)}
-        >
-          {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
-        </TouchableOpacity>
-        <Text style={styles.rememberText}>Remember me</Text>
-      </View>
+          <View style={styles.rememberRow}>
+            <TouchableOpacity
+              style={styles.customCheckbox}
+              onPress={() => setRememberMe(!rememberMe)}
+            >
+              {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
+            </TouchableOpacity>
+            <Text style={styles.rememberText}>Remember me</Text>
+          </View>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => router.push("/(tenant)/Home")}
-      >
-        <Text style={styles.buttonText}>Login</Text>
-      </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={async () => {
+              // persist or remove remembered credentials (username + password)
+              try {
+                if (rememberMe && username) {
+                  const payload = JSON.stringify({ username, password });
+                  await SecureStore.setItemAsync("rememberedCredentials", payload);
+                } else {
+                  await SecureStore.deleteItemAsync("rememberedCredentials");
+                }
+              } catch (e) {
+                // ignore persistence errors
+              }
 
-      <Text style={styles.footerText}>
-        Don't have an account?{" "}
-        <Text
-          style={styles.signUp}
-          onPress={() => router.push("/Usertype")}
-        >
-          Sign up
-        </Text>
-      </Text>
+              // NOTE: This demo currently only navigates to Home. In a real app,
+              // you would send `username` (or email) and `password` to your backend
+              // authentication endpoint here and handle the response (tokens, errors).
+              router.push("/(tenant)/Home");
+            }}
+          >
+            <Text style={styles.buttonText}>Login</Text>
+          </TouchableOpacity>
 
-      <Text style={styles.landlordText}>
-        <Text
-          style={styles.landlordLink}
-          onPress={() => router.push("/(super_admin)/Home")}
-        >
-          landlord login
-        </Text>
-      </Text>
-    </View>
+          <Text style={styles.footerText}>
+            Don't have an account?{" "}
+            <Text
+              style={styles.signUp}
+              onPress={() => router.push("/Usertype")}
+            >
+              Sign up
+            </Text>
+          </Text>
+
+          <Text style={styles.landlordText}>
+            <Text
+              style={styles.landlordLink}
+              onPress={() => router.push("/(super_admin)/Home")}
+            >
+              landlord login
+            </Text>
+          </Text>
+
+          <Text style={styles.landlordText}>
+            <Text
+              style={styles.landlordLink}
+              onPress={() => router.push("/PasswordReset")} //not yet implemented
+            >
+              Forgot Password?
+            </Text>
+          </Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
