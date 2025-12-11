@@ -103,7 +103,6 @@ export default function Tenantonboarding5() {
 
       console.log("Registration response:", resp.data);
 
-      const resp = await registerTenant(payload, profileImageUri, studentIdImageUri);
 
       if (resp?.data?.access && resp?.data?.refresh) {
         await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
