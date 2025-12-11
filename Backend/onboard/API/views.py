@@ -302,29 +302,23 @@ class LandlordRegisterView(generics.CreateAPIView):
     serializer_class = UserSignupSerializer
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
-    def perform_create(self, serializer):
-        # server-enforced role for landlord
-        serializer.save(role='SuperAdmin')
+    def create(self, request, *args, **kwargs):
+        raw = request.data.copy()
+        data = {}
+        if hasattr(raw, "lists"):
+            for key, values in raw.lists():
+                data[key] = values[-1] if isinstance(values, list) else values
+        else:
+            data = dict(raw)
+        data["role"] = "SuperAdmin"
 
-    def get(self, request, *args, **kwargs):
-        #return onboarding metadata for landlord registration
-        resp = OnboardingOptionsView().get(request)
-        role_data = resp.data.get('roles', {}).get('SuperAdmin', {})
-        return Response(role_data, status=status.HTTP_200_OK)
-
-    def post(self, request, *args, **kwargs):
-        data = request.data.copy()
-        data['role'] = 'SuperAdmin' # server-enforced role
-        serializer = UserSignupSerializer(data=data, context={'request': request})
+        serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        
-        # Issue tokens immediately and return them
         refresh = RefreshToken.for_user(user)
         return Response(
-            {
-                "detail": "Landlord registered successfully",
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            }, status=status.HTTP_201_CREATED,
+            {"detail": "Landlord registered successfully",
+             "access": str(refresh.access_token),
+             "refresh": str(refresh)},
+            status=status.HTTP_201_CREATED,
         )
