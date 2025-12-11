@@ -15,39 +15,79 @@ export default function LandlordOnboarding4() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+
   const handleConfirm = async () => {
     try {
       setSubmitting(true);
+
+      // Build payload matching Django serializer EXACTLY
       const payload = {
-        username: params.username,
-        email: params.email,
-        password: params.password,
-        name: params.name,
-        id_type: params.idType,
-        nrc_number: params.nrc || undefined,
-        passport_number: params.passport || undefined,
-        gender: params.gender || undefined,
-        phone: params.phone || undefined,
-        alternative_phone: params.alternativePhone || undefined,
-        business_name: params.businessName || undefined,
-        business_type: params.businessType || undefined,
+        name: params.name || "",
+        username: params.username || "",
+        gender: params.gender || "",
+        role: "landlord", // MUST be 'landlord'
+        email: params.email || "",
+        phone: params.phone || "",
+        password: params.password || "",
+        password2: params.password2 || "",
+        business_name: params.businessName || "",
+        business_type: params.businessType || "",
       };
 
-      const imageUri = params.profileImage || null;
-      const resp = await registerLandlord(payload, imageUri);
+      // Add identification number based on idType
+      if (params.idType === "nrc" && params.nrc) {
+        payload.nrc_number = params.nrc;
+      } else if (params.idType === "passport" && params.passport) {
+       // payload.passport_number = params.passport;
+      }
 
-      // If backend returned tokens in response, persist them
+      console.log("=== LANDLORD REGISTRATION PAYLOAD ===");
+      console.log("Payload:", JSON.stringify(payload, null, 2));
+      console.log("Profile image exists:", !!(params.profile_picture || params.profileImage));
+
+     const resp = await registerLandlord(
+             payload,
+             params.profile_picture || null
+           );
+
+      console.log("Registration response:", resp.data);
+
+      // If backend returns tokens, store them
       if (resp?.data?.access && resp?.data?.refresh) {
         await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
       } else if (params.username && params.password) {
-        // try login if register didn't return tokens
+        // Otherwise attempt login
         await loginRequest(params.username, params.password);
       }
 
-      router.push("/Onboarding/Landlord/LandlordOnboardingCongrats");
+      // Navigate to congratulations screen
+      router.push({
+        pathname: "/Onboarding/Landlord/LandlordOnboardingCongrats",
+        params: {
+          username: params.username,
+          name: params.name,
+        }
+      });
     } catch (err) {
-      console.error(err);
-      Alert.alert("Registration failed", "Check network/back-end or required fields.");
+      console.error("=== LANDLORD REGISTRATION ERROR ===");
+      console.error("Full error:", err);
+      console.error("Response data:", err.response?.data);
+      console.error("Response status:", err.response?.status);
+      
+      let errorMessage = "Registration failed. Please check your information.";
+      if (err.response?.data) {
+        if (typeof err.response.data === 'object') {
+          errorMessage = Object.entries(err.response.data)
+            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+            .join('\n');
+        } else {
+          errorMessage = err.response.data;
+        }
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      Alert.alert("Registration Failed", errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -63,9 +103,9 @@ export default function LandlordOnboarding4() {
           Please confirm that your information is correct. These details will be used in your landlord account.
         </Text>
 
-        {params.profileImage ? (
+        {(params.profile_picture || params.profileImage) ? (
           <View style={{ alignItems: "center", marginBottom: 16 }}>
-            <Image source={{ uri: params.profileImage }} style={[styles.profileImage, { borderColor: colors.primary }]} />
+            <Image source={{ uri: params.profile_picture || params.profileImage }} style={[styles.profileImage, { borderColor: colors.primary }]} />
             <Text style={{ color: colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
           </View>
         ) : null}
@@ -73,7 +113,7 @@ export default function LandlordOnboarding4() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Information</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding1", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -83,29 +123,30 @@ export default function LandlordOnboarding4() {
           ) : (
             <Text style={[styles.infoLine, { color: colors.textMuted }]}>Passport Number: {params.passport || ""}</Text>
           )}
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>
+          {params.dob && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Date of Birth: {params.dob || ""}</Text>}
           {params.phone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone: {params.phone || ""}</Text>}
-          {params.alternativePhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Alternative Phone: {params.alternativePhone || ""}</Text>}
-          {params.gender && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender ? params.gender.charAt(0).toUpperCase() + params.gender.slice(1) : ""}</Text>}
+          {params.gender && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Gender: {params.gender.charAt(0).toUpperCase() + params.gender.slice(1)}</Text>}
+          {(params.address || params.residence) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Address: {params.address || params.residence}</Text>}
+          {params.emergencyName && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact: {params.emergencyName}</Text>}
+          {(params.emergencyCont || params.emergencyPhone) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Phone: {params.emergencyCont || params.emergencyPhone}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Business Information</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding3", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Name: {params.businessName || ""}</Text>
-          {/* Address removed */}
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Business Type: {params.businessType || ""}</Text>
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Login Information</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params })}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding3", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -117,7 +158,11 @@ export default function LandlordOnboarding4() {
           onPress={handleConfirm}
           disabled={submitting}
         >
-          {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.confirmText}>Confirm & Create Account</Text>}
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.confirmText}>Confirm & Create Account</Text>
+          )}
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -169,4 +214,3 @@ function createStyles(colors) {
     },
   });
 }
-

@@ -14,7 +14,7 @@ export default function Onboarding3() {
 
   const [institution, setInstitution] = useState(params.institution || "");
   const [program, setProgram] = useState(params.program || "");
-  const [studentIdImage, setStudentIdImage] = useState(params.studentIdImage || null);
+  const [studentIdImage, setStudentIdImage] = useState(params.studentid || params.studentIdImage || null);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -41,6 +41,18 @@ export default function Onboarding3() {
     }
   };
 
+  const handleInstitutionChange = (text) => {
+    // Allow letters and spaces only
+    const filtered = text.replace(/[^A-Za-z\s]/g, "");
+    setInstitution(filtered);
+  };
+
+  const handleProgramChange = (text) => {
+    // Allow letters and spaces only
+    const filtered = text.replace(/[^A-Za-z\s]/g, "");
+    setProgram(filtered);
+  };
+
   const isFormValid = () => {
     return institution && institution.trim() !== "" && studentIdImage;
   };
@@ -55,10 +67,10 @@ export default function Onboarding3() {
           <Text style={styles.sub}>Confirm your student status so we can validate your eligibility for hostels.</Text>
 
           <Text style={styles.fieldLabel}>Name of Institution</Text>
-          <TextInput style={styles.input} placeholder="Name of Institution" placeholderTextColor={colors.placeholder} value={institution} onChangeText={setInstitution} />
+          <TextInput style={styles.input} placeholder="Name of Institution" placeholderTextColor={colors.placeholder} value={institution} onChangeText={handleInstitutionChange} />
 
           <Text style={styles.fieldLabel}>Program of Study</Text>
-          <TextInput style={styles.input} placeholder="Program of Study" placeholderTextColor={colors.placeholder} value={program} onChangeText={setProgram} />
+          <TextInput style={styles.input} placeholder="Program of Study" placeholderTextColor={colors.placeholder} value={program} onChangeText={handleProgramChange} />
 
           <Text style={styles.fieldLabel}>Upload Student ID</Text>
           <View style={[styles.uploadBox, { borderColor: colors.border }]}>
@@ -77,19 +89,22 @@ export default function Onboarding3() {
             style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
             onPress={() => {
               if (!isFormValid()) return;
-              router.push({
-                pathname: "/Onboarding/Tenant/Tenantonboarding4",
-                params: {
-                  ...params,
-                  institution,
-                  program,
-                  studentIdImage,
-                }
-              });
+              const nextParams = {
+                ...params,
+                institution,
+                program,
+                studentid: studentIdImage,
+              };
+              // If coming from review, go back to review; otherwise continue to next step
+              if (params.fromReview === "true") {
+                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+              } else {
+                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params: nextParams });
+              }
             }}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

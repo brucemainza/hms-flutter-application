@@ -10,7 +10,7 @@ import BottomNav from "../../components/BottomNav";
 export default function Profile() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, isDarkMode, toggleDarkMode } = useTheme();
+  const { colors, isDarkMode, toggleTheme } = useTheme();
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
   const [emailUpdates, setEmailUpdates] = React.useState(true);
@@ -21,35 +21,21 @@ export default function Profile() {
       id: "name",
       title: "Full Name",
       value: "Mambwe Chilebela",
-      editable: true,
-      action: () => console.log("Edit name"),
     },
     {
       id: "email",
       title: "Email Address",
       value: "mambwechilebela@gmail.com",
-      editable: true,
-      action: () => console.log("Edit email"),
     },
     {
       id: "phone",
       title: "Phone Number",
       value: "+260 97 123 4567",
-      editable: true,
-      action: () => console.log("Edit phone"),
     },
     {
       id: "university",
       title: "University",
       value: "University of Zambia",
-      editable: true,
-      action: () => console.log("Edit university"),
-    },
-    {
-      id: "studentId",
-      title: "Student ID",
-      value: "2023-12345",
-      editable: false,
     },
   ];
 
@@ -68,7 +54,7 @@ export default function Profile() {
       subtitle: "Switch between themes",
       type: "toggle",
       value: isDarkMode,
-      action: toggleDarkMode,
+      action: toggleTheme,
     },
     {
       id: "emailUpdates",
@@ -144,14 +130,7 @@ export default function Profile() {
   const renderPersonalInfoItem = (item) => (
     <View key={item.id} style={[styles.infoItem, { borderBottomColor: colors.border }]}>
       <Text style={[styles.infoLabel, { color: colors.textMuted }]}>{item.title}</Text>
-      <View style={styles.infoValueRow}>
-        <Text style={[styles.infoValue, { color: colors.textDark }]}>{item.value}</Text>
-        {item.editable && (
-          <TouchableOpacity onPress={item.action}>
-            <Ionicons name="pencil" size={18} color={colors.primary} />
-          </TouchableOpacity>
-        )}
-      </View>
+      <Text style={[styles.infoValue, { color: colors.textDark }]}>{item.value}</Text>
     </View>
   );
 
@@ -159,7 +138,9 @@ export default function Profile() {
     <TouchableOpacity
       key={item.id}
       style={[styles.settingsItem, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={item.type === "toggle" ? undefined : item.action}
+      onPress={() => {
+        if (item.type !== "toggle") item.action();
+      }}
       activeOpacity={item.type === "toggle" ? 1 : 0.7}
     >
       <View style={styles.settingsItemLeft}>
@@ -406,14 +387,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 4,
   },
-  infoValueRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
   infoValue: {
     fontSize: 16,
     fontWeight: "500",
+    marginTop: 4,
   },
   settingsList: {
     gap: 8,

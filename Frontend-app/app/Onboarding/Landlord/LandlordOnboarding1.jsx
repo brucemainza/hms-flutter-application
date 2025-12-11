@@ -28,8 +28,7 @@ export default function LandlordOnboarding1() {
   const [passport, setPassport] = useState(params.passport || "");
   const [gender, setGender] = useState(params.gender || "");
   const [phone, setPhone] = useState(params.phone || "");
-  const [alternativePhone, setAlternativePhone] = useState(params.alternativePhone || "");
-  const [profileImage, setProfileImage] = useState(params.profileImage || null);
+  const [profileImage, setProfileImage] = useState(params.profile_picture || params.profileImage || null);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
   const [nameError, setNameError] = useState("");
@@ -74,18 +73,25 @@ export default function LandlordOnboarding1() {
   };
 
   const handleNameChange = (text) => {
-    setName(text);
-    setNameError(text && text.trim() === "" ? "Name is required" : "");
+    // Allow letters and spaces only
+    const filtered = text.replace(/[^A-Za-z\s]/g, "");
+    setName(filtered);
+    setNameError(filtered && filtered.trim().length <= 3 ? "Name must be at least 4 letters" : "");
   };
 
   const handlePhoneChange = (text) => {
-    setPhone(text);
-    setPhoneError(text && text.trim().length < 10 ? "Phone must be at least 10 digits" : "");
+    // Allow digits only and limit to 10
+    const digits = text.replace(/\D/g, "").slice(0, 10);
+    setPhone(digits);
+    setPhoneError(digits && digits.length !== 10 ? "Phone must be 10 digits" : "");
   };
 
   const isFormValid = () => {
+    const nameValid = name && name.trim().length > 3;
     const idValid = idType === "nrc" ? (nrc && !nrcError) : (passport && passport.trim() !== "");
-    return name && name.trim() !== "" && !nameError && idValid && phone && phone.trim().length >= 7 && !phoneError;
+    const phoneValid = phone && phone.length === 10 && !phoneError;
+    const genderValid = gender && gender.trim() !== "";
+    return nameValid && idValid && phoneValid && genderValid;
   };
 
   return (
@@ -200,7 +206,7 @@ export default function LandlordOnboarding1() {
             )}
           </View>
 
-          <Text style={styles.fieldLabel}>Phone Number (Primary)</Text>
+          <Text style={styles.fieldLabel}>Phone Number</Text>
           <TextInput
             style={[styles.input, phoneError && { borderColor: "#ef4444" }]}
             placeholder="Phone Number"
@@ -208,41 +214,34 @@ export default function LandlordOnboarding1() {
             value={phone}
             onChangeText={handlePhoneChange}
             keyboardType="phone-pad"
+            maxLength={10}
           />
           {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
-
-          <Text style={styles.fieldLabel}>Alternative Phone (Optional)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Alternative Phone Number"
-            placeholderTextColor={colors.placeholder}
-            value={alternativePhone}
-            onChangeText={setAlternativePhone}
-            keyboardType="phone-pad"
-          />
 
           <TouchableOpacity
             style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
             onPress={() => {
               if (!isFormValid()) return;
-              router.push({
-                pathname: "/Onboarding/Landlord/LandlordOnboarding2",
-                params: {
-                  name,
-                  nrc: idType === "nrc" ? nrc : "",
-                  passport: idType === "passport" ? passport : "",
-                  idType,
-                  gender,
-                  phone,
-                  alternativePhone,
-                  profileImage,
-                  ...params,
-                },
-              });
+              const nextParams = {
+                ...params,
+                name,
+                nrc: idType === "nrc" ? nrc : "",
+                passport: idType === "passport" ? passport : "",
+                idType,
+                gender,
+                phone,
+                profile_picture: profileImage,
+              };
+              // If coming from review, go back to review; otherwise continue to next step
+              if (params.fromReview === "true") {
+                router.replace({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
+              } else {
+                router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params: nextParams });
+              }
             }}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

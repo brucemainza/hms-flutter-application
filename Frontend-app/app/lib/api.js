@@ -10,19 +10,16 @@ const DEFAULT_DEV_URLS = [
   "http://localhost:8000",
 ];
 
-const API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.1.165:8000";
+export let API_BASE =
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000"; // replace with your dev server IP if needed
 
-// quick server reachability check (call from a debug screen)
-export async function checkServer(){
-  try{
-    const res = await axios.get(`${API_BASE}/api/hostel_blocks/`, { timeout: 5000 });
-    console.log("Server reacheable:", res.status);
-    return true;
-  } catch (err) {
-    console.log("Server check failed:", err.message || err);
-  }
+// Helper to change the API base at runtime (useful for testing emulators/devices)
+export function setApiBase(url) {
+  API_BASE = url;
+  client.defaults.baseURL = url;
 }
+
+// Axios client
 
 const client = axios.create({
   baseURL: API_BASE,
@@ -107,7 +104,7 @@ export async function clearAuthTokens() {
 
 // Auth endpoints
 export async function loginRequest(username, password) {
-  const res = await axios.post(`${API_BASE}/api/token/`, { username, password });
+  const res = await client.post(`/api/token/`, { username, password });
   const { access, refresh } = res.data;
   await setAuthTokens({ access, refresh });
   return res.data;
@@ -117,8 +114,10 @@ export async function logoutRequest() {
   try {
     const refresh = await SecureStore.getItemAsync("refreshToken");
     if (refresh) {
-      await client.post("/api/auth/logout/", { refresh });
+      // send refresh token so backend can blacklist/revoke it
+      await client.post(`/api/auth/logout/`, { refresh });
     } else {
+      // fallback call (may require auth) — don't fail if it errors
       await client.post("/api/auth/logout/");
     }
   } catch (e) {
@@ -128,71 +127,251 @@ export async function logoutRequest() {
   }
 }
 
-// Registers (handle JSON or multipart if imageUri provided)
-export async function registerLandlord(payload = {}, imageUri = null) {
-  if (imageUri) {
-    const fd = new FormData();
-    Object.keys(payload).forEach((k) => {
-      if (payload[k] !== undefined && payload[k] !== null) fd.append(k, payload[k]);
+// Register Landlord function - enhanced to match registerTenant
+export async function registerLandlord(payload = {}, profileImageUri = null) {
+  try {
+    console.log("=== REGISTER LANDLORD ===");
+    console.log("Original payload:", payload);
+    
+    // Create a clean copy and ensure all values are proper strings (not arrays)
+    const registrationPayload = {};
+    Object.keys(payload).forEach(k => {
+      let value = payload[k];
+      
+      // Handle array values (shouldn't happen but just in case)
+      if (Array.isArray(value)) {
+        value = value[0] || '';
+      }
+      
+      // Convert to string and trim whitespace
+      if (value !== undefined && value !== null) {
+        registrationPayload[k] = String(value).trim();
+      }
     });
-    fd.append("profile_image", {
-      uri: imageUri,
-      name: "profile.jpg",
-      type: "image/jpeg",
-    });
-    return axios.post(`${API_BASE}/api/register/landlord/`, fd, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    
+    console.log("Processed payload:", registrationPayload);
+    
+    if (profileImageUri) {
+      const fd = new FormData();
+
+      // Append all payload fields as strings (one by one, carefully)
+      Object.entries(registrationPayload).forEach(([key, value]) => {
+        if (value && value !== "") {
+          fd.append(key, value);
+          console.log(`FormData field: ${key} = ${value}`);
+        }
+      });
+
+     // Append profile picture if exists
+      if (profileImageUri) {
+        console.log("Adding profile picture...");
+        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        const file = {
+          uri: profileImageUri,
+          name: filename,
+          type: type,
+        };
+        
+        fd.append("profile_picture", file);
+        console.log(`Added profile_picture: ${filename}`);
+      }
+
+      console.log("Sending FormData request...");
+      
+      // Use simple axios call without client for file uploads
+      return await axios({
+        method: 'post',
+        url: `${API_BASE}/api/register/landlord/`,
+        data: fd,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Accept': 'application/json',
+        },
+        timeout: 30000,
+      });
+    }
+
+    // If no images, send as JSON
+    console.log("Sending JSON request...");
+    return await client.post(`/api/register/landlord/`, registrationPayload);
+    
+  } catch (error) {
+    console.error("❌ REGISTER LANDLORD ERROR");
+    
+    // Extract more detailed error information
+    let errorDetails = {
+      message: error.message,
+      code: error.code,
+    };
+    
+    if (error.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.headers = error.response.headers;
+      
+      // Try to parse the response data
+      if (error.response.data) {
+        if (typeof error.response.data === 'string') {
+          // Check if it's HTML error page
+          if (error.response.data.includes('<!doctype html>')) {
+            // Extract text from HTML if possible
+            const match = error.response.data.match(/<h1[^>]*>([^<]+)<\/h1>/);
+            errorDetails.data = match ? match[1] : 'HTML Error Page';
+          } else {
+            errorDetails.data = error.response.data;
+          }
+        } else {
+          errorDetails.data = error.response.data;
+        }
+      }
+      
+      // Try to get response text
+      if (error.response.request && error.response.request._response) {
+        errorDetails.rawResponse = error.response.request._response.substring(0, 500);
+      }
+    } else if (error.request) {
+      errorDetails.request = 'No response received from server';
+    }
+    
+    console.error("Error details:", JSON.stringify(errorDetails, null, 2));
+    
+    // Create a more informative error
+    const enhancedError = new Error(`Landlord registration failed: ${errorDetails.message}`);
+    enhancedError.details = errorDetails;
+    throw enhancedError;
   }
-  return axios.post(`${API_BASE}/api/register/landlord/`, payload);
 }
  
 export async function registerTenant(payload = {}, profileImageUri = null, studentIdImageUri = null) {
-  //Map UI keys to backend keys
-  const data = {
-    username: payload.username,
-    email: payload.email,
-    password: payload.password,
-    password2: payload.confirm_password || payload.password2,
-    name: payload.name,
-    dob: payload.dob,                // must be YYYY-MM-DD
-    gender: payload.gender,          // "male" | "female"
-    phone: payload.phone,
-    address: payload.residence || payload.address,
-    emergencyName: payload.emergency_contact_name || payload.emergencyName,
-    emergencyCont: payload.emergency_contact_phone || payload.emergencyCont,
-    nrc_number: payload.nrc_number || payload.nrc,
-    university: payload.institution || payload.university,
-    study_program: payload.program || payload.study_program,
-    role: "student",
-  };
+  try {
+    console.log("=== REGISTER TENANT ===");
+    console.log("Original payload:", payload);
+    
+    // Create a clean copy and ensure all values are proper strings (not arrays)
+    const registrationPayload = {};
+    Object.keys(payload).forEach(k => {
+      let value = payload[k];
+      
+      // Handle array values (shouldn't happen but just in case)
+      if (Array.isArray(value)) {
+        value = value[0] || '';
+      }
+      
+      // Convert to string and trim whitespace
+      if (value !== undefined && value !== null) {
+        registrationPayload[k] = String(value).trim();
+      }
+    });
+    
+    console.log("Processed payload:", registrationPayload);
+    
+    if (profileImageUri || studentIdImageUri) {
+      const fd = new FormData();
 
-  const hasFiles = !!(profileImageUri || studentIdImageUri);
-  if (hasFiles) {
-    const form = new FormData();
-    Object.entries(data).forEach(([k, v]) => {
-      if (v !== undefined && v !== null) form.append(k, String(v));
-    });
-    if (profileImageUri) {
-      form.append("profile_image",{
-        uri: profileImageUri,
-        name: "profile.jpg",
-        type: "image/jpeg",
+      // Append all payload fields as strings (one by one, carefully)
+      Object.entries(registrationPayload).forEach(([key, value]) => {
+        if (value && value !== "") {
+          fd.append(key, value);
+          console.log(`FormData field: ${key} = ${value}`);
+        }
+      });
+
+      // Append profile picture if exists
+      if (profileImageUri) {
+        console.log("Adding profile picture...");
+        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        const file = {
+          uri: profileImageUri,
+          name: filename,
+          type: type,
+        };
+        
+        fd.append("profile_picture", file);
+        console.log(`Added profile_picture: ${filename}`);
+      }
+
+      // Append student ID if exists
+      if (studentIdImageUri) {
+        console.log("Adding student ID...");
+        const filename = studentIdImageUri.split('/').pop() || 'student_id.jpg';
+        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        
+        const file = {
+          uri: studentIdImageUri,
+          name: filename,
+          type: type,
+        };
+        
+        fd.append("studentid", file);
+        console.log(`Added studentid: ${filename}`);
+      }
+
+      console.log("Sending FormData request...");
+      
+      // Use simple axios call without client for file uploads
+      return await axios({
+        method: 'post',
+        url: `${API_BASE}/api/register/tenant/`,
+        data: fd,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Accept': 'application/json',
+        },
+        timeout: 30000,
       });
     }
-    if (studentIdImageUri) {
-      form.append("student_id_image", {
-        uri: studentIdImageUri,
-        name: "student_id.jpg",
-        type: "image/jpeg"
-      });
+
+    // If no images, send as JSON
+    console.log("Sending JSON request...");
+    return await client.post(`/api/register/tenant/`, registrationPayload);
+    
+  } catch (error) {
+    console.error("❌ REGISTER TENANT ERROR");
+    
+    // Extract more detailed error information
+    let errorDetails = {
+      message: error.message,
+      code: error.code,
+    };
+    
+    if (error.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.headers = error.response.headers;
+      
+      // Try to parse the response data
+      if (error.response.data) {
+        if (typeof error.response.data === 'string') {
+          // Check if it's HTML error page
+          if (error.response.data.includes('<!doctype html>')) {
+            // Extract text from HTML if possible
+            const match = error.response.data.match(/<h1[^>]*>([^<]+)<\/h1>/);
+            errorDetails.data = match ? match[1] : 'HTML Error Page';
+          } else {
+            errorDetails.data = error.response.data;
+          }
+        } else {
+          errorDetails.data = error.response.data;
+        }
+      }
+      
+      // Try to get response text
+      if (error.response.request && error.response.request._response) {
+        errorDetails.rawResponse = error.response.request._response.substring(0, 500);
+      }
+    } else if (error.request) {
+      errorDetails.request = 'No response received from server';
     }
-    return client.post("/api/register/tenant/", form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    
+    console.error("Error details:", JSON.stringify(errorDetails, null, 2));
+    
+    // Create a more informative error
+    const enhancedError = new Error(`Registration failed: ${errorDetails.message}`);
+    enhancedError.details = errorDetails;
+    throw enhancedError;
   }
-
-  return client.post("/api/register/tenant/", data);
 }
  
  // Profile helpers
@@ -210,11 +389,11 @@ export function changePassword(oldPassword, newPassword) {
 }
 
 export function resetPasswordRequest(email) {
-  return axios.post(`${API_BASE}/api/auth/password-reset/`, { email });
+  return client.post(`/api/auth/password-reset/`, { email });
 }
 
 export function resetPasswordConfirm(uid, token, newPassword) {
-  return axios.post(`${API_BASE}/api/auth/password-reset/confirm/`, { uid, token, new_password: newPassword });
+  return client.post(`/api/auth/password-reset/confirm/`, { uid, token, new_password: newPassword });
 }
 
 // Hostel Blocks
