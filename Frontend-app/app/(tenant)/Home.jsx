@@ -716,11 +716,6 @@ const styles = StyleSheet.create({
   hostelCardDetails: {
     gap: 6,
   },
-  tenantInfo: {
-    backgroundColor: "#f9f9f9",
-    borderRadius: 12,
-    padding: 12,
-  },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",

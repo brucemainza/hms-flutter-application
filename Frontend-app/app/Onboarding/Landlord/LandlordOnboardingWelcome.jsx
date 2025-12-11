@@ -52,7 +52,7 @@ export default function LandlordOnboarding1() {
           style={[styles.ctaButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push("/Onboarding/Landlord/LandlordOnboarding1")}
         >
-          <Text style={styles.ctaText}>Get Started</Text>
+          <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

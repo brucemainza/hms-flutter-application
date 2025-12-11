@@ -22,7 +22,6 @@ export default function LandlordOnboarding3() {
   const businessTypes = [
     "Private individual",
     "Company",
-    "Property manager",
   ];
 
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -107,19 +106,22 @@ export default function LandlordOnboarding3() {
             style={[styles.next, { backgroundColor: isFormValid() ? colors.primary : colors.border, opacity: isFormValid() ? 1 : 0.6 }]}
             onPress={() => {
               if (!isFormValid()) return;
-              router.push({
-                pathname: "/Onboarding/Landlord/LandlordOnboarding3",
-                params: {
-                  ...params,
-                  email,
-                  businessName,
-                  businessType,
-                },
-              });
+              const nextParams = {
+                ...params,
+                email,
+                businessName,
+                businessType,
+              };
+              // If coming from review, go back to review; otherwise continue to next step
+              if (params.fromReview === "true") {
+                router.replace({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
+              } else {
+                router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding3", params: nextParams });
+              }
             }}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

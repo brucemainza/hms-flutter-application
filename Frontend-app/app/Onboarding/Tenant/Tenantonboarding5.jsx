@@ -50,55 +50,58 @@ export default function Tenantonboarding5() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const convertToDjangoDate = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = dateStr.split('/');
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+    }
+    return dateStr;
+  };
+
   const handleConfirm = async () => {
     try {
       setSubmitting(true);
 
-      // Normalize ALL values before building payload
-      const username = asString(params.username);
-      const email = asString(params.email);
-      const password = asString(params.password);
-      const name = asString(params.name);
-      const idType = asString(params.idType);
-      const nrc = asString(params.nrc);
-      const passport = asString(params.passport);
-      const dob = toDateYmd(params.dob);
-      const gender = asString(params.gender)?.toLowerCase();
-      const phone = asString(params.phone);
-      const alternativePhone = orUndefined(params.alternativePhone);
-      const residence = asString(params.residence);
-      const emergencyName = asString(params.emergencyName);
-      const emergencyPhone = asString(params.emergencyPhone);
-      const institution = asString(params.institution);
-      const program = asString(params.program);
-      const profileImage = asString(params.profileImage);
-      const studentIdImage = asString(params.studentIdImage);
-
-      // Build payload from normalized variables
+      // Build payload matching Django serializer EXACTLY
       const payload = {
-        username,
-        email,
-        password,
-        confirm_password: password,
-        name,
-        id_type: idType,
-        nrc_number: idType === "nrc" ? nrc : undefined,
-        passport_number: idType === "passport" ? passport : undefined,
-        dob,
-        gender,
-        phone,
-        alternative_phone: alternativePhone,
-        residence,
-        emergency_contact_name: emergencyName,
-        emergency_contact_phone: emergencyPhone,
-        institution,
-        program,
+        name: params.name || "",
+        username: params.username || "",
+        gender: params.gender || "",
+        dob: convertToDjangoDate(params.dob) || "", // Convert to YYYY-MM-DD
+        role: "student", // MUST be 'student'
+        email: params.email || "",
+        phone: params.phone || "",
+        emergencyName: params.emergencyName || "",
+        emergencyCont: params.emergencyCont || params.emergencyPhone || "", // lowercase
+        address: params.address || params.residence || "",
+        university: params.institution || "", // field name MUST be 'university'
+        study_program: params.program || "", // Change from 'program' to 'study_program'
+        password: params.password || "",
+        password2: params.password2 || "",
       };
 
-      const profileImageUri = asString(params.profileImage) || null;
-      const studentIdImageUri = asString(params.studentIdImage) || null;
+      // Add identification number based on idType
+      if (params.idType === "nrc" && params.nrc) {
+        payload.nrc_number = params.nrc;
+      } else if (params.idType === "passport" && params.passport) {
+        // If your model has passport field, uncomment:
+        // payload.passport_number = params.passport;
+      }
 
-      console.log("Payload before registerTenant:", payload); // debug
+      console.log("=== REGISTRATION PAYLOAD ===");
+      console.log("Payload:", JSON.stringify(payload, null, 2));
+      console.log("Profile image exists:", !!params.profile_picture);
+      console.log("Student ID exists:", !!params.studentid);
+
+      // Call registerTenant with profile image and student ID
+      const resp = await registerTenant(
+        payload,
+        params.profile_picture || null,
+        params.studentid || null
+      );
+
+      console.log("Registration response:", resp.data);
 
       const resp = await registerTenant(payload, profileImageUri, studentIdImageUri);
 
@@ -108,10 +111,34 @@ export default function Tenantonboarding5() {
         await loginRequest(payload.username, payload.password);
       }
 
-      router.push("/Onboarding/Tenant/Tenantonboardingcongrats");
+      // Navigate to congratulations screen (no auto-redirect to home)
+      router.push({
+        pathname: "/Onboarding/Tenant/Tenantonboardingcongrats",
+        params: {
+          username: params.username,
+          name: params.name,
+        }
+      });
     } catch (err) {
-      console.error("Registration failed:", err.response?.status, err.response?.data || err.message);
-      Alert.alert("Registration failed", formatBackendErrors(err));
+      console.error("=== REGISTRATION ERROR ===");
+      console.error("Full error:", err);
+      console.error("Response data:", err.response?.data);
+      console.error("Response status:", err.response?.status);
+      
+      let errorMessage = "Registration failed. Please check your information.";
+      if (err.response?.data) {
+        if (typeof err.response.data === 'object') {
+          errorMessage = Object.entries(err.response.data)
+            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+            .join('\n');
+        } else {
+          errorMessage = err.response.data;
+        }
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      Alert.alert("Registration Failed", errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -127,9 +154,10 @@ export default function Tenantonboarding5() {
           Please confirm that your information is correct. These details will be used in your hostel application.
         </Text>
 
-        {params.profileImage ? (
+        
+        {params.profile_picture ? (
           <View style={{ alignItems: "center", marginBottom: 16 }}>
-            <Image source={{ uri: params.profileImage }} style={[styles.profileImage, { borderColor: colors.primary }]} />
+            <Image source={{ uri: params.profile_picture }} style={[styles.profileImage, { borderColor: colors.primary }]} />
             <Text style={{ color: colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
           </View>
         ) : null}
@@ -137,7 +165,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -154,22 +182,21 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: {params.email || ""}</Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone Number: {params.phone || ""}</Text>
-          {params.alternativePhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Alternative Phone: {params.alternativePhone}</Text>}
-          {params.residence && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.residence}</Text>}
+          {(params.address || params.residence) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Residential Address: {params.address || params.residence}</Text>}
           {params.emergencyName && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Name: {params.emergencyName}</Text>}
-          {params.emergencyPhone && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyPhone}</Text>}
+          {(params.emergencyCont || params.emergencyPhone) && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Emergency Contact Phone: {params.emergencyCont || params.emergencyPhone}</Text>}
         </View>
 
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -177,9 +204,10 @@ export default function Tenantonboarding5() {
           {params.program && <Text style={[styles.infoLine, { color: colors.textMuted }]}>Program of Study: {params.program}</Text>}
         </View>
 
-        {params.studentIdImage ? (
+        
+        {params.studentid ? (
           <View style={{ alignItems: "center", marginTop: 16 }}>
-            <Image source={{ uri: params.studentIdImage }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
+            <Image source={{ uri: params.studentid }} style={[styles.studentIdImage, { borderColor: colors.primary }]} />
             <Text style={{ color: colors.textMuted, marginTop: 4 }}>Student ID</Text>
           </View>
         ) : null}
@@ -187,7 +215,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>

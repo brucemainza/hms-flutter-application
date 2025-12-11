@@ -51,7 +51,7 @@ export default function TenantOnboardingWelcome() {
           style={[styles.ctaButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push("/Onboarding/Tenant/Tenantonboarding1")}
         >
-          <Text style={styles.ctaText}>Get Started</Text>
+          <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -63,6 +63,10 @@ function createStyles(colors) {
     page: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    HeaderBack: {
+      marginTop: 16,
+      marginLeft: 16,
     },
     container: {
       flexGrow: 1,

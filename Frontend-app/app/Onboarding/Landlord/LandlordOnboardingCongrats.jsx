@@ -1,108 +1,140 @@
 // app/Onboarding/Landlord/LandlordOnboardingCongrats.jsx
-import React, { useMemo, useEffect, useState, useRef } from "react";
+import React, { useMemo, useEffect, useRef } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import HeaderBack from "../../../components/HeaderBack";
 import { useTheme } from "../../../contexts/ThemeContext";
-import { loginRequest } from "../../../app/lib/api";
-import { useAuth } from "../../../contexts/AuthContext";
+
+// Define the properties for the three confetti pieces
+const confettiPieces = [
+    { x: -20, y: -40, delay: 0, rotation: '20deg', color: 'red' },
+    { x: 0, y: -55, delay: 100, rotation: '0deg', color: 'yellow' },
+    { x: 25, y: -45, delay: 200, rotation: '-15deg', color: 'blue' },
+];
 
 export default function LandlordOnboardingCongrats() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { refreshProfile } = useAuth();
 
-  const [statusMessage, setStatusMessage] = useState("");
-  const [autoLoggingIn, setAutoLoggingIn] = useState(false);
-  const [profileName, setProfileName] = useState(null);
+  // Animated values for the continuous popper bounce/shake (loop)
+  const popperScale = useRef(new Animated.Value(1)).current;
+  const popperRotateAnim = useRef(new Animated.Value(0)).current;
 
-  // animated emoji: scale, translateY and rotate for liveliness
-  const scale = useRef(new Animated.Value(1)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  // Animated values for the one-time confetti burst (run once)
+  const confettiAnims = useRef(confettiPieces.map(() => ({
+    translateY: new Animated.Value(0),
+    translateX: new Animated.Value(0),
+    opacity: new Animated.Value(1),
+    scale: new Animated.Value(0.5),
+  }))).current;
 
+  // --- 1. Popper Continuous Loop Animation ---
   useEffect(() => {
     const anim = Animated.loop(
       Animated.sequence([
         Animated.parallel([
-          Animated.timing(scale, { toValue: 1.18, duration: 450, useNativeDriver: true }),
-          Animated.timing(translateY, { toValue: -6, duration: 450, useNativeDriver: true }),
-          Animated.timing(rotateAnim, { toValue: 1, duration: 450, useNativeDriver: true }),
+          Animated.timing(popperScale, { toValue: 1.15, duration: 400, useNativeDriver: true }),
+          Animated.timing(popperRotateAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
         ]),
         Animated.parallel([
-          Animated.timing(scale, { toValue: 1.0, duration: 450, useNativeDriver: true }),
-          Animated.timing(translateY, { toValue: 0, duration: 450, useNativeDriver: true }),
-          Animated.timing(rotateAnim, { toValue: 0, duration: 450, useNativeDriver: true }),
+          Animated.timing(popperScale, { toValue: 1.0, duration: 400, useNativeDriver: true }),
+          Animated.timing(popperRotateAnim, { toValue: 0, duration: 400, useNativeDriver: true }),
         ]),
       ])
     );
     anim.start();
     return () => anim.stop();
-  }, [scale, translateY, rotateAnim]);
+  }, [popperScale, popperRotateAnim]);
 
-  const rotation = rotateAnim.interpolate({
+  const popperRotation = popperRotateAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ["0deg", "8deg"],
+    outputRange: ["0deg", "12deg"],
   });
 
-  // prefer profile name from server if available
-  const displayName = profileName || params?.username || params?.name || "Landlord";
-
+  // --- 2. Confetti Burst Animation (Runs Once) ---
   useEffect(() => {
-    (async () => {
-      // If username/password were provided by registration, attempt auto-login
-      const username = params?.username;
-      const password = params?.password;
+    const burstDuration = 800;
+    const burstAnimations = confettiPieces.map((piece, index) => {
+      const anims = confettiAnims[index];
+      
+      return Animated.parallel([
+        // Fly outward (Translate)
+        Animated.timing(anims.translateX, { 
+            toValue: piece.x, 
+            duration: burstDuration, 
+            delay: piece.delay, 
+            useNativeDriver: true 
+        }),
+        Animated.timing(anims.translateY, { 
+            toValue: piece.y, 
+            duration: burstDuration, 
+            delay: piece.delay, 
+            useNativeDriver: true 
+        }),
+        // Grow and Fade (Scale and Opacity)
+        Animated.timing(anims.scale, { 
+            toValue: 1.5, 
+            duration: burstDuration, 
+            delay: piece.delay, 
+            useNativeDriver: true 
+        }),
+        Animated.timing(anims.opacity, { 
+            toValue: 0, 
+            duration: burstDuration + 200, // Fade slightly slower
+            delay: piece.delay, 
+            useNativeDriver: true 
+        }),
+      ]);
+    });
 
-      if (username && password) {
-        setAutoLoggingIn(true);
-        setStatusMessage("Signing you in...");
-        try {
-          await loginRequest(username, password);
-          // hydrate profile and capture username
-          try {
-            const profile = await refreshProfile();
-            if (profile?.username || profile?.name) setProfileName(profile.username || profile.name);
-          } catch (_) {
-            // ignore profile fetch failure
-          }
-          router.replace("/(super_admin)/Home");
-          return;
-        } catch (err) {
-          setStatusMessage("Auto sign-in failed. Please log in manually.");
-          setAutoLoggingIn(false);
-          return;
-        }
-      }
+    Animated.parallel(burstAnimations).start();
+  }, [confettiAnims]);
 
-      // If no credentials passed, but backend may have issued tokens already,
-      // try to refresh/hydrate profile and take user to landlord home if successful.
-      setStatusMessage("Finalizing setup...");
-      try {
-        const profile = await refreshProfile();
-        if (profile?.username || profile?.name) setProfileName(profile.username || profile.name);
-        // if refreshProfile succeeded, navigate to landlord home
-        router.replace("/(super_admin)/Home");
-      } catch (err) {
-        // if we can't fetch profile, stay on congrats screen and show CTA to login
-        setStatusMessage("");
-      }
-    })();
-  }, [params, refreshProfile, router]);
+  const displayName = params?.name || params?.username || "Landlord";
 
   return (
     <View style={styles.page}>
-      <HeaderBack onPress={() => router.replace("/(super_admin)/Home")} />
       <View style={styles.centeredContent}>
+        
+        {/* Confetti Pieces (Simulated 3D Burst) */}
+        {confettiPieces.map((piece, index) => {
+          const anims = confettiAnims[index];
+          
+          const rotation = piece.rotation; // Static rotation for the particle shape
+          
+          return (
+            <Animated.Text
+              key={index}
+              style={[
+                styles.confetti,
+                { 
+                    color: piece.color,
+                    // Initial position is centered, then transforms apply
+                    transform: [
+                        { translateX: anims.translateX },
+                        { translateY: anims.translateY },
+                        { scale: anims.scale },
+                        { rotate: rotation },
+                    ],
+                    opacity: anims.opacity,
+                },
+              ]}
+            >
+              * {/* Using a star/dot character as a confetti shape */}
+            </Animated.Text>
+          );
+        })}
+
+        {/* The Main Party Popper Emoji (Continuous Loop) */}
         <Animated.Text
           accessibilityRole="image"
           style={[
             styles.emoji,
             {
               color: colors.primary,
-              transform: [{ scale }, { translateY }, { rotate: rotation }],
+              // Apply the continuous popper animation transforms
+              transform: [{ scale: popperScale }, { rotate: popperRotation }],
             },
           ]}
         >
@@ -115,22 +147,16 @@ export default function LandlordOnboardingCongrats() {
           Your account has been successfully created.
         </Text>
 
-        {statusMessage ? (
-          <Text style={[styles.status, { color: colors.textMuted }]}>{statusMessage}</Text>
-        ) : (
-          <Text style={[styles.subtitle, { color: colors.textMuted, marginTop: 8 }]}>
-            You can now manage your hostels, view applications and track payments from your dashboard.
-          </Text>
-        )}
+        <Text style={[styles.subtitle, { color: colors.textMuted, marginTop: 8 }]}>
+          You can now manage your hostels, view applications and track payments from your dashboard.
+        </Text>
 
-        {!autoLoggingIn && !profileName && (
-          <TouchableOpacity
-            style={[styles.cta, { backgroundColor: colors.primary }]}
-            onPress={() => router.replace("/Login")}
-          >
-            <Text style={styles.ctaText}>Go to Login</Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={[styles.cta, { backgroundColor: colors.primary }]}
+          onPress={() => router.replace("/(super_admin)/Home")}
+        >
+          <Text style={styles.ctaText}>Proceed</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -148,9 +174,18 @@ function createStyles(colors) {
       alignItems: "center",
       paddingHorizontal: 24,
     },
+    // Main emoji style
     emoji: {
       fontSize: 72,
       marginBottom: 12,
+      zIndex: 1, // Ensure it sits above the background
+    },
+    // Confetti piece style
+    confetti: {
+        fontSize: 30, // Larger size for better visibility
+        position: 'absolute', // Absolute positioning relative to centeredContent
+        top: '45%', // Position near the emoji center
+        zIndex: 0, // Sit behind the main emoji
     },
     title: {
       fontSize: 22,
@@ -162,16 +197,13 @@ function createStyles(colors) {
       textAlign: "center",
       marginTop: 6,
     },
-    status: {
-      marginTop: 10,
-      fontSize: 13,
-      textAlign: "center",
-    },
     cta: {
       marginTop: 18,
       paddingVertical: 12,
-      paddingHorizontal: 50,
+      paddingHorizontal: 48,
       borderRadius: 8,
+      width: "100%",
+      alignItems: "center",
     },
     ctaText: {
       color: "#fff",

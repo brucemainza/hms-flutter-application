@@ -152,14 +152,19 @@ export default function Tenantonboarding4() {
     if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
     if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
 
-    router.push({
-      pathname: "/Onboarding/Tenant/Tenantonboarding5",
-      params: {
-        ...params,
-        username,
-        password,
-      },
-    });
+    const nextParams = {
+      ...params,
+      username,
+      password,
+      password2: confirmPassword,
+    };
+
+    // If coming from review, go back to review; otherwise continue to next step
+    if (params.fromReview === "true") {
+      router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+    } else {
+      router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+    }
   };
 
   const isFormValid = () => {
@@ -422,7 +427,7 @@ export default function Tenantonboarding4() {
             onPress={handleNext}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

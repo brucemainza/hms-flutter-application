@@ -13,14 +13,33 @@ export default function Onboarding2() {
 
   const [email, setEmail] = useState(params.email || "");
   const [phone, setPhone] = useState(params.phone || "");
-  const [residence, setResidence] = useState(params.residence || "");
+  const [residence, setResidence] = useState(params.address || params.residence || "");
   const [emergencyName, setEmergencyName] = useState(params.emergencyName || "");
-  const [emergencyPhone, setEmergencyPhone] = useState(params.emergencyPhone || "");
+  const [emergencyPhone, setEmergencyPhone] = useState(params.emergencyCont || params.emergencyPhone || "");
+
+  const handlePhoneChange = (text) => {
+    // allow digits only and limit to 10
+    const digits = text.replace(/\D/g, "").slice(0, 10);
+    setPhone(digits);
+  };
+
+  const handleEmergencyPhoneChange = (text) => {
+    const digits = text.replace(/\D/g, "").slice(0, 10);
+    setEmergencyPhone(digits);
+  };
+
+  const handleEmergencyNameChange = (text) => {
+    // allow letters and spaces only
+    const filtered = text.replace(/[^A-Za-z\s]/g, "");
+    setEmergencyName(filtered);
+  };
 
   const isFormValid = () => {
     const emailValid = email && /^\S+@\S+\.\S+$/.test(email.trim());
-    const phoneValid = phone && phone.trim().length >= 7;
-    return emailValid && phoneValid;
+    const phoneValid = phone && /^\d{10}$/.test(phone);
+    const emergencyPhoneValid = emergencyPhone && /^\d{10}$/.test(emergencyPhone);
+    const emergencyNameValid = emergencyName && /^[A-Za-z\s]+$/.test(emergencyName.trim());
+    return emailValid && phoneValid && emergencyPhoneValid && emergencyNameValid;
   };
 
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -35,19 +54,22 @@ export default function Onboarding2() {
           <Text style={styles.sub}>We'll use this info to keep you updated and to reach your emergency contact if needed.</Text>
 
           <Text style={styles.fieldLabel}>Email</Text>
-          <TextInput style={styles.input} placeholder="Email" placeholderTextColor={colors.placeholder} value={email} onChangeText={setEmail} />
+          <TextInput style={styles.input} placeholder="Email" placeholderTextColor={colors.placeholder} value={email} onChangeText={setEmail} keyboardType="email-address" />
 
           <Text style={styles.fieldLabel}>Phone Number</Text>
-          <TextInput style={styles.input} placeholder="Phone Number" placeholderTextColor={colors.placeholder} value={phone} onChangeText={setPhone} />
+          <TextInput style={[styles.input, (phone && phone.length !== 10) && { borderColor: "#ef4444" }]} placeholder="Phone Number" placeholderTextColor={colors.placeholder} value={phone} onChangeText={handlePhoneChange} keyboardType="phone-pad" maxLength={10} />
+          {phone && phone.length !== 10 ? <Text style={styles.errorText}>Phone number must be 10 digits.</Text> : null}
 
           <Text style={styles.fieldLabel}>Residential Address</Text>
           <TextInput style={styles.input} placeholder="Residential Address" placeholderTextColor={colors.placeholder} value={residence} onChangeText={setResidence} />
 
           <Text style={styles.fieldLabel}>Name of Emergency Contact</Text>
-          <TextInput style={styles.input} placeholder="Name of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyName} onChangeText={setEmergencyName} />
+          <TextInput style={[styles.input, (emergencyName && emergencyName.trim() === "") && { borderColor: "#ef4444" }]} placeholder="Name of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyName} onChangeText={handleEmergencyNameChange} />
+          {emergencyName && emergencyName.trim() === "" ? <Text style={styles.errorText}>Please enter a valid name.</Text> : null}
 
           <Text style={styles.fieldLabel}>Phone Number of Emergency Contact</Text>
-          <TextInput style={styles.input} placeholder="Phone Number of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyPhone} onChangeText={setEmergencyPhone} />
+          <TextInput style={[styles.input, (emergencyPhone && emergencyPhone.length !== 10) && { borderColor: "#ef4444" }]} placeholder="Phone Number of Emergency Contact" placeholderTextColor={colors.placeholder} value={emergencyPhone} onChangeText={handleEmergencyPhoneChange} keyboardType="phone-pad" maxLength={10} />
+          {emergencyPhone && emergencyPhone.length !== 10 ? <Text style={styles.errorText}>Emergency phone must be 10 digits.</Text> : null}
 
           <TouchableOpacity
             style={[
@@ -56,21 +78,24 @@ export default function Onboarding2() {
             ]}
             onPress={() => {
               if (!isFormValid()) return;
-              router.push({
-                pathname: "/Onboarding/Tenant/Tenantonboarding3",
-                params: {
-                  ...params,
-                  email,
-                  phone,
-                  residence,
-                  emergencyName,
-                  emergencyPhone,
-                },
-              });
+              const nextParams = {
+                ...params,
+                email,
+                phone,
+                address: residence,
+                emergencyName,
+                emergencyCont: emergencyPhone,
+              };
+              // If coming from review, go back to review; otherwise continue to next step
+              if (params.fromReview === "true") {
+                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+              } else {
+                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params: nextParams });
+              }
             }}
             disabled={!isFormValid()}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{params.fromReview === "true" ? "Save & Return to Review" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -88,5 +113,6 @@ function createStyles(colors) {
     input: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12, fontSize: 14, backgroundColor: colors.inputBackground, color: colors.textDark, marginBottom: 12 },
     next: { paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 18 },
     nextText: { color: "#fff", fontWeight: "700" },
+    errorText: { color: "red", fontSize: 12, marginLeft: 4, marginTop: -4, marginBottom: 6 },
   });
 }
