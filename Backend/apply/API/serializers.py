@@ -59,8 +59,8 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
         return data
     
     def create(self, validated_data):
-        user = self.context['request'].user
-        return Application.objects.create(applicant=user, **validated_data)
+        # 'applicant' is already in validated_data from perform_create
+        return Application.objects.create(**validated_data)
     
 
 class BedspaceInfoSerializer(serializers.ModelSerializer):

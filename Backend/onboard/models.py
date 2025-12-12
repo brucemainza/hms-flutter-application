@@ -145,6 +145,7 @@ class HostelBlock(models.Model):
     def __str__(self):
         return self.name
     
+    
     def save(self, *args, **kwargs):
         """
         Ensure Room records reflect room_count:
@@ -165,6 +166,16 @@ class HostelBlock(models.Model):
 
         # Save block first to have PK for FK relations
         super().save(*args, **kwargs)
+
+        # Auto-create contract template for new block
+        if is_new:
+            from apply.models import ContractTemplate  # local import to avoid circular dependency
+            ContractTemplate.objects.get_or_create(
+                block=self,
+                defaults={
+                    'title': f"Standard Lease Agreement for {self.name}",
+                }
+            )
 
         # Adjust rooms only when crated or room_count changed
         if is_new or (old_count is not None and self.room_count != old_count):
@@ -212,71 +223,8 @@ class HostelBlock(models.Model):
                         # delete bedspaces then room
                         room.bedspaces.all().delete()
                         room.delete()
-    def get_occupancy_report(self):
-        """
-        Returns a list of all rooms + bedspaces + occupant details.
-        Useful for landlord view.
-        """
-        report = []
-        for room in self.rooms.all():
-            for bed in room.bedspaces.all():
-                report.append({
-                    'room': room.room_number,
-                    'bed': bed.bed_number,
-                    'occupant': bed.occupant.name if bed.occupant else 'Unoccupied',
-                    'occupant_email': bed.occupant.email if bed.occupant else 'N/A'
-                })
-        return report
-        
-    def __str__(self):
-        return self.name
 
-    def get_room_occupancy(self):
-        """Returns occupants for all beds in the block (admin view)."""
-        data = []
-        for bed in self.bedspaces.all():
-            data.append({
-                'bed_number': bed.bed_number,
-                'occupant': bed.occupant.name if bed.occupant else 'Unoccupied',
-                'occupant_email': bed.occupant.email if bed.occupant else 'N/A'
-            })
-        return data
 
-    def get_financial_report(self):
-            """
-            Returns payment details for each bed:
-            - last payment month
-            - amount paid
-            - overdue status
-            """
-            report = []
-            for room in self.rooms.all():
-                for bed in room.bedspaces.all():
-
-                    tenant = bed.occupant
-                    if tenant:
-                        last_payment = tenant.payments.filter(room=room).order_by('-month').first()
-
-                        report.append({
-                            'room': room.room_number,
-                            'bed': bed.bed_number,
-                            'tenant': tenant.name,
-                            'last_paid_month': last_payment.month if last_payment else 'N/A',
-                            'amount_paid': last_payment.amount_paid if last_payment else 0,
-                            'status': 'Paid' if last_payment else 'Overdue'
-                        })
-                    else:
-                        # Empty bed entry
-                        report.append({
-                            'room': room.room_number,
-                            'bed': bed.bed_number,
-                            'tenant': 'Unoccupied',
-                            'last_paid_month': 'N/A',
-                            'amount_paid': 0,
-                            'status': 'N/A'
-                        })
-            return report
-    
 # Model representing a room in a hostel block
 class Room(models.Model):
     block = models.ForeignKey(HostelBlock, related_name='rooms', on_delete=models.CASCADE)
@@ -417,98 +365,3 @@ class Wishlist(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.block.name}"
-
-
-# -------------------------------
-# Notification system for tenants
-# -------------------------------
-class Notification(models.Model):
-    # Sender (usually admin or landlord)
-    sender = models.ForeignKey(
-        User,
-        related_name="sent_notifications",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
-    )
-
-    # Recipient (tenant)
-    recipient = models.ForeignKey(
-        User,
-        related_name="notifications",
-        on_delete=models.CASCADE
-    )
-
-    # Notification content
-    title = models.CharField(max_length=255)
-    message = models.TextField()
-
-    # Category types for filtering UI
-    category = models.CharField(
-        max_length=50,
-        choices=[
-            ("maintenance", "Maintenance"),
-            ("inspection", "Inspection"),
-            ("roommate_change", "Roommate Change"),
-            ("general", "General"),
-        ],
-        default="general"
-    )
-
-    # Other attributes
-    is_read = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def mark_as_read(self):
-        """Mark notification as read."""
-        self.is_read = True
-        self.save()
-
-    def __str__(self):
-        return f"{self.title} -> {self.recipient.email}"
-
-
-# --------------------------------------
-# Damage reporting system for tenants
-# --------------------------------------
-class DamageReport(models.Model):
-    STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('fixed', 'Fixed'),
-    ]
-    
-    tenant = models.ForeignKey(User, on_delete=models.CASCADE, related_name='damage_reports')
-    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='damage_reports', null=True, blank=True)
-    hostel_block = models.ForeignKey(HostelBlock, on_delete=models.CASCADE, related_name='damage_reports', null=True, blank=True)
-
-    description = models.TextField()
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
-    date_reported = models.DateTimeField(auto_now_add=True)
-    date_fixed = models.DateTimeField(null=True, blank=True)
-    
-    def __str__(self):
-        return f"Damage Report by {self.tenant.name} - {self.status}"
-
-    def mark_as_fixed(self):
-        """Mark a report as fixed and timestamp it."""
-        self.status = 'fixed'
-        self.date_fixed = timezone.now()
-        self.save()
-
-    def mark_as_pending(self):
-        """Revert status back to pending."""
-        self.status = 'pending'
-        self.save()
-
-# -------------------------------------
-# Payment records for rent transactions
-# -------------------------------------
-class Payment(models.Model):
-    tenant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="payments")
-    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="payments")
-    amount_paid = models.DecimalField(max_digits=8, decimal_places=2)
-    month = models.DateField()  # Month the rent applies to
-    timestamp = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.tenant.email} - {self.month} - {self.amount_paid}"

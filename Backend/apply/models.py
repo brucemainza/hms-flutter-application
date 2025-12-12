@@ -6,6 +6,7 @@ from django.apps import apps
 # import existing bedspace model and assignment service
 from onboard.models import Bedspace
 from onboard.service import assign_bedspace_to_user
+from datetime import datetime, time, timedelta
 
 User = settings.AUTH_USER_MODEL
 
@@ -41,7 +42,7 @@ class Application(models.Model):
     block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='applications')
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
-    accept_deadline = models.DateTimeField(null=True, blank=True)
+    accept_deadline = models.DateField(null=True, blank=True)
     
     message = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -66,7 +67,7 @@ class Application(models.Model):
         
         return super().clean()
     
-    def offer(self, by_user, accept_deadline: timezone.datetime):
+    def offer(self, by_user, accept_deadline):
         """
         Landlord offers the applicant a slot. Sets status to OFFERED and records accept deadline.
         """
@@ -145,8 +146,8 @@ class Application(models.Model):
 # --- Contract templates and contracts models ---
 class ContractTemplate(models.Model):
     """
-    Landlord creates a reusable template for a HostelBlock.
-    Template text may include placeholders like {applicant_name}, {start_date}, {end_date}, etc.
+    Auto-generated template for each hostel block.
+    Just links block to contracts - rules and signature come from HostelBlock.
     """
     block = models.ForeignKey('onboard.HostelBlock', on_delete=models.CASCADE, related_name='contract_templates', help_text="Each block has its own contract template with rules and signature")
     title = models.CharField(max_length=200)
@@ -157,7 +158,7 @@ class ContractTemplate(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"Contract Template for {self.block.name}"
+        return f"Contract Template for Block: {self.block.name}"
     
 class Contract(models.Model):
     """
@@ -222,6 +223,8 @@ class Contract(models.Model):
             raise ValidationError("Only applicant can finalize contract.")
         if self.immutable:
             raise ValidationError("Contract already finalized.")
+        if not self.signature_image:
+            raise ValidationError("Applicant signature is required to finalize contract.")
         if not self.signed_document:
             raise ValidationError("Signed document required before finalization.")
         if not self.signed_document:
@@ -296,6 +299,28 @@ class Contract(models.Model):
             # TODO: Send notification
         return self
     
+    def check_payment_expiry(self):
+        """
+        Check if payment deadline passed. If so mark contract as expired and free up assigned bedspace.
+        Should be called by a periodic task (Celery beat).
+        """
+        if self.payment_made or not self.immutable:
+            return
+        if self.payment_deadline and timezone.now() > self.payment_deadline:
+            # Free the bedspace
+            if self.room:
+                bed = self.room.bedspaces.filter(occupant=self.application.applicant).first()
+                if bed:
+                    bed.occupant = None
+                    bed.save(update_fields=['occupant'])
+                # Cancel application
+                self.application.status = STATUS_EXPIRED
+                self.application.processed_at = timezone.now()
+                self.application.save(update_fields=['status', 'processed_at'])
+                # TODO: SEND NOTIFICATION
+        return self
+        
+    
     def mark_payment(self, by_user):
         """Mark payment complete; auto-cancel other applications."""
         if not self.immutable:
@@ -314,23 +339,14 @@ class Contract(models.Model):
             self.payment_made = True
             self.save(update_fields=['payment_made'])
 
-            # Cancel other applications
-            cancelled_count = Application.objects.filter(
-                applicant=self.application.applicant,
-                status__in=[STATUS_OFFERED, STATUS_ACCEPTED]
-            ).exclude(pk=self.application.pk).update(
-                status=STATUS_CANCELLED,
-                processed_at=timezone.now()
-            )
-
-            # Log the cancellation
-            if cancelled_count > 0:
-                import logging
-                logger = logging.getLogger(__name__)
-                logger.info(
-                    f"Payment recorded for contract {self.id}. "
-                    f"Auto-cancelled {cancelled_count} other application(s)."
-                )
+        # Cancel other applications
+        Application.objects.filter(
+            applicant=self.application.applicant,
+            status__in=[STATUS_OFFERED, STATUS_ACCEPTED]
+        ).exclude(pk=self.application.pk).update(
+            status=STATUS_CANCELLED,
+            processed_at=timezone.now()
+        )
         return self
 
 from django.db.models.signals import post_save

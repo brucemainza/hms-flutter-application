@@ -114,7 +114,7 @@ class ApplicationReviewView(generics.GenericAPIView):
                 return Response({"detail": f"Invalid accept_deadline: {str(exc)}"}, status=status.HTTP_400_BAD_REQUEST)
             
             try:
-                app.offer(by_user=request.user, accept_deadline=deadline_dt)
+                app.offer(by_user=request.user, accept_deadline=deadline_date)
             except Exception as exc:
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
             return Response({
