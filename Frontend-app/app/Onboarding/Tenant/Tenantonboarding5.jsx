@@ -7,46 +7,11 @@ import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { registerTenant, setAuthTokens, loginRequest } from "../../lib/api";
 
-// Helper to pretty-print DRF validation errors
-function formatBackendErrors(err) {
-  const data = err?.response?.data;
-  if (!data) return err?.message || "Unknown error";
-  try {
-    // flatten { field: [messages] } into "field: msg"
-    const lines = Object.entries(data).map(([k, v]) => {
-      const msg = Array.isArray(v) ? v.join("; ") : String(v);
-      return `${k}: ${msg}`;
-    });
-    return lines.join("\n");
-  } catch {
-    return JSON.stringify(data);
-  }
-}
-
-
-
 export default function Tenantonboarding5() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
   const [submitting, setSubmitting] = useState(false);
-
-  // Define helpers BEFORE useMemo and handleConfirm
-  const asString = (v) => (Array.isArray(v) ? v[0] : v);
-  const orUndefined = (v) => {
-    const s = asString(v);
-    return s === undefined || s === null || s === "" ? undefined : s;
-  };
-  const toDateYmd = (v) => {
-    const s = asString(v);
-    if (!s) return undefined;
-    // If already YYYY-MM-DD (no slashes), keep it
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    // Convert DD/MM/YYYY or DD-MM-YYYY to YYYY-MM-DD
-    const m = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
-    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-    return s; // fallback
-  };
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -103,11 +68,12 @@ export default function Tenantonboarding5() {
 
       console.log("Registration response:", resp.data);
 
-
+      // If backend returns tokens, store them
       if (resp?.data?.access && resp?.data?.refresh) {
         await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
-      } else if (payload.username && payload.password) {
-        await loginRequest(payload.username, payload.password);
+      } else if (params.username && params.password) {
+        // Otherwise attempt login
+        await loginRequest(params.username, params.password);
       }
 
       // Navigate to congratulations screen (no auto-redirect to home)
