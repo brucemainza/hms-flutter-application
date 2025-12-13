@@ -199,7 +199,7 @@ export default function Saved() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: colors.textDark }]}>Favourites (Saved Hostels)</Text>
+          <Text style={[styles.title, { color: colors.textDark }]}>Favourites</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             {filteredItems.length} {filteredItems.length === 1 ? "hostel" : "hostels"} saved
           </Text>
@@ -334,17 +334,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: "row",
+     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 20, // Increased
     paddingVertical: 16,
   },
   title: {
-    paddingTop: 4,
-    fontSize: 22,
-    fontWeight: "500",
-    marginBottom: 4,
+   fontSize: 26, // Larger title
+    fontWeight: "800",
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 14,

@@ -138,7 +138,7 @@ export default function LandlordOnboardingCongrats() {
             },
           ]}
         >
-          🎉
+           ✅
         </Animated.Text>
 
         <Text style={[styles.title, { color: colors.textDark }]}>Welcome, {displayName}!</Text>

@@ -8,29 +8,36 @@ import {
   TouchableOpacity, 
   ScrollView, 
   ActivityIndicator,
-  Alert,
-  Image
+  ImageBackground,
+  Dimensions,
+  Image,
+  Platform
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
 
-// Mock data - Tenant's current hostel
+const { width } = Dimensions.get("window");
+
+// --- ORIGINAL DATA RESTORED ---
+
+// Tenant's current hostel
 const currentHostel = {
   id: "1",
   name: "Zangalume BH",
   address: "Zangalume, Lusaka",
   rating: 4.5,
   reviews: 36,
-  image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400",
+  image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80", // High quality version
   amenities: ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"],
   managerName: "John Manager",
   managerContact: "+260 97 123 4567",
 };
 
-// Mock tenant data
+// Tenant data
 const mockTenant = {
   firstName: "Mambwe",
   lastName: "Chilebela",
@@ -40,42 +47,42 @@ const mockTenant = {
   checkInDate: "2024-06-01",
   leaseEndDate: "2024-12-31",
   monthlyRent: "K 1,200",
-  rentStatus: "paid", // paid, pending, overdue
-  nextPaymentDate: "2024-11-01",
+  rentStatus: "paid", 
   balance: "K 0",
+  nextPaymentDate: "2024-11-01",
 };
 
-// Hostel Services
+// Hostel Services (All 6 items)
 const hostelServices = [
-  { id: "1", name: "Swimming Pool", icon: "water-outline", price: "K 50/day", available: true },
-  { id: "2", name: "Gym Access", icon: "fitness-outline", price: "K 80/month", available: true },
-  { id: "3", name: "Laundry Service", icon: "shirt-outline", price: "K 30/load", available: true },
-  { id: "4", name: "Study Room", icon: "library-outline", price: "Free", available: true },
-  { id: "5", name: "Parking", icon: "car-outline", price: "K 100/month", available: true },
-  { id: "6", name: "Event Hall", icon: "calendar-outline", price: "K 500/day", available: true },
+  { id: "1", name: "Swimming Pool", icon: "water-outline", price: "K 50/day", available: true, color: "#38bdf8" },
+  { id: "2", name: "Gym Access", icon: "fitness-outline", price: "K 80/month", available: true, color: "#f472b6" },
+  { id: "3", name: "Laundry Service", icon: "shirt-outline", price: "K 30/load", available: true, color: "#818cf8" },
+  { id: "4", name: "Study Room", icon: "library-outline", price: "Free", available: true, color: "#fbbf24" },
+  { id: "5", name: "Parking", icon: "car-outline", price: "K 100/month", available: true, color: "#a3a3a3" },
+  { id: "6", name: "Event Hall", icon: "calendar-outline", price: "K 500/day", available: true, color: "#a78bfa" },
 ];
 
-// Maintenance issues categories
+// Maintenance categories (All 6 items)
 const maintenanceCategories = [
-  { id: "1", name: "Plumbing", icon: "water-outline", examples: "Leaking taps, clogged drains" },
-  { id: "2", name: "Electrical", icon: "flash-outline", examples: "Power outage, faulty switches" },
-  { id: "3", name: "Furniture", icon: "bed-outline", examples: "Broken bed, damaged desk" },
-  { id: "4", name: "HVAC", icon: "snow-outline", examples: "AC not working, heating issues" },
-  { id: "5", name: "General", icon: "construct-outline", examples: "Door locks, windows" },
-  { id: "6", name: "Cleaning", icon: "sparkles-outline", examples: "Room cleaning, pest control" },
+  { id: "1", name: "Plumbing", icon: "water-outline", examples: "Leaking taps, clogged drains", color: "#0ea5e9" },
+  { id: "2", name: "Electrical", icon: "flash-outline", examples: "Power outage, faulty switches", color: "#eab308" },
+  { id: "3", name: "Furniture", icon: "bed-outline", examples: "Broken bed, damaged desk", color: "#f43f5e" },
+  { id: "4", name: "HVAC", icon: "snow-outline", examples: "AC not working, heating issues", color: "#3b82f6" },
+  { id: "5", name: "General", icon: "construct-outline", examples: "Door locks, windows", color: "#64748b" },
+  { id: "6", name: "Cleaning", icon: "sparkles-outline", examples: "Room cleaning, pest control", color: "#8b5cf6" },
 ];
 
-// Quick Actions for current hostel
+// Quick Actions (All 6 items)
 const hostelQuickActions = [
-  { id: "1", name: "Report Issue", icon: "alert-circle-outline", screen: "MaintenanceReport" },
-  { id: "2", name: "Book Service", icon: "calendar-outline", screen: "Services" },
-  { id: "3", name: "Change Room", icon: "swap-horizontal-outline", screen: "RoomChange" },
-  { id: "4", name: "Visitor Pass", icon: "people-outline", screen: "VisitorPass" },
-  { id: "5", name: "Extend Lease", icon: "calendar-outline", screen: "LeaseExtension" },
-  { id: "6", name: "Contact Manager", icon: "call-outline", screen: "ContactManager" },
+  { id: "1", name: "Report Issue", icon: "alert-circle-outline", screen: "MaintenanceReport", color: "#ef4444" },
+  { id: "2", name: "Book Service", icon: "calendar-outline", screen: "Services", color: "#8b5cf6" },
+  { id: "3", name: "Change Room", icon: "swap-horizontal-outline", screen: "RoomChange", color: "#f97316" },
+  { id: "4", name: "Visitor Pass", icon: "people-outline", screen: "VisitorPass", color: "#10b981" },
+  { id: "5", name: "Extend Lease", icon: "time-outline", screen: "LeaseExtension", color: "#06b6d4" },
+  { id: "6", name: "Contact Mgr", icon: "call-outline", screen: "ContactManager", color: "#f59e0b" },
 ];
 
-// Recent Alerts
+// Recent Alerts (Restored)
 const recentAlerts = [
   { id: "1", type: "maintenance", message: "Scheduled water maintenance tomorrow 9AM-12PM", time: "2 hours ago", priority: "medium" },
   { id: "2", type: "service", message: "Gym will be closed for renovation next week", time: "1 day ago", priority: "low" },
@@ -83,7 +90,7 @@ const recentAlerts = [
   { id: "4", type: "event", message: "Hostel BBQ party this Saturday at 4PM", time: "3 days ago", priority: "low" },
 ];
 
-// Recent Activity
+// Recent Activity (Restored)
 const recentActivity = [
   { id: "1", type: "payment", message: "Rent payment of K 1,200 completed", time: "1 week ago", status: "success" },
   { id: "2", type: "maintenance", message: "Reported leaking faucet in bathroom", time: "3 days ago", status: "pending" },
@@ -91,10 +98,10 @@ const recentActivity = [
   { id: "4", type: "complaint", message: "Noise complaint submitted", time: "1 week ago", status: "resolved" },
 ];
 
-// Featured hostels (for comparison/alternative options)
+// Featured hostels (All 3 items)
 const featuredHostels = [
   { id: "1", name: "Kalundu BH", price: "K 1,900", rating: 5.0, distance: "10 mins", amenities: ["WiFi", "Gym", "Pool"] },
-  { id: "2", name: "Kamloops Bh", price: "K 1,100", rating: 3.9, distance: "20 mins", amenities: ["WiFi", "Parking"] },
+  { id: "2", name: "Kamloops BH", price: "K 1,100", rating: 3.9, distance: "20 mins", amenities: ["WiFi", "Parking"] },
   { id: "3", name: "Kalingalinga BH", price: "K 900", rating: 4.2, distance: "25 mins", amenities: ["WiFi", "Study Room"] },
 ];
 
@@ -103,17 +110,8 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   
-  const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview"); // overview, services, maintenance
-
-  useEffect(() => {
-    // Small loading simulation
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, []);
+  // 1. Removed loading state and conditional rendering (Request 3)
+  const [activeTab, setActiveTab] = useState("overview");
 
   const greeting = () => {
     const hour = new Date().getHours();
@@ -122,129 +120,99 @@ export default function Home() {
     return 'Good Evening';
   };
 
-  const getUserName = () => {
-    return `${mockTenant.firstName} ${mockTenant.lastName}`;
-  };
+  // --- Render Helpers ---
 
   const renderServiceCard = ({ item }) => (
     <TouchableOpacity
-      style={[styles.serviceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      activeOpacity={0.8}
+      style={[styles.serviceCard, { backgroundColor: colors.card }]}
       onPress={() => router.push(`/Services/${item.id}`)}
     >
-      <View style={[styles.serviceIcon, { backgroundColor: colors.primary + "20" }]}>
-        <Ionicons name={item.icon} size={24} color={colors.primary} />
+      <View style={[styles.serviceIconContainer, { backgroundColor: item.color + "15" }]}>
+        <Ionicons name={item.icon} size={28} color={item.color} />
       </View>
-      <Text style={[styles.serviceName, { color: colors.textDark }]}>{item.name}</Text>
-      <Text style={[styles.servicePrice, { color: colors.primary }]}>{item.price}</Text>
-      <View style={[styles.serviceStatus, { backgroundColor: item.available ? "#10b98120" : "#ef444420" }]}>
-        <Text style={[styles.serviceStatusText, { color: item.available ? "#10b981" : "#ef4444" }]}>
-          {item.available ? "Available" : "Unavailable"}
-        </Text>
+      <View style={styles.serviceMeta}>
+        <Text style={[styles.serviceName, { color: colors.textDark }]}>{item.name}</Text>
+        <Text style={[styles.servicePrice, { color: colors.primary }]}>{item.price}</Text>
       </View>
+      <View style={[styles.statusDot, { backgroundColor: item.available ? "#10b981" : "#ef4444" }]} />
     </TouchableOpacity>
   );
 
   const renderMaintenanceCategory = ({ item }) => (
     <TouchableOpacity
-      style={[styles.maintenanceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => router.push({
-        pathname: "/MaintenanceReport",
-        params: { category: item.name }
-      })}
+      activeOpacity={0.7}
+      style={[styles.maintenanceCard, { backgroundColor: colors.card }]}
+      onPress={() => router.push({ pathname: "/MaintenanceReport", params: { category: item.name } })}
     >
-      <View style={[styles.maintenanceIcon, { backgroundColor: colors.primary + "20" }]}>
-        <Ionicons name={item.icon} size={24} color={colors.primary} />
-      </View>
-      <Text style={[styles.maintenanceName, { color: colors.textDark }]}>{item.name}</Text>
-      <Text style={[styles.maintenanceExamples, { color: colors.textMuted }]} numberOfLines={2}>
-        {item.examples}
-      </Text>
+       <LinearGradient
+        colors={[item.color + "15", item.color + "05"]}
+        style={styles.maintenanceGradient}
+      >
+        <View style={styles.maintenanceHeader}>
+          <Ionicons name={item.icon} size={32} color={item.color} />
+          <Ionicons name="add-circle" size={24} color={item.color} style={{ opacity: 0.5 }} />
+        </View>
+        <View style={styles.maintenanceTextContainer}>
+          <Text style={[styles.maintenanceName, { color: colors.textDark }]}>{item.name}</Text>
+          <Text style={[styles.maintenanceExamples, { color: colors.textMuted }]} numberOfLines={1}>
+            {item.examples}
+          </Text>
+        </View>
+      </LinearGradient>
     </TouchableOpacity>
   );
 
-  const renderAlertItem = ({ item }) => {
-    const getIcon = () => {
-      switch (item.type) {
-        case "maintenance":
-          return "construct-outline";
-        case "service":
-          return "information-circle-outline";
-        case "payment":
-          return "cash-outline";
-        case "event":
-          return "calendar-outline";
-        default:
-          return "notifications-outline";
-      }
-    };
+  const renderQuickAction = ({ item }) => (
+    <TouchableOpacity
+      style={styles.quickActionItem}
+      onPress={() => router.push(`/${item.screen}`)}
+    >
+      <View style={[styles.quickActionIconCircle, { backgroundColor: item.color + "15" }]}>
+        <Ionicons name={item.icon} size={24} color={item.color} />
+      </View>
+      <Text style={[styles.quickActionText, { color: colors.textDark }]}>{item.name}</Text>
+    </TouchableOpacity>
+  );
 
+  const renderAlertItem = (item) => {
     const getPriorityColor = () => {
       switch (item.priority) {
-        case "high":
-          return "#ef4444";
-        case "medium":
-          return "#f59e0b";
-        case "low":
-          return "#3b82f6";
-        default:
-          return colors.textMuted;
+        case "high": return "#ef4444";
+        case "medium": return "#f59e0b";
+        default: return "#3b82f6";
       }
     };
-
     return (
-      <TouchableOpacity
-        style={[styles.alertItem, { backgroundColor: colors.card, borderColor: colors.border }]}
-        onPress={() => console.log("View alert details")}
-      >
-        <View style={[styles.alertIcon, { backgroundColor: getPriorityColor() + "20" }]}>
-          <Ionicons name={getIcon()} size={20} color={getPriorityColor()} />
-        </View>
+      <View key={item.id} style={[styles.alertCard, { backgroundColor: colors.card }]}>
+        <View style={[styles.alertBar, { backgroundColor: getPriorityColor() }]} />
         <View style={styles.alertContent}>
           <Text style={[styles.alertMessage, { color: colors.textDark }]}>{item.message}</Text>
           <Text style={[styles.alertTime, { color: colors.textMuted }]}>{item.time}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-      </TouchableOpacity>
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      </View>
     );
   };
 
-  const renderActivityItem = ({ item }) => {
-    const getIcon = () => {
-      switch (item.type) {
-        case "payment":
-          return "cash-outline";
-        case "maintenance":
-          return "build-outline";
-        case "service":
-          return "checkmark-circle-outline";
-        case "complaint":
-          return "chatbubble-outline";
-        default:
-          return "time-outline";
-      }
-    };
-
+  const renderActivityItem = (item, index, total) => {
     const getStatusColor = () => {
-      switch (item.status) {
-        case "success":
-        case "confirmed":
-        case "resolved":
-          return "#10b981";
-        case "pending":
-          return "#f59e0b";
-        default:
-          return colors.primary;
-      }
+      if (item.status === 'success' || item.status === 'confirmed' || item.status === 'resolved') return '#10b981';
+      return '#f59e0b';
     };
 
     return (
-      <View style={[styles.activityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.activityIcon, { backgroundColor: getStatusColor() + "20" }]}>
-          <Ionicons name={getIcon()} size={20} color={getStatusColor()} />
+      <View key={item.id} style={styles.activityRow}>
+        <View style={styles.timelineContainer}>
+          <View style={[styles.timelineDot, { backgroundColor: getStatusColor() }]} />
+          {index < total - 1 && <View style={[styles.timelineLine, { backgroundColor: colors.border }]} />}
         </View>
-        <View style={styles.activityContent}>
+        <View style={[styles.activityContent, { backgroundColor: colors.card }]}>
           <Text style={[styles.activityMessage, { color: colors.textDark }]}>{item.message}</Text>
-          <Text style={[styles.activityTime, { color: colors.textMuted }]}>{item.time}</Text>
+          <View style={styles.activityFooter}>
+            <Text style={[styles.activityTime, { color: colors.textMuted }]}>{item.time}</Text>
+            <Text style={[styles.activityStatus, { color: getStatusColor() }]}>{item.status.toUpperCase()}</Text>
+          </View>
         </View>
       </View>
     );
@@ -252,366 +220,290 @@ export default function Home() {
 
   const renderFeaturedHostel = ({ item }) => (
     <TouchableOpacity
-      style={[styles.featuredHostelCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      activeOpacity={0.9}
+      style={[styles.featuredCard, { backgroundColor: colors.card }]}
       onPress={() => router.push(`/HostelDetails/${item.id}`)}
     >
-      <View style={[styles.hostelImage, { backgroundColor: colors.inputBackground }]}>
-        <Ionicons name="business-outline" size={32} color={colors.textMuted} />
+      <View style={[styles.featuredImagePlaceholder, { backgroundColor: colors.inputBackground }]}>
+        <Ionicons name="business" size={40} color={colors.textMuted} />
       </View>
-      <View style={styles.hostelInfo}>
-        <Text style={[styles.hostelName, { color: colors.textDark }]}>{item.name}</Text>
-        <View style={styles.hostelDetails}>
-          <View style={styles.detailRow}>
-            <Ionicons name="star" size={14} color="#FFD700" />
-            <Text style={[styles.detailText, { color: colors.textMuted }]}>{item.rating}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-            <Text style={[styles.detailText, { color: colors.textMuted }]}>{item.distance}</Text>
+      <View style={styles.featuredContent}>
+        <View style={styles.featuredHeader}>
+          <Text style={[styles.featuredName, { color: colors.textDark }]}>{item.name}</Text>
+          <View style={styles.ratingBadge}>
+            <Ionicons name="star" size={10} color="#FFD700" />
+            <Text style={styles.ratingText}>{item.rating}</Text>
           </View>
         </View>
-        <Text style={[styles.hostelPrice, { color: colors.primary }]}>{item.price}/month</Text>
-        <View style={styles.amenitiesRow}>
-          {item.amenities.slice(0, 2).map((amenity, index) => (
-            <View key={index} style={[styles.amenityBadge, { backgroundColor: colors.primary + "10" }]}>
-              <Text style={[styles.amenityText, { color: colors.primary }]}>{amenity}</Text>
-            </View>
+        <Text style={[styles.featuredDistance, { color: colors.textMuted }]}>{item.distance} away</Text>
+        <Text style={[styles.featuredPrice, { color: colors.primary }]}>{item.price}/month</Text>
+        <View style={styles.amenityRow}>
+          {item.amenities.slice(0, 2).map((a, i) => (
+             <Text 
+                key={i} 
+                style={[
+                    styles.miniAmenity, 
+                    { color: colors.textMuted, backgroundColor: colors.inputBackground }
+                ]}
+             >{a}</Text>
           ))}
-          {item.amenities.length > 2 && (
-            <Text style={[styles.moreAmenities, { color: colors.textMuted }]}>+{item.amenities.length - 2}</Text>
-          )}
         </View>
       </View>
     </TouchableOpacity>
   );
-
-  const renderQuickAction = ({ item }) => (
-    <TouchableOpacity
-      style={[styles.quickActionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => router.push(`/${item.screen}`)}
-    >
-      <View style={[styles.quickActionIcon, { backgroundColor: colors.primary + "20" }]}>
-        <Ionicons name={item.icon} size={24} color={colors.primary} />
-      </View>
-      <Text style={[styles.quickActionText, { color: colors.textDark }]}>{item.name}</Text>
-    </TouchableOpacity>
-  );
-
-  if (loading) {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textMuted }]}>Loading your hostel experience...</Text>
-      </View>
-    );
-  }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
+    // 2. Applied dynamic background color (Request 2)
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      
+      {/* Top Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10, backgroundColor: colors.background }]}>
         <View>
-          <Text style={[styles.greeting, { color: colors.textMuted }]}>{greeting()}!</Text>
-          <Text style={[styles.userName, { color: colors.textDark }]}>{getUserName()}</Text>
+          <Text style={[styles.greeting, { color: colors.textMuted }]}>{greeting()},</Text>
+          <Text style={[styles.userName, { color: colors.textDark }]}>{mockTenant.firstName}</Text>
         </View>
-        <TouchableOpacity 
-          style={styles.notificationButton}
-          onPress={() => router.push("/Notifications")}
-        >
-          <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
-          <View style={[styles.notificationBadge, { backgroundColor: colors.primary }]} />
-        </TouchableOpacity>
+        
+        {/* 3. Grouped and added Profile Button (Request 1) */}
+        <View style={styles.headerRight}>
+            <TouchableOpacity 
+                style={[styles.notificationButton, { backgroundColor: colors.card }]}
+                onPress={() => router.push("/Notifications")}
+            >
+                <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
+                {/* 2. Used dynamic background color for notification dot border (Request 2) */}
+                <View style={[styles.redDot, { borderColor: colors.background }]} />
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+                style={[styles.profileButton, { backgroundColor: colors.card }]}
+                onPress={() => router.push("/Profile")}
+            >
+                {/* Profile Avatar */}
+                <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
+                    <Text style={styles.profileInitial}>{mockTenant.firstName[0]}</Text>
+                </View>
+            </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
       >
-        {/* Current Hostel Info */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Your Hostel</Text>
-            <TouchableOpacity onPress={() => router.push("/HostelDetails")}>
-              <Text style={[styles.seeAll, { color: colors.primary }]}>View Details</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <View style={[styles.hostelCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.hostelCardHeader}>
-              <View style={[styles.hostelImageLarge, { backgroundColor: colors.inputBackground }]}>
-                <Ionicons name="business" size={48} color={colors.primary} />
-              </View>
-              <View style={styles.hostelCardInfo}>
-                <Text style={[styles.hostelCardName, { color: colors.textDark }]}>{currentHostel.name}</Text>
-                <View style={styles.hostelCardDetails}>
-                  <View style={styles.detailRow}>
-                    <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-                    <Text style={[styles.detailText, { color: colors.textMuted }]}>{currentHostel.address}</Text>
+        
+        {/* === Hero Section: Current Hostel === */}
+        <View style={styles.heroContainer}>
+          <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/HostelDetails")}>
+            <ImageBackground
+              source={{ uri: currentHostel.image }}
+              style={styles.heroCard}
+              imageStyle={{ borderRadius: 24 }}
+            >
+              <LinearGradient
+                colors={["rgba(0,0,0,0.1)", "rgba(0,0,0,0.7)"]}
+                style={styles.heroGradient}
+              >
+                <View style={styles.heroTopRow}>
+                  <View style={styles.liveBadge}>
+                    <View style={styles.liveDot} />
+                    <Text style={styles.liveText}>My Residence</Text>
                   </View>
-                  <View style={styles.detailRow}>
-                    <Ionicons name="star" size={14} color="#FFD700" />
-                    <Text style={[styles.detailText, { color: colors.textMuted }]}>
-                      {currentHostel.rating} ({currentHostel.reviews} reviews)
-                    </Text>
+                  {/* 2. Used dynamic background/text color for room badge (Request 2) */}
+                  <View style={[styles.roomBadge, { backgroundColor: colors.card }]}>
+                    <Text style={[styles.roomBadgeText, { color: colors.textDark }]}>{mockTenant.roomNumber} • {mockTenant.bedNumber}</Text>
                   </View>
                 </View>
-              </View>
-            </View>
-            
-            <View style={styles.tenantInfo}>
-              <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Your Room:</Text>
-                <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                  {mockTenant.roomNumber} • {mockTenant.bedNumber}
-                </Text>
-              </View>
-              <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Monthly Rent:</Text>
-                <Text style={[styles.infoValue, { color: colors.textDark }]}>{mockTenant.monthlyRent}</Text>
-              </View>
-              <View style={styles.infoRow}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Lease Ends:</Text>
-                <Text style={[styles.infoValue, { color: colors.textDark }]}>{mockTenant.leaseEndDate}</Text>
-              </View>
-            </View>
-          </View>
+
+                <View style={styles.heroBottomContent}>
+                  <Text style={styles.hostelName}>{currentHostel.name}</Text>
+                  <View style={styles.locationRow}>
+                    <Ionicons name="location" size={14} color="#ddd" />
+                    {/* 2. Used dynamic text color for address (Request 2) */}
+                    <Text style={[styles.hostelAddress, { color: colors.textMuted }]}>{currentHostel.address}</Text>
+                  </View>
+                </View>
+              </LinearGradient>
+            </ImageBackground>
+          </TouchableOpacity>
         </View>
 
-        {/* Quick Actions */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textDark, paddingHorizontal: 16, marginBottom: 12 }]}>
-            Quick Actions
-          </Text>
-          <FlatList
-            data={hostelQuickActions}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            renderItem={renderQuickAction}
-            contentContainerStyle={styles.quickActionsList}
-          />
+        {/* === Quick Actions (Horizontal Scroll) === */}
+        <View style={styles.quickActionsWrapper}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickActionsContainer}>
+            {hostelQuickActions.map((action) => (
+              <View key={action.id} style={{ marginRight: 20 }}>
+                {renderQuickAction({ item: action })}
+              </View>
+            ))}
+          </ScrollView>
         </View>
 
-        {/* Rent Summary */}
-        <View style={styles.section}>
+        {/* === Rent Wallet Card === */}
+        <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Rent Summary</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Rent & Lease</Text>
             <TouchableOpacity onPress={() => router.push("/Payments")}>
-              <Text style={[styles.seeAll, { color: colors.primary }]}>Payment History</Text>
+              <Text style={[styles.sectionLink, { color: colors.primary }]}>History</Text>
             </TouchableOpacity>
           </View>
-          
-          <View style={[styles.rentCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.rentHeader}>
-              <View>
-                <Text style={[styles.rentMonth, { color: colors.textMuted }]}>Current Balance</Text>
-                <Text style={[styles.rentAmount, { color: colors.textDark }]}>{mockTenant.balance}</Text>
-              </View>
-              <View style={[styles.rentStatusBadge, { 
-                backgroundColor: mockTenant.rentStatus === "paid" ? "#10b98120" : 
-                                mockTenant.rentStatus === "overdue" ? "#ef444420" : "#f59e0b20"
-              }]}>
-                <Text style={[styles.rentStatusText, { 
-                  color: mockTenant.rentStatus === "paid" ? "#10b981" : 
-                         mockTenant.rentStatus === "overdue" ? "#ef4444" : "#f59e0b"
-                }]}>
-                  {mockTenant.rentStatus.charAt(0).toUpperCase() + mockTenant.rentStatus.slice(1)}
-                </Text>
-              </View>
-            </View>
-            
-            <View style={styles.rentDetails}>
-              <View style={styles.rentDetailRow}>
-                <Text style={[styles.rentDetailLabel, { color: colors.textMuted }]}>Next Payment:</Text>
-                <Text style={[styles.rentDetailValue, { color: colors.textDark }]}>
-                  {mockTenant.monthlyRent} on {mockTenant.nextPaymentDate}
-                </Text>
-              </View>
-              <View style={styles.rentDetailRow}>
-                <Text style={[styles.rentDetailLabel, { color: colors.textMuted }]}>Room:</Text>
-                <Text style={[styles.rentDetailValue, { color: colors.textDark }]}>
-                  {mockTenant.roomNumber} • {mockTenant.bedNumber}
-                </Text>
-              </View>
-            </View>
-            
-            <TouchableOpacity 
-              style={[styles.payButton, { backgroundColor: colors.primary }]}
-              onPress={() => router.push("/MakePayment")}
+
+          <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/Payments")}>
+            <LinearGradient
+              colors={["#4F46E5", "#7C3AED"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.rentCard}
             >
-              <Ionicons name="card-outline" size={20} color="#fff" />
-              <Text style={styles.payButtonText}>Make Payment</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+              <View style={styles.rentHeader}>
+                <View>
+                  <Text style={styles.rentLabel}>Current Balance</Text>
+                  <Text style={styles.rentAmount}>{mockTenant.balance}</Text>
+                </View>
+                <View style={[styles.rentStatusPill, { 
+                  backgroundColor: mockTenant.rentStatus === 'paid' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)' 
+                }]}>
+                  <Text style={[styles.rentStatusText, { 
+                    color: mockTenant.rentStatus === 'paid' ? '#6ee7b7' : '#fca5a5' 
+                  }]}>{mockTenant.rentStatus.toUpperCase()}</Text>
+                </View>
+              </View>
 
-         {/* Tabs */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabContainer}
-        contentContainerStyle={styles.tabContent}
-      >
-        <TouchableOpacity
-          style={[styles.tab, activeTab === "overview" && { backgroundColor: colors.primary }]}
-          onPress={() => setActiveTab("overview")}
-        >
-          <Text style={[styles.tabText, activeTab === "overview" && { color: "#fff" }]}>
-            Overview
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === "services" && { backgroundColor: colors.primary }]}
-          onPress={() => setActiveTab("services")}
-        >
-          <Text style={[styles.tabText, activeTab === "services" && { color: "#fff" }]}>
-            Services
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === "maintenance" && { backgroundColor: colors.primary }]}
-          onPress={() => setActiveTab("maintenance")}
-        >
-          <Text style={[styles.tabText, activeTab === "maintenance" && { color: "#fff" }]}>
-            Maintenance
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-
-
-        {/* Conditional Content Based on Active Tab */}
-        {activeTab === "services" ? (
-          <>
-            {/* Hostel Services */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Hostel Services</Text>
-                <TouchableOpacity onPress={() => router.push("/Services")}>
-                  <Text style={[styles.seeAll, { color: colors.primary }]}>View All</Text>
-                </TouchableOpacity>
+              <View style={styles.rentDetailsRow}>
+                 <View style={styles.rentDetailItem}>
+                    <Text style={styles.rentDetailLabel}>NEXT DUE</Text>
+                    <Text style={styles.rentDetailValue}>{mockTenant.nextPaymentDate}</Text>
+                 </View>
+                 <View style={styles.rentDetailItem}>
+                    <Text style={styles.rentDetailLabel}>AMOUNT</Text>
+                    <Text style={styles.rentDetailValue}>{mockTenant.monthlyRent}</Text>
+                 </View>
+                 <View style={styles.rentDetailItem}>
+                    <Text style={styles.rentDetailLabel}>LEASE ENDS</Text>
+                    <Text style={styles.rentDetailValue}>{mockTenant.leaseEndDate}</Text>
+                 </View>
               </View>
               
-              <FlatList
-                data={hostelServices}
-                keyExtractor={(item) => item.id}
-                numColumns={2}
-                scrollEnabled={false}
-                renderItem={renderServiceCard}
-                columnWrapperStyle={styles.servicesGrid}
-                contentContainerStyle={styles.servicesList}
-              />
-            </View>
-          </>
-        ) : activeTab === "maintenance" ? (
-          <>
-            {/* Maintenance Categories */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Report Maintenance Issue</Text>
-                <TouchableOpacity onPress={() => router.push("/MaintenanceHistory")}>
-                  <Text style={[styles.seeAll, { color: colors.primary }]}>History</Text>
-                </TouchableOpacity>
-              </View>
-              
-              <FlatList
-                data={maintenanceCategories}
-                keyExtractor={(item) => item.id}
-                numColumns={2}
-                scrollEnabled={false}
-                renderItem={renderMaintenanceCategory}
-                columnWrapperStyle={styles.maintenanceGrid}
-                contentContainerStyle={styles.maintenanceList}
-              />
-            </View>
-          </>
-        ) : (
-          <>
-            {/* Recent Alerts */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Recent Alerts</Text>
-                <TouchableOpacity onPress={() => router.push("/Alerts")}>
-                  <Text style={[styles.seeAll, { color: colors.primary }]}>See All</Text>
-                </TouchableOpacity>
-              </View>
-              
-              <View style={styles.alertsList}>
-                {recentAlerts.map((item) => (
-                  <View key={item.id}>
-                    {renderAlertItem({ item })}
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            {/* Recent Activity */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Recent Activity</Text>
-              </View>
-              
-              <View style={styles.activityList}>
-                {recentActivity.map((item) => (
-                  <View key={item.id}>
-                    {renderActivityItem({ item })}
-                  </View>
-                ))}
-              </View>
-            </View>
-          </>
-        )}
-
-        {/* Featured Hostels (Alternative Options) */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Featured Hostels</Text>
-            <TouchableOpacity onPress={() => router.push("/Search")}>
-              <Text style={[styles.seeAll, { color: colors.primary }]}>Explore More</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <FlatList
-            data={featuredHostels}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            renderItem={renderFeaturedHostel}
-            contentContainerStyle={styles.featuredHostelsList}
-          />
-        </View>
-
-        {/* Contact Manager */}
-        <View style={styles.section}>
-          <View style={[styles.contactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.contactHeader}>
-              <Ionicons name="person-circle-outline" size={40} color={colors.primary} />
-              <View style={styles.contactInfo}>
-                <Text style={[styles.contactName, { color: colors.textDark }]}>{currentHostel.managerName}</Text>
-                <Text style={[styles.contactRole, { color: colors.textMuted }]}>Hostel Manager</Text>
-              </View>
-            </View>
-            <Text style={[styles.contactMessage, { color: colors.textMuted }]}>
-              Need help? Contact your hostel manager for any queries or assistance.
-            </Text>
-            <View style={styles.contactButtons}>
-              <TouchableOpacity
-                style={[styles.contactButton, { backgroundColor: colors.primary + "20" }]}
-                onPress={() => console.log("Call manager")}
+              {/* 2. Used dynamic background color for button (Request 2) */}
+              <TouchableOpacity 
+                style={[styles.payNowBtn, { backgroundColor: colors.card }]}
+                onPress={() => router.push("/MakePayment")}
               >
-                <Ionicons name="call-outline" size={20} color={colors.primary} />
-                <Text style={[styles.contactButtonText, { color: colors.primary }]}>Call</Text>
+                <Text style={styles.payNowText}>Make Payment</Text>
+                <Ionicons name="arrow-forward" size={16} color="#4F46E5" />
               </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.contactButton, { backgroundColor: colors.primary }]}
-                onPress={() => router.push("/Chat")}
-              >
-                <Ionicons name="chatbubble-outline" size={20} color="#fff" />
-                <Text style={[styles.contactButtonText, { color: "#fff" }]}>Message</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+              
+              {/* Decorative Elements */}
+              <Ionicons name="wallet-outline" size={120} color="rgba(255,255,255,0.05)" style={{ position: 'absolute', right: -20, bottom: -20 }} />
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
+
+        {/* === Custom Tab Switcher === */}
+        <View style={styles.tabWrapper}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabContainer}>
+            {["Overview", "Services", "Maintenance"].map((tab) => {
+              const key = tab.toLowerCase();
+              const isActive = activeTab === key;
+              return (
+                <TouchableOpacity
+                  key={key}
+                  // 2. Used dynamic background color for inactive tab (Request 2)
+                  style={[
+                    styles.tabPill,
+                    isActive ? { backgroundColor: colors.primary, elevation: 4 } : { backgroundColor: colors.card }
+                  ]}
+                  onPress={() => setActiveTab(key)}
+                >
+                  <Text style={[
+                    styles.tabText,
+                    isActive ? { color: "#fff" } : { color: colors.textMuted }
+                  ]}>{tab}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* === Dynamic Tab Content === */}
+        <View style={styles.contentContainer}>
+          {activeTab === "services" ? (
+            <View style={styles.gridContainer}>
+              {hostelServices.map(service => (
+                <View key={service.id} style={{ width: '48%' }}>
+                  {renderServiceCard({ item: service })}
+                </View>
+              ))}
+            </View>
+          ) : activeTab === "maintenance" ? (
+             <View style={styles.gridContainer}>
+                {maintenanceCategories.map(cat => (
+                   <View key={cat.id} style={{ width: '48%' }}>
+                     {renderMaintenanceCategory({ item: cat })}
+                   </View>
+                ))}
+             </View>
+          ) : (
+            <>
+              {/* --- OVERVIEW TAB CONTENT --- */}
+
+              {/* Recent Alerts Section */}
+              <View style={styles.sectionContainer}>
+                <View style={styles.sectionHeader}>
+                   <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Recent Alerts</Text>
+                   <TouchableOpacity onPress={() => router.push("/Alerts")}>
+                      <Text style={[styles.sectionLink, { color: colors.primary }]}>View All</Text>
+                   </TouchableOpacity>
+                </View>
+                {recentAlerts.map(item => renderAlertItem(item))}
+              </View>
+
+              {/* Recent Activity Section */}
+              <View style={styles.sectionContainer}>
+                <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 16 }]}>Recent Activity</Text>
+                {recentActivity.map((item, index) => renderActivityItem(item, index, recentActivity.length))}
+              </View>
+
+              {/* Featured Hostels */}
+              <View style={styles.sectionContainer}>
+                 <View style={styles.sectionHeader}>
+                    <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Featured Alternatives</Text>
+                    <Text style={[styles.sectionLink, { color: colors.primary }]} onPress={() => router.push("/Search")}>Explore</Text>
+                 </View>
+                 <FlatList
+                   horizontal
+                   data={featuredHostels}
+                   showsHorizontalScrollIndicator={false}
+                   keyExtractor={item => item.id}
+                   renderItem={renderFeaturedHostel}
+                   contentContainerStyle={{ paddingRight: 20 }}
+                 />
+              </View>
+
+              {/* 4. Manager Contact Banner (Reduced length, increased width feel) (Request 4) */}
+              <View style={[styles.managerBanner, { backgroundColor: colors.card }]}>
+                <View style={styles.managerInfo}>
+                    <Image 
+                      source={{ uri: "https://ui-avatars.com/api/?name=John+Manager&background=random" }} 
+                      style={styles.managerAvatar} 
+                    />
+                    <View>
+                      <Text style={[styles.managerTitle, { color: colors.textDark }]}>{currentHostel.managerName}</Text>
+                      <Text style={[styles.managerSubtitle, { color: colors.textMuted }]}>Hostel Manager</Text>
+                    </View>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TouchableOpacity style={[styles.actionCircle, { backgroundColor: colors.primary + "15" }]}>
+                    <Ionicons name="chatbubble-outline" size={20} color={colors.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.actionCircle, { backgroundColor: "#10b98120" }]}>
+                    <Ionicons name="call-outline" size={20} color="#10b981" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          )}
+        </View>
+
       </ScrollView>
 
       <BottomNav />
@@ -621,418 +513,194 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-  },
+  // Removed loadingContainer and loadingText (Request 3)
+  
+  // Header
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: 24,
+    paddingBottom: 16,
+    // Background is handled inline for dark mode compatibility (Request 2)
   },
-  greeting: { fontSize: 18, marginBottom: 2 },
-  userName: { fontSize: 22, fontWeight: "500" },
-  notificationButton: {
-    position: "relative",
-    padding: 8,
+  
+  // New style for button grouping (Request 1)
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  notificationBadge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+
+  greeting: { fontSize: 14, fontWeight: "500" },
+  userName: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
+
+  // Adjusted notificationButton for spacing (Request 1)
+  notificationButton: { 
+    width: 44, 
+    height: 44, 
+    borderRadius: 22, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    elevation: 2, 
+    shadowColor: "#000", 
+    shadowOpacity: 0.05,
+    position: 'relative',
   },
-  tabContainer: {
-    maxHeight: 50,
-    marginBottom: 8,
+
+  // Added styles for Profile Button (Request 1)
+  profileButton: {
+    width: 44, 
+    height: 44, 
+    borderRadius: 22, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    elevation: 2, 
+    shadowColor: "#000", 
+    shadowOpacity: 0.05,
+    overflow: 'hidden'
   },
-  tabContent: {
-    paddingHorizontal: 16,
-    gap: 8,
+  profileAvatar: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  tab: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: "#f0f0f0",
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#666",
-    marginBottom: 2,
-  },
-  scrollView: { flex: 1 },
-  section: { marginBottom: 24 },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  sectionTitle: {
+  profileInitial: {
+    color: '#fff', 
     fontSize: 18,
-    fontWeight: "700",
-  },
-  seeAll: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  hostelCard: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    marginHorizontal: 16,
-  },
-  hostelCardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  hostelImageLarge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 16,
-  },
-  hostelCardInfo: { flex: 1 },
-  hostelCardName: {
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  hostelCardDetails: {
-    gap: 6,
-  },
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  infoLabel: { fontSize: 14 },
-  infoValue: { fontSize: 14, fontWeight: "600" },
-  quickActionsList: {
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  quickActionCard: {
-    width: 100,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-  },
-  quickActionIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  quickActionText: {
-    fontSize: 12,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  rentCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-  },
-  rentHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 16,
-  },
-  rentMonth: { fontSize: 14, marginBottom: 4 },
-  rentAmount: { fontSize: 28, fontWeight: "700" },
-  rentStatusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  rentStatusText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  rentDetails: {
-    gap: 8,
-    marginBottom: 16,
-  },
-  rentDetailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  rentDetailLabel: { fontSize: 14 },
-  rentDetailValue: { fontSize: 14, fontWeight: "500" },
-  payButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-    gap: 8,
-  },
-  payButtonText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  servicesList: {
-    paddingHorizontal: 16,
-  },
-  servicesGrid: {
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  serviceCard: {
-    width: "48%",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: "center",
-  },
-  serviceIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  serviceName: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  servicePrice: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-  serviceStatus: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  serviceStatusText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  maintenanceList: {
-    paddingHorizontal: 16,
-  },
-  maintenanceGrid: {
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  maintenanceCard: {
-    width: "48%",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: "center",
-  },
-  maintenanceIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  maintenanceName: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  maintenanceExamples: {
-    fontSize: 10,
-    textAlign: "center",
-    lineHeight: 14,
-  },
-  alertsList: {
-    paddingHorizontal: 16,
-  },
-  alertItem: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    alignItems: "center",
-  },
-  alertIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  alertContent: {
-    flex: 1,
-  },
-  alertMessage: {
-    fontSize: 14,
-    fontWeight: "500",
-    marginBottom: 4,
-  },
-  alertTime: {
-    fontSize: 12,
-  },
-  activityList: {
-    paddingHorizontal: 16,
-  },
-  activityItem: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-  },
-  activityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  activityContent: {
-    flex: 1,
-  },
-  activityMessage: {
-    fontSize: 14,
-    fontWeight: "500",
-    marginBottom: 4,
-  },
-  activityTime: {
-    fontSize: 12,
-  },
-  featuredHostelsList: {
-    paddingHorizontal: 16,
-  },
-  featuredHostelCard: {
-    width: 200,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginRight: 12,
-  },
-  hostelImage: {
-    width: "100%",
-    height: 100,
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  hostelInfo: {
-    flex: 1,
-  },
-  hostelName: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-  hostelDetails: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  detailText: {
-    fontSize: 12,
-    marginLeft: 4,
-  },
-  hostelPrice: {
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  amenitiesRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-  },
-  amenityBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginRight: 4,
-    marginBottom: 4,
-  },
-  amenityText: {
-    fontSize: 10,
-  },
-  moreAmenities: {
-    fontSize: 10,
-    fontStyle: "italic",
-  },
-  contactCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-  },
-  contactHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  contactInfo: {
-    marginLeft: 12,
-    flex: 1,
-  },
-  contactName: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 2,
-  },
-  contactRole: {
-    fontSize: 14,
-  },
-  contactMessage: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 16,
-  },
-  contactButtons: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  contactButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-    gap: 8,
-  },
-  contactButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
+    fontWeight: '700',
+  },
+  
+  // RedDot style (Request 2)
+  redDot: { 
+    position: 'absolute', 
+    top: 10, 
+    right: 12, 
+    width: 8, 
+    height: 8, 
+    borderRadius: 4, 
+    backgroundColor: '#ef4444', 
+    borderWidth: 1, 
+    // borderColor is handled inline via colors.background 
+  }, 
+
+  // Hero Card
+  heroContainer: { paddingHorizontal: 20, marginTop: 10, marginBottom: 24 },
+  heroCard: { width: "100%", height: 210, borderRadius: 24, overflow: "hidden", elevation: 10, shadowColor: "#4F46E5", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.25, shadowRadius: 12 },
+  heroGradient: { flex: 1, padding: 20, justifyContent: "space-between" },
+  heroTopRow: { flexDirection: "row", justifyContent: "space-between" },
+  liveBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#10b981", marginRight: 8 },
+  liveText: { color: "#fff", fontSize: 11, fontWeight: "700", textTransform: "uppercase" },
+  
+  // Dynamic colors for room badge (Request 2)
+  roomBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 }, 
+  roomBadgeText: { fontSize: 12, fontWeight: "700" }, 
+  
+  heroBottomContent: {},
+  hostelName: { color: "#fff", fontSize: 26, fontWeight: "800", marginBottom: 4 },
+  locationRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 4 },
+  
+  // Dynamic color for address (Request 2)
+  hostelAddress: { fontSize: 13 },
+  
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ratingTextWhite: { color: '#fbbf24', fontSize: 12, fontWeight: '600' },
+
+  // Quick Actions
+  quickActionsWrapper: { marginBottom: 24 },
+  quickActionsContainer: { paddingHorizontal: 20 },
+  quickActionItem: { alignItems: "center", gap: 8, width: 70 },
+  quickActionIconCircle: { width: 56, height: 56, borderRadius: 20, justifyContent: "center", alignItems: "center" },
+  quickActionText: { fontSize: 11, fontWeight: "600", textAlign: 'center' },
+
+  // Rent Wallet Card
+  sectionContainer: { paddingHorizontal: 20, marginBottom: 24 },
+  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: "800", letterSpacing: -0.5 },
+  sectionLink: { fontSize: 14, fontWeight: "600" },
+  rentCard: { padding: 24, borderRadius: 24, position: "relative", overflow: "hidden" },
+  rentHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 },
+  rentLabel: { color: "rgba(255,255,255,0.8)", fontSize: 14, marginBottom: 4, fontWeight: '500' },
+  rentAmount: { color: "#fff", fontSize: 32, fontWeight: "700" },
+  rentStatusPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
+  rentStatusText: { fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
+  rentDetailsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
+  rentDetailItem: {},
+  rentDetailLabel: { color: "rgba(255,255,255,0.6)", fontSize: 10, fontWeight: '700', marginBottom: 4 },
+  rentDetailValue: { color: "#fff", fontSize: 14, fontWeight: '600' },
+
+  // Dynamic color for button (Request 2)
+  payNowBtn: { flexDirection: "row", alignItems: "center", justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, gap: 8 },
+  
+  payNowText: { color: "#4F46E5", fontWeight: "700", fontSize: 14 },
+
+  // Tabs
+  tabWrapper: { marginBottom: 20 },
+  tabContainer: { paddingHorizontal: 20, gap: 12 },
+  // Dynamic color for tab pill (Request 2)
+  tabPill: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 30 },
+  tabText: { fontSize: 14, fontWeight: "700" },
+  contentContainer: { minHeight: 200 },
+
+  // Services Grid
+  gridContainer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 20, gap: 12 },
+  serviceCard: { width: "100%", padding: 16, borderRadius: 20, alignItems: "flex-start", marginBottom: 12, elevation: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
+  serviceIconContainer: { width: 48, height: 48, borderRadius: 16, justifyContent: "center", alignItems: "center", marginBottom: 12 },
+  serviceMeta: { width: '100%' },
+  serviceName: { fontSize: 14, fontWeight: "700", marginBottom: 4 },
+  servicePrice: { fontSize: 12, fontWeight: "600" },
+  statusDot: { position: "absolute", top: 16, right: 16, width: 8, height: 8, borderRadius: 4 },
+
+  // Maintenance Grid
+  maintenanceCard: { width: '100%', height: 110, borderRadius: 20, overflow: 'hidden', elevation: 2, marginBottom: 12 },
+  maintenanceGradient: { flex: 1, padding: 14, justifyContent: 'space-between' },
+  maintenanceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  maintenanceTextContainer: {},
+  maintenanceName: { fontSize: 14, fontWeight: "700" },
+  maintenanceExamples: { fontSize: 11 },
+
+  // Alerts
+  alertCard: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16, marginBottom: 12, elevation: 1 },
+  alertBar: { width: 4, height: 30, borderRadius: 2, marginRight: 16 },
+  alertContent: { flex: 1 },
+  alertMessage: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
+  alertTime: { fontSize: 12 },
+
+  // Activity Timeline
+  activityRow: { flexDirection: 'row', minHeight: 70 },
+  timelineContainer: { alignItems: 'center', width: 30 },
+  timelineDot: { width: 10, height: 10, borderRadius: 5, marginTop: 18 },
+  // Dynamic color for line (Request 2)
+  timelineLine: { width: 2, flex: 1, marginVertical: 4 }, 
+  
+  activityContent: { flex: 1, marginLeft: 8, padding: 12, borderRadius: 12, marginBottom: 12, elevation: 1 },
+  activityMessage: { fontSize: 14, fontWeight: '500', marginBottom: 6 },
+  activityFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  activityTime: { fontSize: 11 },
+  activityStatus: { fontSize: 10, fontWeight: '700' },
+
+  // Featured Hostels
+  featuredCard: { width: 200, marginRight: 16, borderRadius: 20, padding: 12, elevation: 3, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, marginBottom: 10 },
+  featuredImagePlaceholder: { width: "100%", height: 100, borderRadius: 16, marginBottom: 12, justifyContent: 'center', alignItems: 'center' },
+  featuredContent: { paddingHorizontal: 4 },
+  featuredHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  featuredName: { fontSize: 15, fontWeight: "700" },
+  ratingBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "#FEF9C3", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, gap: 2 },
+  ratingText: { fontSize: 10, fontWeight: "700", color: "#854D0E" },
+  featuredDistance: { fontSize: 12, marginBottom: 6 },
+  featuredPrice: { fontSize: 14, fontWeight: "700", marginBottom: 8 },
+  amenityRow: { flexDirection: 'row', gap: 6 },
+
+  // Dynamic colors for amenity pill (Request 2)
+  miniAmenity: { fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+
+  // Manager Banner (Request 4: Reduced length, smaller elements)
+  managerBanner: { marginHorizontal: 20, padding: 16, borderRadius: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "center", elevation: 2, shadowColor: "#000", shadowOpacity: 0.05 },
+  managerInfo: { flexDirection: "row", alignItems: "center", gap: 12 },
+  managerAvatar: { width: 44, height: 44, borderRadius: 22 },
+  managerTitle: { fontSize: 14, fontWeight: "700" },
+  managerSubtitle: { fontSize: 12 },
+  actionCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: "center", alignItems: "center" },
 });
