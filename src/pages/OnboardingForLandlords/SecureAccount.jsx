@@ -19,12 +19,19 @@ export default function SecureAccount({ formData, handleChange }) {
         value: signatureData,
       },
     });
-    console.log(
-      "Signature data received by SecureAccount:",
-      signatureData.substring(0, 50) + "..."
-    );
-  };
 
+    // 🔑 [CHANGE] ADD NULL CHECK before calling substring()
+    if (signatureData) {
+      console.log(
+        "Signature data received by SecureAccount:",
+        signatureData.substring(0, 50) + "..."
+      );
+    } else {
+      console.log(
+        "Signature data received by SecureAccount: null (Signature cleared or not yet drawn)"
+      );
+    }
+  };
   return (
     <div className="flex flex-col items-center w-full my-5">
       <div className="mx-3 my-2 w-full mt-4">

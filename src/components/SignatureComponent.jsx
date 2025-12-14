@@ -1,3 +1,4 @@
+// SignatureComponent.jsx
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -16,7 +17,32 @@ export default function SignatureComponent({ onSaveSignature }) {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   const canvasRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const fileInputRef = useRef(null); // 🔑 AUTO-SAVE LOGIC: (Keep this)
+
+  useEffect(() => {
+    let signatureData = null;
+
+    const signatureExists =
+      activeTab === "draw"
+        ? hasDrawnSignature
+        : activeTab === "upload"
+        ? !!processedImage
+        : false;
+
+    if (signatureExists) {
+      if (activeTab === "draw" && canvasRef.current) {
+        signatureData = canvasRef.current?.toDataURL("image/png");
+      } else if (activeTab === "upload") {
+        signatureData = processedImage;
+      }
+    } else {
+      signatureData = null;
+    }
+
+    if (signatureData !== undefined) {
+      onSaveSignature(signatureData);
+    }
+  }, [hasDrawnSignature, processedImage, activeTab, onSaveSignature]); // CANVAS INITIALIZATION EFFECT (Color setting - Keep this)
 
   useEffect(() => {
     if (activeTab === "draw" && canvasRef.current) {
@@ -32,13 +58,11 @@ export default function SignatureComponent({ onSaveSignature }) {
       ctx.scale(dpr, dpr);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      // 🔑 NEW: Read the computed color from the document root.
-      // Replace '--foreground' with the CSS variable for the Tailwind color you want (e.g., '--primary', '--secondary').
-      const computedStyle = window.getComputedStyle(document.documentElement);
+      const computedStyle = window.getComputedStyle(document.documentElement); // Using --primary color (as per your previous request)
       const signatureColor =
-        computedStyle.getPropertyValue("--primary").trim() || "#000"; // Fallback to black
+        computedStyle.getPropertyValue("--primary").trim() || "#000";
 
-      ctx.strokeStyle = signatureColor; // 🔑 Use the dynamic color
+      ctx.strokeStyle = signatureColor;
       ctx.lineWidth = 2;
     }
   }, [activeTab]);
@@ -143,29 +167,6 @@ export default function SignatureComponent({ onSaveSignature }) {
         data[i + 3] = 0;
       }
     }
-
-    const handleSave = () => {
-      let signatureData = null;
-
-      if (activeTab === "draw" && hasDrawnSignature) {
-        signatureData = canvasRef.current?.toDataURL("image/png");
-      } else if (activeTab === "upload" && processedImage) {
-        signatureData = processedImage;
-      }
-
-      if (signatureData) {
-        // 🔑 SEND THE BASE64 STRING TO THE PARENT FORM
-        onSaveSignature(signatureData);
-      }
-    };
-
-    const isValid = () => {
-      if (!agreedToTerms) return false;
-      if (activeTab === "draw") return hasDrawnSignature;
-      if (activeTab === "upload") return !!processedImage;
-      return false;
-    };
-
     return imageData;
   };
 
@@ -226,28 +227,6 @@ export default function SignatureComponent({ onSaveSignature }) {
     }
   };
 
-  const handleSave = () => {
-    let signatureData = null;
-
-    if (activeTab === "draw" && hasDrawnSignature) {
-      signatureData = canvasRef.current?.toDataURL("image/png");
-    } else if (activeTab === "upload" && processedImage) {
-      signatureData = processedImage;
-    }
-
-    if (signatureData) {
-      console.log("Signature saved:", signatureData);
-      alert("Signature saved successfully!");
-    }
-  };
-
-  const isValid = () => {
-    if (!agreedToTerms) return false;
-    if (activeTab === "draw") return hasDrawnSignature;
-    if (activeTab === "upload") return !!processedImage;
-    return false;
-  };
-
   const tabs = [
     { id: "draw", label: "Draw", icon: Pencil },
     { id: "upload", label: "Upload", icon: Upload },
@@ -255,8 +234,11 @@ export default function SignatureComponent({ onSaveSignature }) {
 
   return (
     <div className="w-full max-w-lg bg-background rounded-xl shadow-lg border">
+           {" "}
       <div className="p-4 sm:p-6">
+               {" "}
         <div className="flex gap-4 sm:gap-6 border-b mb-4 sm:mb-6">
+                   {" "}
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -267,15 +249,17 @@ export default function SignatureComponent({ onSaveSignature }) {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <tab.icon className="h-4 w-4" />
-              {tab.label}
+              <tab.icon className="h-4 w-4" /> {tab.label}{" "}
             </button>
           ))}
+                 {" "}
         </div>
-
+               {" "}
         <div className="min-h-[160px] sm:min-h-[192px]">
+                   {" "}
           {activeTab === "draw" && (
             <div className="relative">
+                           {" "}
               <canvas
                 ref={canvasRef}
                 className="w-full h-40 sm:h-48 border border-dashed border-border rounded-lg cursor-crosshair touch-none bg-background"
@@ -286,63 +270,68 @@ export default function SignatureComponent({ onSaveSignature }) {
                 onTouchStart={startDrawing}
                 onTouchMove={draw}
                 onTouchEnd={stopDrawing}
-              />
+              />{" "}
               {!hasDrawnSignature && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  {" "}
                   <span className="text-muted-foreground text-sm">
-                    Draw your signature here
-                  </span>
+                    Draw your signature here  {" "}
+                  </span>{" "}
                 </div>
-              )}
+              )}{" "}
               {hasDrawnSignature && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={clearCanvas}
-                  className="absolute top-2 right-2 bg-transparent"
+                  className="absolute top-2 right-2 bg-transparent" // 🔑 REVERTED: Removed centering classes
                 >
-                  Clear
+                  Clear{" "}
                 </Button>
-              )}
+              )}{" "}
             </div>
-          )}
-
+          )}{" "}
           {activeTab === "upload" && (
             <div className="border border-dashed border-border rounded-lg h-40 sm:h-48 flex flex-col items-center justify-center bg-background relative">
+              {" "}
               {isProcessing ? (
                 <div className="text-center">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground mx-auto mb-2"></div>
+                  {" "}
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground mx-auto mb-2"></div>{" "}
                   <p className="text-sm text-muted-foreground">
-                    Processing image...
-                  </p>
+                    Processing image...{" "}
+                  </p>{" "}
                 </div>
               ) : processedImage ? (
                 <div className="relative w-full h-full p-4">
+                  {" "}
                   <img
                     src={processedImage || "/placeholder.svg"}
                     alt="Uploaded signature"
                     className="w-full h-full object-contain"
-                  />
+                  />{" "}
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={clearUpload}
-                    className="absolute top-2 right-2 bg-transparent"
+                    className="absolute top-2 right-2 bg-transparent" // 🔑 REVERTED: Removed centering classes
                   >
-                    Clear
-                  </Button>
+                    Clear{" "}
+                  </Button>{" "}
                 </div>
               ) : (
                 <div className="text-center p-4">
+                  {" "}
                   <p className="text-sm text-muted-foreground mb-1">
-                    Upload a photo of your signature.
-                  </p>
+                    Upload a photo of your signature.{" "}
+                  </p>{" "}
                   <p className="text-sm text-muted-foreground mb-1">
-                    Max file size: 1MB
-                  </p>
+                    Max file size: 1MB{" "}
+                  </p>{" "}
                   <p className="text-sm text-muted-foreground mb-4">
-                    png, jpg, jpeg, bmp, gif
+                    png, jpg, jpeg, bmp, gif{" "}
                   </p>
+                  ={" "}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -351,36 +340,39 @@ export default function SignatureComponent({ onSaveSignature }) {
                     className="hidden"
                     id="signature-upload"
                   />
+                  ={" "}
                   <Button
                     variant="default"
                     onClick={() => fileInputRef.current?.click()}
                     className="gap-2"
                   >
                     <ImageIcon className="h-4 w-4" />
-                    Upload Photo
-                  </Button>
+                    Upload Photo{" "}
+                  </Button>{" "}
                 </div>
-              )}
+              )}{" "}
             </div>
-          )}
-        </div>
+          )}{" "}
+        </div>{" "}
       </div>
-
+      {/* 🔑 REVERTED: Original styling for the disclaimer block */}{" "}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 pt-0 border-t mt-4">
+        {/* 🔑 REVERTED: Simple flex layout */}{" "}
         <div className="flex items-center gap-2">
+          {" "}
           <Checkbox
             id="terms"
             checked={agreedToTerms}
-            onCheckedChange={(checked) => setAgreedToTerms(checked)}
-          />
+            onCheckedChange={(checked) => setAgreedToTerms(checked)} // 🔑 REVERTED: Removed mt-0.5 custom margin
+          />{" "}
           <Label
             htmlFor="terms"
-            className="text-xs sm:text-sm text-muted-foreground cursor-pointer"
+            className="text-xs w-auto sm:text-sm text-muted-foreground cursor-pointer" // 🔑 REVERTED: Removed pt-0.5 custom padding
           >
-            I understand this is a legal representation of my signature.
-          </Label>
-        </div>
-      </div>
+            I understand this is a legal representation of my signature.{" "}
+          </Label>{" "}
+        </div>{" "}
+      </div>{" "}
     </div>
   );
 }
