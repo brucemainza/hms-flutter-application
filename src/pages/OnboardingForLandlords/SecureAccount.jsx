@@ -8,7 +8,8 @@ import { Label } from "../../components/ui/label";
 export default function SecureAccount({ formData, handleChange }) {
   // Check if passwords mismatch ONLY if both fields have content
   const passwordsDoNotMatch =
-    formData.confirmPassword && formData.password !== formData.confirmPassword;
+    formData.landlordConfirmPassword &&
+    formData.landlordPassword !== formData.landlordConfirmPassword;
 
   const handleSignatureSave = (signatureData) => {
     // We assume the signature data is saved under 'landlordSignature'
