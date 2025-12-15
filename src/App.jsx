@@ -7,6 +7,9 @@ import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
 import OnboardingForLandlordsForm from "./pages/OnboardingForLandlords/OnboardingForLandlordsForm";
 
+// 🔑 NEW IMPORT: Import the LandlordDashboard component
+import LandlordDashboard from "./pages/LandlordDashboard/LandlordDashboard";
+
 // This function manages the theme logic
 const useDynamicTheme = () => {
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function App() {
       <Routes>
         {/*
           1. Initial Path: Redirects the base URL to the starting Onboarding page.
-             You can change the default page as needed.
+            You can change the default page as needed.
         */}
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
 
@@ -76,7 +79,6 @@ export default function App() {
         />
 
         {/* Landlord Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/landlord */}
-        {/* This assumes you will create this component in the future */}
         <Route
           path="/onboarding/landlord"
           element={<OnboardingForLandlordsForm />}
@@ -84,6 +86,9 @@ export default function App() {
 
         {/* 3. Login Route: onboarding.jsx -> login */}
         <Route path="/login" element={<Login />} />
+
+        {/* 🔑 NEW ROUTE: Landlord Dashboard */}
+        <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
       </Routes>
     </BrowserRouter>
   );

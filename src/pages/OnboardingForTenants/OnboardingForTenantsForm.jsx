@@ -198,13 +198,14 @@ const Form = () => {
           </Button>
         </div>
       </div>
-      {/* 🆕 Render the Confirmation Modal */}{" "}
+      /* 🆕 Render the Confirmation Modal */
       <ConfirmationModalComponent
         isOpen={isModalOpen}
-        data={formData} // 🔑 IMPORTANT: Pass the core state updater function
+        data={formData}
         handleChange={handleChange}
         onClose={handleModalClose}
         onConfirm={handleSubmit}
+        role="tenant" // 🔑 ADDED: Essential prop for reusability
       />
     </div>
   );

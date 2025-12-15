@@ -108,6 +108,8 @@ const Form = () => {
     alert("Tenant Onboarding Complete! Data submitted.");
     setIsModalOpen(false);
     // You might also redirect the user or reset the form here.
+
+    navigate("/landlord/dashboard"); // Redirect to the new dashboard page
   };
 
   // 🆕 Function to run when user clicks 'Cancel / Edit' in the modal
@@ -227,10 +229,11 @@ const Form = () => {
       {/* 🆕 Render the Confirmation Modal */}{" "}
       <ConfirmationModalComponent
         isOpen={isModalOpen}
-        data={formData} // 🔑 IMPORTANT: Pass the core state updater function
+        data={formData}
         handleChange={handleChange}
         onClose={handleModalClose}
         onConfirm={handleSubmit}
+        role="landlord" // 🔑 ADDED: Essential prop for reusability
       />
     </div>
   );
