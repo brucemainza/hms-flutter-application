@@ -128,7 +128,7 @@ export default function Congratulations() {
           );
         })}
 
-        {/* The Main Party Popper Emoji (Continuous Loop) */}
+        {/* The Main Party Popper Emoji (Continuous Loop) - REPLACED 🎉 with ✅ */}
         <Animated.Text
           accessibilityRole="image"
           style={[
@@ -140,7 +140,7 @@ export default function Congratulations() {
             },
           ]}
         >
-          🎉
+          ✅
         </Animated.Text>
 
         <Text style={[styles.title, { color: colors.textDark }]}>Welcome, {displayName}!</Text>
