@@ -11,46 +11,18 @@ import {
   ImageBackground,
   Dimensions,
   Image,
-  Platform
+  Platform,
+  Alert
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
+import { getProfile, getHostelBlocks } from "../lib/api";
 
 const { width } = Dimensions.get("window");
-
-// --- ORIGINAL DATA RESTORED ---
-
-// Tenant's current hostel
-const currentHostel = {
-  id: "1",
-  name: "Zangalume BH",
-  address: "Zangalume, Lusaka",
-  rating: 4.5,
-  reviews: 36,
-  image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80", // High quality version
-  amenities: ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"],
-  managerName: "John Manager",
-  managerContact: "+260 97 123 4567",
-};
-
-// Tenant data
-const mockTenant = {
-  firstName: "Mambwe",
-  lastName: "Chilebela",
-  email: "mambwe@example.com",
-  roomNumber: "Room 12",
-  bedNumber: "Bed 3",
-  checkInDate: "2024-06-01",
-  leaseEndDate: "2024-12-31",
-  monthlyRent: "K 1,200",
-  rentStatus: "paid", 
-  balance: "K 0",
-  nextPaymentDate: "2024-11-01",
-};
 
 // Hostel Services (All 6 items)
 const hostelServices = [
@@ -110,8 +82,53 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   
-  // 1. Removed loading state and conditional rendering (Request 3)
+  // State management
   const [activeTab, setActiveTab] = useState("overview");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  // Data state
+  const [profileData, setProfileData] = useState(null);
+  const [hostelData, setHostelData] = useState(null);
+  const [currentHostel, setCurrentHostel] = useState(null);
+  
+  // Fetch data on mount and when screen is focused
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchHomeData();
+    }, [])
+  );
+
+  const fetchHomeData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Fetch profile data
+      const profileRes = await getProfile();
+      console.log("Profile data:", profileRes.data);
+      setProfileData(profileRes.data);
+
+      // Fetch hostel blocks/data
+      const hostelRes = await getHostelBlocks({ limit: 10 });
+      console.log("Hostel data:", hostelRes.data);
+      setHostelData(hostelRes.data);
+
+      // Set current hostel (if user is assigned to one)
+      // This would typically come from the user's profile or application
+      if (profileRes.data?.hostel) {
+        setCurrentHostel(profileRes.data.hostel);
+      } else if (hostelRes.data?.results?.length > 0) {
+        setCurrentHostel(hostelRes.data.results[0]);
+      }
+    } catch (err) {
+      console.error("Error fetching home data:", err);
+      setError(err.message || "Failed to load data");
+      Alert.alert("Error", "Failed to load dashboard data. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const greeting = () => {
     const hour = new Date().getHours();
@@ -256,11 +273,21 @@ export default function Home() {
     // 2. Applied dynamic background color (Request 2)
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       
+      {/* Show loading indicator while fetching data */}
+      {loading && (
+        <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textMuted }]}>Loading dashboard...</Text>
+        </View>
+      )}
+
       {/* Top Header */}
       <View style={[styles.header, { paddingTop: insets.top + 10, backgroundColor: colors.background }]}>
         <View>
           <Text style={[styles.greeting, { color: colors.textMuted }]}>{greeting()},</Text>
-          <Text style={[styles.userName, { color: colors.textDark }]}>{mockTenant.firstName}</Text>
+          <Text style={[styles.userName, { color: colors.textDark }]}>
+            {profileData?.username || profileData?.first_name || "Guest"}
+          </Text>
         </View>
         
         {/* 3. Grouped and added Profile Button (Request 1) */}
@@ -279,13 +306,23 @@ export default function Home() {
                 onPress={() => router.push("/Profile")}
             >
                 {/* Profile Avatar */}
-                <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
-                    <Text style={styles.profileInitial}>{mockTenant.firstName[0]}</Text>
-                </View>
+                {profileData?.profile_picture ? (
+                  <Image 
+                    source={{ uri: profileData.profile_picture }} 
+                    style={styles.profileImage}
+                  />
+                ) : (
+                  <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
+                      <Text style={styles.profileInitial}>
+                        {(profileData?.name || profileData?.first_name || "U")[0].toUpperCase()}
+                      </Text>
+                  </View>
+                )}
             </TouchableOpacity>
         </View>
       </View>
 
+      {!loading && (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
@@ -293,38 +330,80 @@ export default function Home() {
         
         {/* === Hero Section: Current Hostel === */}
         <View style={styles.heroContainer}>
-          <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/HostelDetails")}>
-            <ImageBackground
-              source={{ uri: currentHostel.image }}
-              style={styles.heroCard}
-              imageStyle={{ borderRadius: 24 }}
-            >
-              <LinearGradient
-                colors={["rgba(0,0,0,0.1)", "rgba(0,0,0,0.7)"]}
-                style={styles.heroGradient}
+          {currentHostel ? (
+            <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/HostelDetails")}>
+              <ImageBackground
+                source={{ uri: currentHostel.image || "https://via.placeholder.com/400x210" }}
+                style={styles.heroCard}
+                imageStyle={{ borderRadius: 24 }}
               >
-                <View style={styles.heroTopRow}>
-                  <View style={styles.liveBadge}>
-                    <View style={styles.liveDot} />
-                    <Text style={styles.liveText}>My Residence</Text>
+                <LinearGradient
+                  colors={["rgba(0,0,0,0.1)", "rgba(0,0,0,0.7)"]}
+                  style={styles.heroGradient}
+                >
+                  <View style={styles.heroTopRow}>
+                    <View style={styles.liveBadge}>
+                      <View style={styles.liveDot} />
+                      <Text style={styles.liveText}>My Residence</Text>
+                    </View>
+                    <View style={[styles.roomBadge, { backgroundColor: colors.card }]}>
+                      <Text style={[styles.roomBadgeText, { color: colors.textDark }]}>
+                        {profileData?.room_number || "Room --"} • {profileData?.bed_number || "Bed --"}
+                      </Text>
+                    </View>
                   </View>
-                  {/* 2. Used dynamic background/text color for room badge (Request 2) */}
-                  <View style={[styles.roomBadge, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.roomBadgeText, { color: colors.textDark }]}>{mockTenant.roomNumber} • {mockTenant.bedNumber}</Text>
-                  </View>
-                </View>
 
-                <View style={styles.heroBottomContent}>
-                  <Text style={styles.hostelName}>{currentHostel.name}</Text>
-                  <View style={styles.locationRow}>
-                    <Ionicons name="location" size={14} color="#ddd" />
-                    {/* 2. Used dynamic text color for address (Request 2) */}
-                    <Text style={[styles.hostelAddress, { color: colors.textMuted }]}>{currentHostel.address}</Text>
+                  <View style={styles.heroBottomContent}>
+                    <Text style={styles.hostelName}>{currentHostel.name || "Hostel"}</Text>
+                    <View style={styles.locationRow}>
+                      <Ionicons name="location" size={14} color="#ddd" />
+                      <Text style={[styles.hostelAddress, { color: colors.textMuted }]}>{currentHostel.address || "Location"}</Text>
+                    </View>
                   </View>
+                </LinearGradient>
+              </ImageBackground>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/Search")}>
+              <LinearGradient
+                colors={[colors.primary, "#7C3AED"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroCard}
+              >
+                <View style={styles.heroGradient}>
+                  <View style={styles.heroTopRow}>
+                    <View style={styles.liveBadge}>
+                      <Ionicons name="search" size={12} color="#fff" />
+                      <Text style={styles.liveText}>Available</Text>
+                    </View>
+                    <View style={[styles.roomBadge, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
+                      <Text style={[styles.roomBadgeText, { color: "#fff" }]}>
+                        Not Assigned
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.heroBottomContent}>
+                    <Text style={styles.hostelName}>Find Your Perfect Hostel</Text>
+                    <View style={styles.locationRow}>
+                      <Ionicons name="compass" size={14} color="#ddd" />
+                      <Text style={[styles.hostelAddress, { color: "#f0f0f0" }]}>Browse available hostels near you</Text>
+                    </View>
+                    <TouchableOpacity 
+                      style={styles.browseButton}
+                      onPress={() => router.push("/Search")}
+                    >
+                      <Text style={styles.browseButtonText}>Browse Hostels</Text>
+                      <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                  
+                  <Ionicons name="business-outline" size={120} color="rgba(255,255,255,0.08)" style={{ position: 'absolute', right: -20, bottom: -20 }} />
                 </View>
               </LinearGradient>
-            </ImageBackground>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* === Quick Actions (Horizontal Scroll) === */}
@@ -357,29 +436,29 @@ export default function Home() {
               <View style={styles.rentHeader}>
                 <View>
                   <Text style={styles.rentLabel}>Current Balance</Text>
-                  <Text style={styles.rentAmount}>{mockTenant.balance}</Text>
+                  <Text style={styles.rentAmount}>{profileData?.balance || "K 0"}</Text>
                 </View>
                 <View style={[styles.rentStatusPill, { 
-                  backgroundColor: mockTenant.rentStatus === 'paid' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)' 
+                  backgroundColor: (profileData?.rent_status || "pending") === 'paid' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)' 
                 }]}>
                   <Text style={[styles.rentStatusText, { 
-                    color: mockTenant.rentStatus === 'paid' ? '#6ee7b7' : '#fca5a5' 
-                  }]}>{mockTenant.rentStatus.toUpperCase()}</Text>
+                    color: (profileData?.rent_status || "pending") === 'paid' ? '#6ee7b7' : '#fca5a5' 
+                  }]}>{(profileData?.rent_status || "pending").toUpperCase()}</Text>
                 </View>
               </View>
 
               <View style={styles.rentDetailsRow}>
                  <View style={styles.rentDetailItem}>
                     <Text style={styles.rentDetailLabel}>NEXT DUE</Text>
-                    <Text style={styles.rentDetailValue}>{mockTenant.nextPaymentDate}</Text>
+                    <Text style={styles.rentDetailValue}>{profileData?.next_payment_date || "N/A"}</Text>
                  </View>
                  <View style={styles.rentDetailItem}>
                     <Text style={styles.rentDetailLabel}>AMOUNT</Text>
-                    <Text style={styles.rentDetailValue}>{mockTenant.monthlyRent}</Text>
+                    <Text style={styles.rentDetailValue}>{profileData?.monthly_rent || "--"}</Text>
                  </View>
                  <View style={styles.rentDetailItem}>
                     <Text style={styles.rentDetailLabel}>LEASE ENDS</Text>
-                    <Text style={styles.rentDetailValue}>{mockTenant.leaseEndDate}</Text>
+                    <Text style={styles.rentDetailValue}>{profileData?.lease_end_date || "N/A"}</Text>
                  </View>
               </View>
               
@@ -480,14 +559,15 @@ export default function Home() {
               </View>
 
               {/* 4. Manager Contact Banner (Reduced length, increased width feel) (Request 4) */}
+              {currentHostel && (
               <View style={[styles.managerBanner, { backgroundColor: colors.card }]}>
                 <View style={styles.managerInfo}>
                     <Image 
-                      source={{ uri: "https://ui-avatars.com/api/?name=John+Manager&background=random" }} 
+                      source={{ uri: `https://ui-avatars.com/api/?name=${currentHostel.manager_name || "Manager"}&background=random` }} 
                       style={styles.managerAvatar} 
                     />
                     <View>
-                      <Text style={[styles.managerTitle, { color: colors.textDark }]}>{currentHostel.managerName}</Text>
+                      <Text style={[styles.managerTitle, { color: colors.textDark }]}>{currentHostel.manager_name || currentHostel.managerName || "Manager"}</Text>
                       <Text style={[styles.managerSubtitle, { color: colors.textMuted }]}>Hostel Manager</Text>
                     </View>
                 </View>
@@ -500,11 +580,13 @@ export default function Home() {
                   </TouchableOpacity>
                 </View>
               </View>
+              )}
             </>
           )}
         </View>
 
       </ScrollView>
+      )}
 
       <BottomNav />
     </View>
@@ -513,6 +595,21 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    fontWeight: "500",
+  },
   // Removed loadingContainer and loadingText (Request 3)
   
   // Header
@@ -571,6 +668,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
   },
+  profileImage: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
   
   // RedDot style (Request 2)
   redDot: { 
@@ -607,6 +709,27 @@ const styles = StyleSheet.create({
   
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ratingTextWhite: { color: '#fbbf24', fontSize: 12, fontWeight: '600' },
+  
+  browseButton: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: '#fff', 
+    paddingHorizontal: 20, 
+    paddingVertical: 12, 
+    borderRadius: 16, 
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    gap: 8,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+  },
+  browseButtonText: { 
+    fontSize: 14, 
+    fontWeight: '700', 
+  },
 
   // Quick Actions
   quickActionsWrapper: { marginBottom: 24 },

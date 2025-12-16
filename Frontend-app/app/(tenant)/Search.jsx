@@ -1,5 +1,5 @@
 // app/Search.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { 
   View, 
   Text, 
@@ -10,21 +10,15 @@ import {
   Modal, // Added for Filter Modal
   TouchableWithoutFeedback, // Added for Modal
   Keyboard, // Added for Modal
-  ScrollView // Added for Modal
+  ScrollView, // Added for Modal
+  ActivityIndicator, // Added for loading state
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-
-// Hostel Data
-const hostels = [
-  { id: "1", name: "Zangalume BH", price: "K 1,200", beds: 6, availableBeds: 0, rating: 4.5, reviews: 36, bedspaceStatus: "full" },
-  { id: "2", name: "Kalingalinga BH", price: "K 1,000", beds: 6, availableBeds: 2, rating: 3.2, reviews: 15, bedspaceStatus: "limited" },
-  { id: "3", name: "Kalundu Bh", price: "K 1,900", beds: 2, availableBeds: 2, rating: 5.0, reviews: 54, bedspaceStatus: "available" },
-  { id: "4", name: "Kamloops Bh", price: "K 1,100", beds: 9, availableBeds: 5, rating: 3.9, reviews: 20, bedspaceStatus: "available" },
-];
+import { getHostelBlocks } from "../lib/api";
 
 // Options for the filter modal
 const filterStatusOptions = [
@@ -34,15 +28,74 @@ const filterStatusOptions = [
   { label: "Full", value: "full", color: "#ef4444" },
 ];
 
+// Helper to calculate bedspace status and availability
+function calculateBedspaceStatus(hostel) {
+  if (!hostel.bedspaces || hostel.bedspaces.length === 0) {
+    return { bedspaceStatus: "full", availableBeds: 0 };
+  }
+  
+  const available = hostel.bedspaces.filter(b => b.is_available).length;
+  const total = hostel.bedspaces.length;
+  
+  if (available === 0) {
+    return { bedspaceStatus: "full", availableBeds: 0 };
+  } else if (available < total / 2) {
+    return { bedspaceStatus: "limited", availableBeds: available };
+  } else {
+    return { bedspaceStatus: "available", availableBeds: available };
+  }
+}
+
 export default function Search() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
-  // State for search and filter logic (as requested to be similar to Saved.jsx)
+  // State for data fetching
+  const [hostels, setHostels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // State for search and filter logic
   const [searchQuery, setSearchQuery] = useState("");
   const [filterVisible, setFilterVisible] = useState(false);
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
+
+  // Fetch hostels from backend
+  useEffect(() => {
+    fetchHostels();
+  }, []);
+
+  const fetchHostels = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await getHostelBlocks();
+      
+      // Map backend data to UI format
+      const mappedHostels = response.data.map((block) => {
+        const { bedspaceStatus, availableBeds } = calculateBedspaceStatus(block);
+        
+        return {
+          id: block.id,
+          name: block.name || "Unknown Hostel",
+          price: block.price_per_semester ? `K ${block.price_per_semester}` : "N/A",
+          beds: block.room_count ?.length || 0,
+          availableBeds: availableBeds,
+          rating: block.rating || 0,
+          reviews: block.reviews_count || 0,
+          bedspaceStatus: bedspaceStatus,
+        };
+      });
+      
+      setHostels(mappedHostels);
+    } catch (err) {
+      console.error("Error fetching hostels:", err);
+      setError("Failed to load hostels. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Filter Logic
   const filteredHostels = useMemo(() => {
@@ -56,7 +109,7 @@ export default function Search() {
 
     // No sort logic implemented to strictly keep all information and not add complexity beyond requested filter/search logic
     return list;
-  }, [searchQuery, availabilityFilter]);
+  }, [hostels, searchQuery, availabilityFilter]);
 
 
   // Helper to get status colors (copied from modernized screens)
@@ -158,69 +211,93 @@ export default function Search() {
         </TouchableOpacity>
       </View>
 
-      {/* Hostel Cards */}
-      <FlatList
-        data={filteredHostels} // Updated to use filtered data
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
-        renderItem={({ item }) => (
+      {/* Loading State */}
+      {loading && (
+        <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textMuted, marginTop: 12 }]}>Loading hostels...</Text>
+        </View>
+      )}
+
+      {/* Error State */}
+      {error && !loading && (
+        <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.primary} />
+          <Text style={[styles.errorText, { color: colors.textDark, marginTop: 12 }]}>{error}</Text>
           <TouchableOpacity 
-            style={[ // Wrapped card in TouchableOpacity for navigation
-                styles.card,
-                { backgroundColor: colors.card, borderColor: colors.border }
-            ]}
-            onPress={() => router.push("/Searchview")} // Kept original nav target
+            style={[styles.retryButton, { backgroundColor: colors.primary, marginTop: 16 }]}
+            onPress={fetchHostels}
           >
-            {/* Image Placeholder */}
-            <View style={[styles.imagePlaceholder, { backgroundColor: colors.inputBackground }]}>
-              <Ionicons name="images-outline" size={24} color={colors.textMuted} />
-            </View>
-            
-            {/* Price and Availability */}
-            <View style={styles.priceRow}>
-              <Text style={[styles.price, { color: colors.textDark }]}>{item.price}</Text>
-              <View style={[styles.availabilityPill, { 
-                backgroundColor: item.bedspaceStatus === "available" ? "#10b98120" : 
-                                item.bedspaceStatus === "limited" ? "#f59e0b20" : "#ef444420"
-              }]}>
-                <Text style={[styles.availabilityText, { 
-                  color: item.bedspaceStatus === "available" ? "#10b981" : 
-                         item.bedspaceStatus === "limited" ? "#f59e0b" : "#ef4444"
-                }]}>
-                  {item.bedspaceStatus === "available" ? `${item.availableBeds} available` : 
-                   item.bedspaceStatus === "limited" ? `${item.availableBeds} left` : 
-                   "Full"}
-                </Text>
-              </View>
-            </View>
-            
-            {/* Hostel Name */}
-            <Text style={[styles.name, { color: colors.textDark }]} numberOfLines={1}>{item.name}</Text>
-            
-            {/* Bedspaces */}
-            <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} total bedspaces</Text>
-            
-            {/* Rating and View Button Row */}
-            <View style={styles.bottomRow}>
-              <View style={styles.ratingContainer}>
-                <Ionicons name="star" size={12} color="#FFD700" />
-                <Text style={[styles.rating, { color: colors.textMuted }]}>{item.rating} ({item.reviews})</Text>
-              </View>
-              <View style={styles.viewButton}>
-                <Text style={[styles.viewText, { color: colors.viewText }]}>View</Text>
-              </View>
-            </View>
+            <Text style={styles.retryButtonText}>Retry</Text>
           </TouchableOpacity>
-        )}
-        ListEmptyComponent={() => (
-            <View style={styles.emptyListContainer}>
-                <Ionicons name="alert-circle-outline" size={48} color={colors.textMuted} />
-                <Text style={[styles.emptyListText, { color: colors.textDark }]}>No hostels match your criteria.</Text>
-                <Text style={[styles.emptyListSubText, { color: colors.textMuted }]}>Try adjusting your filters or search query.</Text>
-            </View>
-        )}
-      />
+        </View>
+      )}
+
+      {/* Hostel Cards */}
+      {!loading && !error && (
+        <FlatList
+          data={filteredHostels} // Updated to use filtered data
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+          renderItem={({ item }) => (
+            <TouchableOpacity 
+              style={[ // Wrapped card in TouchableOpacity for navigation
+                  styles.card,
+                  { backgroundColor: colors.card, borderColor: colors.border }
+              ]}
+              onPress={() => router.push("/Searchview")} // Kept original nav target
+            >
+              {/* Image Placeholder */}
+              <View style={[styles.imagePlaceholder, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="images-outline" size={24} color={colors.textMuted} />
+              </View>
+              
+              {/* Price and Availability */}
+              <View style={styles.priceRow}>
+                <Text style={[styles.price, { color: colors.textDark }]}>{item.price}</Text>
+                <View style={[styles.availabilityPill, { 
+                  backgroundColor: item.bedspaceStatus === "available" ? "#10b98120" : 
+                                  item.bedspaceStatus === "limited" ? "#f59e0b20" : "#ef444420"
+                }]}>
+                  <Text style={[styles.availabilityText, { 
+                    color: item.bedspaceStatus === "available" ? "#10b981" : 
+                           item.bedspaceStatus === "limited" ? "#f59e0b" : "#ef4444"
+                  }]}>
+                    {item.bedspaceStatus === "available" ? `${item.availableBeds} available` : 
+                     item.bedspaceStatus === "limited" ? `${item.availableBeds} left` : 
+                     "Full"}
+                  </Text>
+                </View>
+              </View>
+              
+              {/* Hostel Name */}
+              <Text style={[styles.name, { color: colors.textDark }]} numberOfLines={1}>{item.name}</Text>
+              
+              {/* Bedspaces */}
+              <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} total bedspaces</Text>
+              
+              {/* Rating and View Button Row */}
+              <View style={styles.bottomRow}>
+                <View style={styles.ratingContainer}>
+                  <Ionicons name="star" size={12} color="#FFD700" />
+                  <Text style={[styles.rating, { color: colors.textMuted }]}>{item.rating} ({item.reviews})</Text>
+                </View>
+                <View style={styles.viewButton}>
+                  <Text style={[styles.viewText, { color: colors.viewText }]}>View</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          )}
+          ListEmptyComponent={() => (
+              <View style={styles.emptyListContainer}>
+                  <Ionicons name="alert-circle-outline" size={48} color={colors.textMuted} />
+                  <Text style={[styles.emptyListText, { color: colors.textDark }]}>No hostels match your criteria.</Text>
+                  <Text style={[styles.emptyListSubText, { color: colors.textMuted }]}>Try adjusting your filters or search query.</Text>
+              </View>
+          )}
+        />
+      )}
 
       {/* Filter Modal */}
       <Modal
@@ -299,7 +376,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   card: {
-    flex: 1,
+    width: '47%',
     borderWidth: 1,
     borderRadius: 20,
     margin: 6,
@@ -378,6 +455,31 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#ef4444",
     borderWidth: 1,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  loadingText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  errorText: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  retryButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptyListContainer: { // Added for when filters yield no results
     justifyContent: 'center',
