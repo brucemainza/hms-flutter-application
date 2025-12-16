@@ -43,8 +43,6 @@ export default function LandlordOnboarding5() {
         name: params.name || "",
         phone: params.phone || "",
         gender: params.gender || "",
-        business_name: params.businessName || "",
-        business_type: params.businessType || "",
         
         // Hostel information
         hostel_name: params.hostelName || "",
