@@ -101,6 +101,9 @@ class HostelBlockListCreateView(generics.ListCreateAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
     permission_classes = [IsLandlordUser]
+
+    def perform_create(self, serializer):
+        serializer.save(landlord=self.request.user)
     
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()
