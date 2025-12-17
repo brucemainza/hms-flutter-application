@@ -1,5 +1,4 @@
-import { useId } from "react";
-
+import React, { useId, useState } from "react"; // <-- Import useState here
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import {
@@ -15,6 +14,7 @@ import { Label } from "./ui/label";
 
 export default function LoginComponent() {
   const id = useId();
+  const [rememberMe, setRememberMe] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -54,12 +54,17 @@ export default function LoginComponent() {
           </div>
           <div className="flex justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Checkbox id={`${id}-remember`} />
+              <Checkbox
+                id={`${id}-remember`}
+                // 👇 PASS STATE AND HANDLER AS PROPS
+                checked={rememberMe}
+                onCheckedChange={setRememberMe}
+              />{" "}
               <Label
                 htmlFor={`${id}-remember`}
                 className="font-normal text-muted-foreground"
               >
-                Remember me
+                Remember me{" "}
               </Label>
             </div>
             <a className=" text-sm underline hover:no-underline" href="#">

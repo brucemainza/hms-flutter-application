@@ -60,36 +60,38 @@ export default function App() {
   useDynamicTheme(); // <--- Call the hook here
 
   return (
-    <BrowserRouter>
-      <Routes>
-        {/*
-          1. Initial Path: Redirects the base URL to the starting Onboarding page.
-            You can change the default page as needed.
-        */}
-        <Route path="/" element={<Navigate to="/onboarding" replace />} />
+    <>
+      <BrowserRouter>
+        <Routes>
+          {/*
+            1. Initial Path: Redirects the base URL to the starting Onboarding page.
+              You can change the default page as needed.
+          */}
+          <Route path="/" element={<Navigate to="/onboarding" replace />} />
 
-        {/* 2. Onboarding Flow Routes */}
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/user-type" element={<OnboardingUserType />} />
+          {/* 2. Onboarding Flow Routes */}
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/user-type" element={<OnboardingUserType />} />
 
-        {/* Tenant Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/tenant */}
-        <Route
-          path="/onboarding/tenant"
-          element={<OnboardingForTenantsForm />}
-        />
+          {/* Tenant Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/tenant */}
+          <Route
+            path="/onboarding/tenant"
+            element={<OnboardingForTenantsForm />}
+          />
 
-        {/* Landlord Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/landlord */}
-        <Route
-          path="/onboarding/landlord"
-          element={<OnboardingForLandlordsForm />}
-        />
+          {/* Landlord Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/landlord */}
+          <Route
+            path="/onboarding/landlord"
+            element={<OnboardingForLandlordsForm />}
+          />
 
-        {/* 3. Login Route: onboarding.jsx -> login */}
-        <Route path="/login" element={<Login />} />
+          {/* 3. Login Route: onboarding.jsx -> login */}
+          <Route path="/login" element={<Login />} />
 
-        {/* 🔑 NEW ROUTE: Landlord Dashboard */}
-        <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
-      </Routes>
-    </BrowserRouter>
+          {/* 🔑 NEW ROUTE: Landlord Dashboard */}
+          <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
+        </Routes>
+      </BrowserRouter>
+    </>
   );
 }
