@@ -358,7 +358,7 @@ export default function SignatureComponent({ onSaveSignature }) {
       {/* 🔑 REVERTED: Original styling for the disclaimer block */}{" "}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 pt-0 border-t mt-4">
         {/* 🔑 REVERTED: Simple flex layout */}{" "}
-        <div className="flex items-center gap-2">
+        <div className="flex my-3 items-start gap-2">
           {" "}
           <Checkbox
             id="terms"
