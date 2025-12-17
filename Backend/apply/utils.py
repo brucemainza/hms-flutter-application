@@ -107,16 +107,12 @@ def render_contract_html(contract, show_landlord_signature: bool = True) -> str:
     """
     # Get the landlord signature field
     landlord_signature_url = ""
-    if block and show_landlord_signature and block.landlord_signature:
-        # Check for landlord_signature field
-        if hasattr(block, 'landlord_signature'):
-            signature_field = getattr(block, 'landlord_signature')
-            if signature_field:
-                try:
-                    landlord_signature_url = signature_field.url
-                except (ValueError, AttributeError):
-                    pass
-
+    # landlord signature lives on the User model now
+    if landlord and show_landlord_signature and getattr(landlord, 'landlord_signature', None):
+        try:
+            landlord_signature_url = landlord.landlord_signature.url
+        except (ValueError, AttributeError):
+            landlord_signature_url = ""
     ctx = {
         "applicant_name": contract.applicant_name or "",
         "applicant_email": application.applicant.email if application else "",

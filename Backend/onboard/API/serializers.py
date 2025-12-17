@@ -58,6 +58,15 @@ class UserSignupSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"password": "This field is required."})
         if pw != pw2:
             raise serializers.ValidationError({"password2": "Passwords do not match."})
+        
+        # if registering as landlord, require signature + nrc, phone
+        if attrs.get("role") == "SuperAdmin":
+            if not attrs.get("landlord_signature"):
+                raise serializers.ValidationError({"landlord_signature": "Landlord signature is required for landlord registration."})
+            if not attrs.get("nrc_number"):
+                raise serializers.ValidationError({"nrc_number": "NRC number is required for landlord registration."})
+            if not attrs.get("phone"):
+                raise serializers.ValidationError({"phone": "Phone number is required for landlord registration."})
         validate_password(pw)
         return attrs
     
@@ -172,8 +181,23 @@ class HostelBlockSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("A hostel block with this name already exists.")
         return value
     def validate_hostel_images(self, value):
-        if value and len(value) > 5:
-            raise serializers.ValidationError("You can upload a maximum of 5 images.")
+        # value expected as list (JSONField)
+        if value is None:
+            return value
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Hostel images must be a list of image URLs/files.")
+        if len(value) < 5:
+            raise serializers.ValidationError("At least 5 images are required for the hostel block.")
+        if len(value) > 20:
+            raise serializers.ValidationError("A maximum of 20 images are allowed for the hostel block.")
+        return value
+    
+    def validate_hostel_feature_tags(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Hostel feature tags must be a list of one-word tags.")
+        for t in value:
+            if not isinstance(t, str) or ' ' in t.strip():
+                raise serializers.ValidationError("Each feature tag must be a single word string (e.g., wifi, solar).")
         return value
 
 class RoomSerializer(serializers.ModelSerializer):
