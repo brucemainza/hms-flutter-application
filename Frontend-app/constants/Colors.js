@@ -17,14 +17,14 @@ export const lightColors = {
 export const darkColors = {
   primary: "#66B2FF",    // light blue from the image
   primaryDark: "#4A9EFF",
-  background: "#292f3aff", // very dark gray/black from the image
-  navigationBarBackground: "#1a1e26ff", // darker shade for navigation bar in dark mode
+  background: "#313233", // updated: from oklch(0.1983 0.0076 248.21) in index.css
+  navigationBarBackground: "#313233", // updated: match background color
   textDark: "#FFFFFF",   // white text
   textMuted: "#D1D5DB",  // light gray text
   muted: "#D1D5DB",      // alias for textMuted
-  border: "#374151",     // dark gray border
-  card: "#2D2D2D",       // dark gray card background
-  inputBackground: "#333333", // dark gray input background
+  border: "#4A4A4A",     // updated: from oklch(0.3495 0.011 248.14) in index.css
+  card: "#3A3A3C",       // updated: from oklch(0.2458 0.0112 254.05) in index.css
+  inputBackground: "#3A3A3C", // updated: from oklch(0.2505 0.0088 255.59) in index.css
   placeholder: "#9CA3AF",
   viewText: "#ffffffff", // black text for view button in dark mode
 };
