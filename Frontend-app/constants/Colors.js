@@ -15,7 +15,7 @@ export const lightColors = {
 };
 
 export const darkColors = {
-  primary: "#66B2FF",    // light blue from the image
+  primary: "#387ec5ff",    // light blue from the image
   primaryDark: "#4A9EFF",
   background: "#313233", // updated: from oklch(0.1983 0.0076 248.21) in index.css
   navigationBarBackground: "#313233", // updated: match background color

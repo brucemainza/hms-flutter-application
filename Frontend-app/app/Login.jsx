@@ -8,6 +8,8 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -17,16 +19,19 @@ import * as SecureStore from "expo-secure-store";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";
+import { loginRequest } from "./lib/api";
+
 export default function Login() {
   const router = useRouter();
   const theme = useTheme?.() || { colors: Colors };
   const colors = theme.colors || Colors;
   const insets = useSafeAreaInsets();
 
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Load saved credential if present
   useEffect(() => {
@@ -37,23 +42,109 @@ export default function Login() {
         if (mounted && stored) {
           try {
             const parsed = JSON.parse(stored);
-            if (parsed?.username) setUsername(parsed.username);
-            if (parsed?.password) setPassword(parsed.password);
+            console.log("📱 Loaded remembered credentials:", { email: parsed?.email, hasPassword: !!parsed?.password });
+            if (parsed?.email) setEmail(parsed.email);
+            // Do not prefill password for security; sanitize stored data if needed
+            if (parsed?.password) {
+              console.log("🔒 Ignoring stored password (not prefilling).");
+              try {
+                await SecureStore.setItemAsync(
+                  "rememberedCredentials",
+                  JSON.stringify({ email: parsed.email })
+                );
+                console.log("🧹 Sanitized remembered credentials to store email only.");
+              } catch (err) {
+                console.log("⚠️ Failed to sanitize remembered credentials:", err);
+              }
+            }
             setRememberMe(true);
           } catch (e) {
-            // fallback: older single-value key
-            setUsername(stored);
-            setRememberMe(true);
+            console.log("⚠️ Failed to parse remembered credentials:", e);
           }
+        } else {
+          console.log("ℹ️ No remembered credentials found");
         }
       } catch (e) {
-        // ignore
+        console.log("❌ Error loading remembered credentials:", e);
       }
     })();
     return () => {
       mounted = false;
     };
   }, []);
+
+  // Handle tenant login with backend authentication
+  const handleLogin = async () => {
+    console.log("🔐 LOGIN ATTEMPT");
+    console.log("Email:", email);
+    console.log("Password length:", password?.length || 0);
+    console.log("Remember me:", rememberMe);
+
+    // Basic validation
+    if (!email || !password) {
+      console.log("❌ Validation failed: Missing credentials");
+      Alert.alert("Error", "Please enter both email and password");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      console.log("📤 Sending login request to backend...");
+      console.log("Payload:", { email, password: "***hidden***" });
+
+      // Call the backend login API (backend expects 'username' field, but we pass email)
+      const response = await loginRequest(email, password);
+      
+      console.log("✅ Login successful!");
+      console.log("Response data:", {
+        hasAccess: !!response.access,
+        hasRefresh: !!response.refresh,
+        accessTokenLength: response.access?.length || 0,
+        refreshTokenLength: response.refresh?.length || 0,
+      });
+
+      // Handle remember me functionality (store email only, never password)
+      try {
+        if (rememberMe) {
+          const payload = JSON.stringify({ email });
+          await SecureStore.setItemAsync("rememberedCredentials", payload);
+          console.log("💾 Saved email for remember me (password not stored)");
+        } else {
+          await SecureStore.deleteItemAsync("rememberedCredentials");
+          console.log("🗑️ Removed remembered credentials");
+        }
+      } catch (e) {
+        console.log("⚠️ Error handling remember me:", e);
+      }
+
+      console.log("🏠 Navigating to Home screen...");
+      router.replace("/(tenant)/Home");
+
+    } catch (error) {
+      console.log("❌ LOGIN FAILED");
+      console.log("Error object:", error);
+      console.log("Error message:", error.message);
+      console.log("Error response:", error.response?.data);
+      console.log("Error status:", error.response?.status);
+
+      let errorMessage = "Login failed. Please try again.";
+      
+      if (error.response?.status === 401) {
+        errorMessage = "Invalid email or password";
+      } else if (error.response?.data?.detail) {
+        errorMessage = error.response.data.detail;
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      console.log("Displaying error:", errorMessage);
+      Alert.alert("Login Failed", errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // create themed styles so UI adapts to light/dark
   const styles = useMemo(
@@ -138,13 +229,13 @@ export default function Login() {
             Log in to continue your hostel search and manage your applications.
           </Text>
 
-          <Text style={styles.fieldLabel}>Username/Email</Text>
+          <Text style={styles.fieldLabel}>Email</Text>
           <TextInput
             style={styles.input}
-            placeholder="Username/Email"
+            placeholder="Email"
             placeholderTextColor={colors.placeholder}
-            value={username}
-            onChangeText={setUsername}
+            value={email}
+            onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
           />
@@ -182,27 +273,15 @@ export default function Login() {
           </View>
 
           <TouchableOpacity
-            style={styles.button}
-            onPress={async () => {
-              // persist or remove remembered credentials (username + password)
-              try {
-                if (rememberMe && username) {
-                  const payload = JSON.stringify({ username, password });
-                  await SecureStore.setItemAsync("rememberedCredentials", payload);
-                } else {
-                  await SecureStore.deleteItemAsync("rememberedCredentials");
-                }
-              } catch (e) {
-                // ignore persistence errors
-              }
-
-              // NOTE: This demo currently only navigates to Home. In a real app,
-              // you would send `username` (or email) and `password` to your backend
-              // authentication endpoint here and handle the response (tokens, errors).
-              router.push("/(tenant)/Home");
-            }}
+            style={[styles.button, isLoading && { opacity: 0.7 }]}
+            onPress={handleLogin}
+            disabled={isLoading}
           >
-            <Text style={styles.buttonText}>Login</Text>
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>Login</Text>
+            )}
           </TouchableOpacity>
 
           <Text style={styles.footerText}>
