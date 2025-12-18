@@ -198,7 +198,7 @@ const Form = () => {
           </Button>
         </div>
       </div>
-      /* 🆕 Render the Confirmation Modal */
+
       <ConfirmationModalComponent
         isOpen={isModalOpen}
         data={formData}

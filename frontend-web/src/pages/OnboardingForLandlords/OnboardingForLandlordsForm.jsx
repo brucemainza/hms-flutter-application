@@ -1,57 +1,51 @@
-import React, { useState, useCallback } from "react"; // IMPORT useCallback
-import AboutYou from "./AboutYou";
-import HostelInformation from "./HostelInformation";
-import ManagementVerification from "./ManagementVerification"; // 🔑 NEW/RENAMED IMPORT
-import SecureAccount from "./SecureAccount"; // 🔑 NEW/RENAMED IMPORT
-import { Button } from "../../components/ui/button";
-import ConfirmationModalComponent from "../../components/ConfirmationModalComponent";
+import React, { useState, useCallback } from "react";
+import StepOnePersonal from "./StepOnePersonal";
+import StepTwoPayment from "./StepTwoPayment";
+import StepThreeSecurity from "./StepThreeSecurity";
+import { Button } from "@/components/ui/button";
+import ConfirmationModalComponent from "@/components/ConfirmationModalComponent";
 import { useNavigate } from "react-router-dom";
-// ... other imports
-// ... existing imports ...
-
 import {
   Stepper,
   StepperIndicator,
   StepperItem,
   StepperSeparator,
   StepperTrigger,
-} from "../../components/ui/stepper";
+} from "@/components/ui/stepper";
 
-const Form = () => {
+const LandlordOnboardingForm = () => {
   const [page, setPage] = useState(0);
+  const steps = [1, 2, 3]; // 3 steps for Landlord
   const [currentStep, setCurrentStep] = useState(1);
-  const steps = [1, 2, 3, 4];
-  // 🆕 Add state to control modal visibility
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 1. CENTRALIZED STATE
   const [formData, setFormData] = useState({
-    profilePic: null,
+    // Step 1: Personal Details
+    profilePicUrl: null,
     fullName: "",
-    phoneNumber: "",
     email: "",
+    phoneNumber: "",
     nrcNumber: "",
-    hostelName: "",
-    hostelAddress: "",
-    hostelImages: [],
-    hostelFeatures: "",
-    hostelFeatureTags: [],
-    hostelGender: "",
-    hostelPrice: "",
-    caretakerName: "",
-    caretakerPhoneNumber: "",
-    proofOfOwnership: [],
-    hostelRules: "",
-    hostelTermsAndConditions: "",
-    landlordPassword: "",
-    landlordConfirmPassword: "",
-    landlordSignature: null,
-    // Add all other field names here
+
+    // Step 2: Payment Details (Global)
+    paymentType: "bank", // 'bank' or 'mobile-money'
+    bankName: "",
+    accountHolderName: "",
+    bankAccountNumber: "",
+    mobileNetwork: "",
+    mobileMoneyNumber: "",
+    mobileAccountName: "", // Optional
+
+    // Step 3: Security & Signature
+    signatureUrl: null,
+    password: "",
+    confirmPassword: "",
   });
 
   const navigate = useNavigate();
 
-  // 2. GENERIC TEXT CHANGE HANDLER
+  // 2. GENERIC CHANGE HANDLERS (using useCallback)
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -60,130 +54,118 @@ const Form = () => {
     }));
   }, []);
 
-  // 🔑 Rename or create a new generic handler for array-based components
-  const handleArrayChange = useCallback((name, newArray) => {
+  // Custom handler for Select/Radio (value change, not event object)
+  const handleCustomChange = useCallback((name, value) => {
     setFormData((prev) => ({
       ...prev,
-      // The name (e.g., 'hostelFeatureTags') maps to the field
-      [name]: newArray,
+      [name]: value,
     }));
   }, []);
 
-  // Function to handle scrolling to the top
   const scrollToTop = () => {
-    // Scrolls the entire browser window to the top-left corner (0, 0)
     window.scrollTo(0, 0);
   };
 
   // Function to move forward
   const handleNext = () => {
-    // Only move forward if we're not already on the last step (4)
     if (currentStep < steps.length) {
-      // Use the special pen to change the number on the note (e.g., 2 becomes 3)
       setCurrentStep(currentStep + 1);
-      // 🔥 Add the scroll function here
+      setPage((currentPage) => currentPage + 1);
       scrollToTop();
     }
   };
 
   const handleBack = () => {
-    // 🔑 Check if we are on the very first page (page 0)
     if (page === 0) {
-      // External Navigation: Go back to user type selection
+      // Go back to user type selection
       navigate("/user-type");
     } else {
-      // Internal Navigation: Move one step back within the form
       setPage((currentPage) => currentPage - 1);
       setCurrentStep((current) => current - 1);
       scrollToTop();
     }
   };
 
-  // 🆕 Function to run when user clicks 'Confirm & Submit' in the modal
   const handleSubmit = () => {
-    // ⚠️ PLACEHOLDER: This is where you will implement your final API submission logic.
-    console.log("Submitting final form data:", formData);
-
-    // Simulate submission success and close the modal
-    alert("Tenant Onboarding Complete! Data submitted.");
+    // API Submission Logic here...
+    console.log("Submitting final Landlord form data:", formData);
+    alert("Landlord Onboarding Complete! Redirecting to Dashboard.");
     setIsModalOpen(false);
-    // You might also redirect the user or reset the form here.
-
-    navigate("/landlord/dashboard"); // Redirect to the new dashboard page
+    // TODO: Navigate to Dashboard
   };
 
-  // 🆕 Function to run when user clicks 'Cancel / Edit' in the modal
   const handleModalClose = () => {
     setIsModalOpen(false);
-    // Since we are on the final page (page 3), they can use the back arrow or stepper to edit.
-    // If you wanted to force them back to the very first page, you would uncomment these lines:
-    // setPage(0);
-    // setCurrentStep(1);
+    // Return them to the last page (Step 3) for edits
+    setPage(steps.length - 1);
+    setCurrentStep(steps.length);
   };
 
+  // OnboardingForLandlordsForm.jsx
+  // ...
+  // Make sure handleSignatureSave is wrapped in useCallback
+  const handleSignatureSave = useCallback(
+    (rawSignatureData) => {
+      // Line 67 is likely here, updating state:
+      setFormData((prev) => ({
+        ...prev,
+        signature: rawSignatureData,
+      }));
+      // Crucially, if you are also changing the step here, that also causes a re-render.
+    },
+    [setFormData]
+  ); // Dependencies should only include stable functions/props.
+  // ...
+
   const FormTitles = [
-    "About You",
-    "Hostel Information",
-    "Management & Verification",
-    "Secure Your Account",
+    "About the Landlord",
+    "Global Payment Details",
+    "Security & Signature",
   ];
-  const FormSubitles = [
-    "Let’s set up your landlord profile so your hostel listings are verified and trusted.",
-    "Tell us about your hostel so we can generate accurate listings and contracts.",
-    "Provide proof and management details to verify your hostel and keep communication smooth.",
-    "Create a secure login so you can manage tenants, contracts, and hostel data safely.",
+  const FormSubtitles = [
+    "Enter your personal details for identity verification and account setup.",
+    "Define how you want to receive payments globally across all your hostels.",
+    "Secure your account and upload your legal signature for contract generation.",
   ];
 
   const DisplayStep = () => {
+    const stepProps = {
+      formData,
+      handleChange,
+      handleCustomChange,
+    };
+
     if (page === 0) {
-      return <AboutYou formData={formData} handleChange={handleChange} />;
+      return <StepOnePersonal {...stepProps} />;
     } else if (page === 1) {
-      return (
-        <HostelInformation
-          formData={formData}
-          handleChange={handleChange}
-          handleArrayChange={handleArrayChange}
-        />
-      );
+      return <StepTwoPayment {...stepProps} />;
     } else if (page === 2) {
-      return (
-        // 🔑 Use the correct component name for Step 3
-        <ManagementVerification
-          formData={formData}
-          handleChange={handleChange}
-          handleArrayChange={handleArrayChange}
-        />
-      );
-    } else if (page === 3) {
-      return (
-        // 🔑 Use the correct component name for Step 4
-        <SecureAccount formData={formData} handleChange={handleChange} />
-      );
+      return <StepThreeSecurity {...stepProps} />;
     } else {
       return null;
     }
   };
 
   return (
-    <div className="flex flex-col justify-center items-center  mx-auto max-w-md px-6 h-auto my-15">
-      <div className="flex flex-col justify-center  w-full mb-6 items-center gap-4 ">
+    <div className="flex flex-col justify-center items-center mx-auto max-w-md px-6 h-auto my-15">
+      <div className="flex flex-col justify-center w-full mb-6 items-center gap-4">
         <div className="flex flex-row justify-start w-full">
+          {/* Back Button */}
           <svg
             xmlns="http://www.w3.org/2000/svg"
             height="24px"
             viewBox="0 -960 960 960"
             width="24px"
             fill="var(--sidebar-accent-foreground)"
-            // 🔑 ADD THIS FOR CLICKABILITY INDICATION
             className="cursor-pointer"
-            // ⚠️ REMOVE disabled={page === 0}
-            onClick={handleBack} // 🔑 SIMPLIFY: Just call the master handler
+            onClick={handleBack}
           >
             <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
           </svg>
         </div>
 
         <div className="mx-auto w-full max-w-xl space-y-8 text-center">
+          {/* Stepper Component */}
           <Stepper value={currentStep}>
             {steps.map((step) => (
               <StepperItem key={step} step={step} className="not-last:flex-1">
@@ -196,47 +178,52 @@ const Form = () => {
           </Stepper>
         </div>
       </div>
-      <div className="form-container">
+
+      <div className="form-container w-full">
         <div className="header">
-          <h1 className="text-2xl text-center font-semibold mb-2 ">
+          {/* Dynamic Header */}
+          <h1 className="text-2xl text-center font-semibold mb-2">
             {FormTitles[page]}
           </h1>
           <p className="text-sm/4 text-center text-muted-foreground">
-            {FormSubitles[page]}
+            {FormSubtitles[page]}
           </p>
         </div>
-        <div className="body"> {DisplayStep()} </div>
-        <div className="footer">
+
+        {/* Step Body */}
+        <div className="body mt-8">{DisplayStep()}</div>
+
+        {/* Footer Button */}
+        <div className="footer mt-10">
           <Button
             type="button"
-            className="w-full h-12 text-md" // REMOVE the `disabled` prop related to the last page
+            className="w-full h-12 text-md"
             onClick={() => {
               if (page === FormTitles.length - 1) {
-                // 🆕 If it's the last page, open the modal instead
+                // Last page: Open modal
                 setIsModalOpen(true);
               } else {
-                // Otherwise, move to the next page as usual
-                setPage((currentPage) => currentPage + 1);
+                // ✅ FIX: Only call handleNext(), which updates both page and currentStep once.
                 handleNext();
               }
             }}
           >
-            {/* 🆕 Change the button text on the last page */}
-            {page === FormTitles.length - 1 ? "Confirm & Submit" : "Next"}{" "}
+            {page === FormTitles.length - 1 ? "Confirm & Submit" : "Next"}
           </Button>
         </div>
       </div>
-      {/* 🆕 Render the Confirmation Modal */}{" "}
+
+      {/* Confirmation Modal */}
       <ConfirmationModalComponent
         isOpen={isModalOpen}
         data={formData}
-        handleChange={handleChange}
         onClose={handleModalClose}
         onConfirm={handleSubmit}
-        role="landlord" // 🔑 ADDED: Essential prop for reusability
+        role="landlord"
+        handleChange={handleChange} // <-- Existing standard handler
       />
     </div>
   );
 };
 
-export default Form;
+export default LandlordOnboardingForm;

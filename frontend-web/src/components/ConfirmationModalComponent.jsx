@@ -137,83 +137,136 @@ const TenantFields = ({ data, handleChange }) => (
   </form>
 );
 
-// 🔑 SUB-COMPONENT: Renders fields specific to the LANDLORD form
-const LandlordFields = ({ data, handleChange }) => (
-  <form className="space-y-6">
-    {/* LANDLORD PERSONAL DETAILS / HOSTEL DETAILS (Step 1) */}{" "}
-    <h3 className="font-semibold border-b pb-2 text-lg">Landlord Details</h3>{" "}
-    <InputComponent
-      label="Landlord Full Name"
-      name="landlordName"
-      value={data.landlordName}
-      onChange={handleChange}
-    />{" "}
-    <NrcNumberComponent
-      name="landlordNrcNumber"
-      value={data.landlordNrcNumber}
-      onChange={handleChange}
-    />
-    <InputComponent
-      label="Contact Email"
-      name="landlordEmail"
-      value={data.landlordEmail}
-      onChange={handleChange}
-    />
-    <AddressComponent
-      label="Residential Address"
-      name="landlordResidentialAddress"
-      value={data.landlordResidentialAddress}
-      onChange={handleChange}
-    />
-    {/* HOSTEL DETAILS */}{" "}
-    <h3 className="font-semibold border-b pb-2 pt-4 text-lg">Hostel Details</h3>{" "}
-    <InputComponent
-      label="Hostel Name"
-      name="hostelName"
-      value={data.hostelName}
-      onChange={handleChange}
-    />{" "}
-    <AddressComponent
-      label="Hostel Location"
-      name="hostelLocation"
-      value={data.hostelLocation}
-      onChange={handleChange}
-    />
-    {/* CONTACTS */}{" "}
-    <h3 className="font-semibold border-b pb-2 pt-4 text-lg">
-      Hostel Contacts
-    </h3>{" "}
-    <ContactComponent
-      label="Hostel Phone Number"
-      name="hostelPhoneNumber"
-      value={data.hostelPhoneNumber}
-      onChange={handleChange}
-    />{" "}
-    <InputComponent
-      label="Hostel Email"
-      name="hostelEmail"
-      value={data.hostelEmail}
-      onChange={handleChange}
-    />
-    {/* SECURE ACCOUNT (Step 4) */}{" "}
-    <h3 className="font-semibold border-b pb-2 pt-4 text-lg">Secure Account</h3>
-    {/* 🔑 SIGNATURE PREVIEW: For review only */}
-    <SignaturePreviewComponent value={data.landlordSignature} />{" "}
-    <PasswordComponent
-      label="Password"
-      name="landlordPassword"
-      value={data.landlordPassword}
-      onChange={handleChange}
-    />{" "}
-    <ConfirmPasswordComponent
-      name="landlordConfirmPassword"
-      value={data.landlordConfirmPassword}
-      onChange={handleChange}
-    />
-     {" "}
-  </form>
-);
+// --- Inside ConfirmationModalComponent.jsx, replace the existing LandlordFields function ---
 
+// 🔑 SUB-COMPONENT: Renders fields specific to the LANDLORD form (Updated for 3-Step Flow)
+const LandlordFields = ({ data, handleChange }) => {
+  // Determine primary payment method for display
+  const isBank = data.paymentType === "bank";
+
+  return (
+    <div className="space-y-6">
+      <form className="space-y-6">
+        {/* Wrapping in <form> for semantic consistency */}
+        {/* 1. PERSONAL DETAILS (Step 1) - NOW EDITABLE */}
+        <h3 className="font-semibold border-b pb-2 text-lg">
+          Personal Details
+        </h3>
+        <div className="flex flex-col gap-4">
+          {/* Profile Picture is typically not edited here, or uses a FileUpload component */}
+          {/* We use FileUploadComponent which is designed to be interactive */}
+          <div className="col-span-2">
+            <FileUploadComponent
+              label="Profile Picture"
+              name="profilePicUrl"
+              value={data.profilePicUrl}
+              onChange={handleChange}
+            />
+          </div>
+
+          <InputComponent
+            label="Full Name"
+            name="fullName"
+            value={data.fullName || ""}
+            onChange={handleChange}
+          />
+          <InputComponent
+            label="Email"
+            name="email"
+            value={data.email || ""}
+            onChange={handleChange}
+          />
+          <ContactComponent
+            label="Phone Number"
+            name="phoneNumber"
+            value={data.phoneNumber || ""}
+            onChange={handleChange}
+          />
+          <NrcNumberComponent
+            name="nrcNumber"
+            value={data.nrcNumber || ""}
+            onChange={handleChange}
+          />
+        </div>
+        {/* 2. PAYMENT DETAILS (Step 2 - Global) - NOW EDITABLE */}
+        <h3 className="font-semibold border-b pb-2 pt-4 text-lg">
+          Primary Payment Details ({isBank ? "Bank Account" : "Mobile Money"})
+        </h3>
+        {/* Note: The paymentType switch itself remains locked to prevent structural changes in the modal.
+           Only the currently active fields are made editable. */}
+        {isBank ? (
+          <div className="grid grid-cols-2 gap-4">
+            <InputComponent
+              label="Bank Name"
+              name="bankName"
+              value={data.bankName || ""}
+              onChange={handleChange} // <--- EDITABLE
+            />
+            <InputComponent
+              label="Account Holder"
+              name="accountHolderName"
+              value={data.accountHolderName || ""}
+              onChange={handleChange} // <--- EDITABLE
+            />
+            {/* Using InputComponent here, as SpacedInputComponent requires special handling, 
+               but for quick review/edit, Input is usually fine. */}
+            <InputComponent
+              label="Account Number"
+              name="bankAccountNumber"
+              value={data.bankAccountNumber || ""}
+              onChange={handleChange} // <--- EDITABLE
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            {/* Network selection (a Select component) is complex to edit in a review modal, 
+               so we display the chosen value as a read-only input for simplicity. */}
+            <InputComponent
+              readOnly
+              label="Mobile Network (Locked)"
+              value={data.mobileNetwork || "N/A"}
+              // If the user must change this, they must use the 'Edit Details' button
+            />
+            <ContactComponent
+              label="Mobile Money Number"
+              name="mobileMoneyNumber"
+              value={data.mobileMoneyNumber || ""}
+              onChange={handleChange} // <--- EDITABLE
+            />
+            <InputComponent
+              label="Account Name (Optional)"
+              name="mobileAccountName"
+              value={data.mobileAccountName || "N/A"}
+              onChange={handleChange} // <--- EDITABLE
+            />
+          </div>
+        )}
+        {/* 3. SECURITY & SIGNATURE (Step 3) - NOW EDITABLE */}
+        <h3 className="font-semibold border-b pb-2 pt-4 text-lg">
+          Security & Signature
+        </h3>
+        <div className="space-y-4">
+          {/* Signature field is complex (Draw/Upload tabs) and should only be verified here.
+             If they need to change the signature, they must go back to step 3. */}
+          <SignaturePreviewComponent value={data.signatureUrl || ""} />
+
+          {/* PASSWORD FIELDS: Fully Editable/Viewable */}
+          <PasswordComponent
+            name="password"
+            label="Password"
+            value={data.password || ""}
+            onChange={handleChange}
+          />
+          <ConfirmPasswordComponent
+            name="confirmPassword"
+            value={data.confirmPassword || ""}
+            onChange={handleChange}
+          />
+        </div>
+      </form>
+    </div>
+  );
+};
 // 🔑 MAIN COMPONENT: Now accepts a 'role' prop
 export default function ConfirmationModalComponent({
   isOpen,

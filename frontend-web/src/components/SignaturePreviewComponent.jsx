@@ -15,7 +15,7 @@ const SignaturePreviewComponent = ({ value }) => {
       <Label htmlFor="signature-preview">Digital Signature</Label>
       <div
         id="signature-preview"
-        className="w-full h-24 border border-border rounded-md p-2 flex items-center justify-center bg-muted"
+        className="w-full h-50 border border-border rounded-md p-2 flex items-center justify-center bg-muted"
       >
         {value ? (
           <img

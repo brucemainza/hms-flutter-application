@@ -18,7 +18,9 @@ export default function SignatureComponent({ onSaveSignature }) {
 
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null); // 🔑 AUTO-SAVE LOGIC: (Keep this)
+  const lastSavedSignature = useRef(null);
 
+  // 🔑 AUTO-SAVE LOGIC: (This is the block that needs modification)
   useEffect(() => {
     let signatureData = null;
 
@@ -31,6 +33,7 @@ export default function SignatureComponent({ onSaveSignature }) {
 
     if (signatureExists) {
       if (activeTab === "draw" && canvasRef.current) {
+        // If the signature is drawn, capture the current canvas data URL
         signatureData = canvasRef.current?.toDataURL("image/png");
       } else if (activeTab === "upload") {
         signatureData = processedImage;
@@ -39,10 +42,16 @@ export default function SignatureComponent({ onSaveSignature }) {
       signatureData = null;
     }
 
-    if (signatureData !== undefined) {
-      onSaveSignature(signatureData);
+    // ✅ FIX FOR INFINITE LOOP: Check if the data has actually changed
+    // before calling the parent setter (onSaveSignature).
+    if (signatureData !== lastSavedSignature.current) {
+      if (signatureData !== undefined) {
+        onSaveSignature(signatureData);
+        // Update the ref to the new saved value
+        lastSavedSignature.current = signatureData;
+      }
     }
-  }, [hasDrawnSignature, processedImage, activeTab, onSaveSignature]); // CANVAS INITIALIZATION EFFECT (Color setting - Keep this)
+  }, [hasDrawnSignature, processedImage, activeTab, onSaveSignature]); // Dependencies remain the same
 
   useEffect(() => {
     if (activeTab === "draw" && canvasRef.current) {
