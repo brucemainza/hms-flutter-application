@@ -132,6 +132,7 @@ export async function registerLandlord(payload = {}, profileImageUri = null) {
   try {
     console.log("=== REGISTER LANDLORD ===");
     console.log("Original payload:", payload);
+    console.log("Profile image URI:", profileImageUri);
     
     // Create a clean copy and ensure all values are proper strings (not arrays)
     const registrationPayload = {};
@@ -151,51 +152,44 @@ export async function registerLandlord(payload = {}, profileImageUri = null) {
     
     console.log("Processed payload:", registrationPayload);
     
-    if (profileImageUri) {
-      const fd = new FormData();
+    // Always use FormData to handle both image and non-image cases consistently
+    const fd = new FormData();
 
-      // Append all payload fields as strings (one by one, carefully)
-      Object.entries(registrationPayload).forEach(([key, value]) => {
-        if (value && value !== "") {
-          fd.append(key, value);
-          console.log(`FormData field: ${key} = ${value}`);
-        }
-      });
-
-     // Append profile picture if exists
-      if (profileImageUri) {
-        console.log("Adding profile picture...");
-        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
-        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
-        
-        const file = {
-          uri: profileImageUri,
-          name: filename,
-          type: type,
-        };
-        
-        fd.append("profile_picture", file);
-        console.log(`Added profile_picture: ${filename}`);
+    // Append all payload fields as strings
+    Object.entries(registrationPayload).forEach(([key, value]) => {
+      if (value && value !== "") {
+        fd.append(key, value);
+        console.log(`FormData field: ${key} = ${value}`);
       }
+    });
 
-      console.log("Sending FormData request...");
+    // Append profile picture if exists
+    if (profileImageUri) {
+      console.log("Adding profile picture...");
+      const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+      const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
       
-      // Use simple axios call without client for file uploads
-      return await axios({
-        method: 'post',
-        url: `${API_BASE}/api/register/landlord/`,
-        data: fd,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          'Accept': 'application/json',
-        },
-        timeout: 30000,
+      fd.append("profile_picture", {
+        uri: profileImageUri,
+        name: filename,
+        type: type,
       });
+      console.log(`Added profile_picture: ${filename}`);
     }
 
-    // If no images, send as JSON
-    console.log("Sending JSON request...");
-    return await client.post(`/api/register/landlord/`, registrationPayload);
+    console.log("Sending FormData request...");
+    
+    // Use simple axios call without client for file uploads
+    return await axios({
+      method: 'post',
+      url: `${API_BASE}/api/register/landlord/`,
+      data: fd,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'Accept': 'application/json',
+      },
+      timeout: 30000,
+    });
     
   } catch (error) {
     console.error("❌ REGISTER LANDLORD ERROR");
@@ -247,6 +241,8 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
   try {
     console.log("=== REGISTER TENANT ===");
     console.log("Original payload:", payload);
+    console.log("Profile image URI:", profileImageUri);
+    console.log("Student ID URI:", studentIdImageUri);
     
     // Create a clean copy and ensure all values are proper strings (not arrays)
     const registrationPayload = {};
@@ -266,67 +262,58 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
     
     console.log("Processed payload:", registrationPayload);
     
-    if (profileImageUri || studentIdImageUri) {
-      const fd = new FormData();
+    // Always use FormData to handle both image and non-image cases consistently
+    const fd = new FormData();
 
-      // Append all payload fields as strings (one by one, carefully)
-      Object.entries(registrationPayload).forEach(([key, value]) => {
-        if (value && value !== "") {
-          fd.append(key, value);
-          console.log(`FormData field: ${key} = ${value}`);
-        }
-      });
-
-      // Append profile picture if exists
-      if (profileImageUri) {
-        console.log("Adding profile picture...");
-        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
-        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
-        
-        const file = {
-          uri: profileImageUri,
-          name: filename,
-          type: type,
-        };
-        
-        fd.append("profile_picture", file);
-        console.log(`Added profile_picture: ${filename}`);
+    // Append all payload fields as strings
+    Object.entries(registrationPayload).forEach(([key, value]) => {
+      if (value && value !== "") {
+        fd.append(key, value);
+        console.log(`FormData field: ${key} = ${value}`);
       }
+    });
 
-      // Append student ID if exists
-      if (studentIdImageUri) {
-        console.log("Adding student ID...");
-        const filename = studentIdImageUri.split('/').pop() || 'student_id.jpg';
-        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
-        
-        const file = {
-          uri: studentIdImageUri,
-          name: filename,
-          type: type,
-        };
-        
-        fd.append("studentid", file);
-        console.log(`Added studentid: ${filename}`);
-      }
-
-      console.log("Sending FormData request...");
+    // Append profile picture if exists
+    if (profileImageUri) {
+      console.log("Adding profile picture...");
+      const filename = profileImageUri.split('/').pop() || 'profile.jpg';
+      const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
       
-      // Use simple axios call without client for file uploads
-      return await axios({
-        method: 'post',
-        url: `${API_BASE}/api/register/tenant/`,
-        data: fd,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          'Accept': 'application/json',
-        },
-        timeout: 30000,
+      fd.append("profile_picture", {
+        uri: profileImageUri,
+        name: filename,
+        type: type,
       });
+      console.log(`Added profile_picture: ${filename}`);
     }
 
-    // If no images, send as JSON
-    console.log("Sending JSON request...");
-    return await client.post(`/api/register/tenant/`, registrationPayload);
+    // Append student ID if exists
+    if (studentIdImageUri) {
+      console.log("Adding student ID...");
+      const filename = studentIdImageUri.split('/').pop() || 'student_id.jpg';
+      const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      
+      fd.append("studentid", {
+        uri: studentIdImageUri,
+        name: filename,
+        type: type,
+      });
+      console.log(`Added studentid: ${filename}`);
+    }
+
+    console.log("Sending FormData request...");
+    
+    // Use simple axios call without client for file uploads
+    return await axios({
+      method: 'post',
+      url: `${API_BASE}/api/register/tenant/`,
+      data: fd,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'Accept': 'application/json',
+      },
+      timeout: 30000,
+    });
     
   } catch (error) {
     console.error("❌ REGISTER TENANT ERROR");
