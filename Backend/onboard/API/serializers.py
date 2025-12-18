@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from ..models import User, HostelBlock, Room, Bedspace, PasswordResetCode
 from django.contrib.auth.models import Permission, Group
 from django.contrib.contenttypes.models import ContentType
@@ -27,6 +28,17 @@ def assign_landlord_permissions(user):
         user.user_permissions.add(view_user_perm)
 
         user.save()
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # included minimal claims for frontend routing
+        token['role'] = getattr(user, 'role', None) or ('landlord' if getattr(user, 'is_landlord', False) else 'student')
+        token['user_id'] = user.pk
+        token['email'] = user.email
+        return token
+
 class UserSignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
     password2 = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
@@ -34,7 +46,7 @@ class UserSignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['name','username', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
-                  'address', 'nrc_number', 'university', 'studentid', 'profile_picture','ownership_proof', 'role',
+                  'address', 'nrc_number', 'university', 'study_program', 'studentid', 'profile_picture', 'role', 'landlord_signature',
                   'password', 'password2', 'confirm_password'
                   ]
     
