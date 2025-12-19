@@ -79,7 +79,6 @@ export default function SpacedInputComponent({
         name={name}
         type="text" // Use text type to allow formatted display
         inputMode="numeric" // Suggest numeric keyboard on mobile
-        placeholder="e.g 1234 5678 9012"
         value={displayValue} // Use the formatted state for display
         onChange={handleInputChange} // Use the custom handler
         required={required}

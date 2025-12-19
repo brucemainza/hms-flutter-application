@@ -91,7 +91,10 @@ const LandlordOnboardingForm = () => {
     console.log("Submitting final Landlord form data:", formData);
     alert("Landlord Onboarding Complete! Redirecting to Dashboard.");
     setIsModalOpen(false);
-    // TODO: Navigate to Dashboard
+    // 2. Add the final redirection logic here
+    // Instead of an alert, navigate to the specific landlord dashboard route.
+    // Assuming your landlord dashboard route is '/landlord/dashboard'
+    navigate("/landlord/dashboard");
   };
 
   const handleModalClose = () => {
@@ -132,6 +135,8 @@ const LandlordOnboardingForm = () => {
     const stepProps = {
       formData,
       handleChange,
+      // ✅ ADD THE MISSING CUSTOM HANDLER HERE
+      handleCustomChange: handleCustomChange,
       handleSignatureSave: handleSignatureSave,
     };
 

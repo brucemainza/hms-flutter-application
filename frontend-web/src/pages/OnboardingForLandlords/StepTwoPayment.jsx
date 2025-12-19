@@ -42,6 +42,7 @@ export default function StepTwoPayment({
         value={formData.bankName}
         onChange={handleChange}
         required={isBank}
+        placeholder=" e.g. ZANACO"
       />
       <InputComponent
         label="Account Holder Name"
@@ -49,6 +50,7 @@ export default function StepTwoPayment({
         value={formData.accountHolderName}
         onChange={handleChange}
         required={isBank}
+        placeholder=" e.g. John Doe"
       />
       {/* ✅ REPLACED: InputComponent with SpacedInputComponent */}
       <SpacedInputComponent
@@ -58,6 +60,7 @@ export default function StepTwoPayment({
         onChange={handleChange}
         required={isBank}
         pattern="3" // Use '3' for a common bank account pattern (e.g., 3-3-6 structure)
+        placeholder=" e.g. 123 456 789 101 112 134"
       />
       {/* You can change pattern="3" to pattern="4" if you prefer 4-digit grouping */}
     </>
@@ -93,11 +96,12 @@ export default function StepTwoPayment({
         required={!isBank} // ✅ Simplified: required only when NOT Bank
       />
       <InputComponent
-        label="Account Name (Optional)"
+        label="Account Name"
         name="mobileAccountName"
         value={formData.mobileAccountName}
         onChange={handleChange}
         isOptional={true}
+        placeholder="John Doe"
       />
     </>
   );
