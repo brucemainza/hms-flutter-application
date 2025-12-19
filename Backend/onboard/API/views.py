@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from django.contrib.auth.forms import PasswordResetForm
 from ..models import User, HostelBlock, Room, Bedspace
 from .serializers import *
@@ -12,6 +13,15 @@ from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.apps import apps
 from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
+
+class CurrentUserView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, *args, **kwargs):
+        serializer = UserSignupSerializer(request.user)
+        return Response(serializer.data)
 
 class OnboardingOptionsView(APIView):
     permission_classes = [AllowAny]
@@ -101,6 +111,9 @@ class HostelBlockListCreateView(generics.ListCreateAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
     permission_classes = [IsLandlordUser]
+
+    def perform_create(self, serializer):
+        serializer.save(landlord=self.request.user)
     
 class HostelBlockListView(generics.ListAPIView):
     queryset = HostelBlock.objects.all()

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from ..models import User, HostelBlock, Room, Bedspace, PasswordResetCode
 from django.contrib.auth.models import Permission, Group
 from django.contrib.contenttypes.models import ContentType
@@ -27,6 +28,17 @@ def assign_landlord_permissions(user):
         user.user_permissions.add(view_user_perm)
 
         user.save()
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # included minimal claims for frontend routing
+        token['role'] = getattr(user, 'role', None) or ('landlord' if getattr(user, 'is_landlord', False) else 'student')
+        token['user_id'] = user.pk
+        token['email'] = user.email
+        return token
+
 class UserSignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
     password2 = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
@@ -34,7 +46,7 @@ class UserSignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['name','username', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
-                  'address', 'nrc_number', 'university', 'studentid', 'profile_picture','ownership_proof', 'role',
+                  'address', 'nrc_number', 'university', 'study_program', 'studentid', 'profile_picture', 'role', 'landlord_signature',
                   'password', 'password2', 'confirm_password'
                   ]
     
@@ -58,6 +70,15 @@ class UserSignupSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"password": "This field is required."})
         if pw != pw2:
             raise serializers.ValidationError({"password2": "Passwords do not match."})
+        
+        # if registering as landlord, require signature + nrc, phone
+        if attrs.get("role") == "SuperAdmin":
+            if not attrs.get("landlord_signature"):
+                raise serializers.ValidationError({"landlord_signature": "Landlord signature is required for landlord registration."})
+            if not attrs.get("nrc_number"):
+                raise serializers.ValidationError({"nrc_number": "NRC number is required for landlord registration."})
+            if not attrs.get("phone"):
+                raise serializers.ValidationError({"phone": "Phone number is required for landlord registration."})
         validate_password(pw)
         return attrs
     
@@ -160,25 +181,35 @@ class HostelBlockSerializer(serializers.ModelSerializer):
     class Meta:
         model = HostelBlock
         fields = [
-            'id', 'name', 'address', 'total_rooms', 'available_rooms',
-            'pictures', 'gender_policy', 'landlord',
-            'rules', 'landlord_signature',
-            'created_at', 'updated_at'
+            "id", "name", "location", "room_count", "gender_policy",
+            "landlord", "hostel_images", "hostel_features", "hostel_feature_tags",
+            "caretaker_name", "caretaker_phone", "proof_of_ownership", "hostel_terms",
+            "rules", "created_at", "updated_at"
         ]
         read_only_fields = ['id', 'landlord', 'created_at', 'updated_at']
-    
-    def validate_landlord_signature(self, value):
-        """Validate signature image"""
-        if value:
-            if value.size > 5 * 1024 * 1024:
-                raise serializers.ValidationError("Signature image size should not exceed 5MB.")
-            if not value.content_type.startswith('image/'):
-                raise serializers.ValidationError("Uploaded file must be an image.")
-        return value
 
     def validate_name(self, value):
         if HostelBlock.objects.filter(name=value).exists():
             raise serializers.ValidationError("A hostel block with this name already exists.")
+        return value
+    def validate_hostel_images(self, value):
+        # value expected as list (JSONField)
+        if value is None:
+            return value
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Hostel images must be a list of image URLs/files.")
+        if len(value) < 5:
+            raise serializers.ValidationError("At least 5 images are required for the hostel block.")
+        if len(value) > 20:
+            raise serializers.ValidationError("A maximum of 20 images are allowed for the hostel block.")
+        return value
+    
+    def validate_hostel_feature_tags(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Hostel feature tags must be a list of one-word tags.")
+        for t in value:
+            if not isinstance(t, str) or ' ' in t.strip():
+                raise serializers.ValidationError("Each feature tag must be a single word string (e.g., wifi, solar).")
         return value
 
 class RoomSerializer(serializers.ModelSerializer):

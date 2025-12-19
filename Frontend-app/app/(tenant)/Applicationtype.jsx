@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-na
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../contexts/ThemeContext";
+import HeaderBack from "components/HeaderBack";
 
 export default function ApplicationType() {
   const router = useRouter();
@@ -20,15 +21,7 @@ export default function ApplicationType() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.closeButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="close" size={24} color={colors.textDark} />
-        </TouchableOpacity>
-      </View>
+       <HeaderBack onPress={() => router.back()} />
 
       {/* Title Section */}
       <View style={styles.titleSection}>

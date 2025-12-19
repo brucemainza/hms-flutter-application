@@ -33,7 +33,8 @@ urlpatterns = [
 
     # Auth/Passwords
     path('api/auth/change-password/', ChangePasswordView.as_view(), name='change_password'),
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/me/', CurrentUserView.as_view(), name='current_user'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/logout/', LogoutView.as_view(), name='auth_logout'),
     path('api/auth/password-change/', ChangePasswordView.as_view(), name='password_change'),

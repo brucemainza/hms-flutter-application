@@ -72,13 +72,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     address = models.CharField(max_length=255, null=True, blank=True)
     profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True, validators=[validate_image])
     nrc_number = models.CharField(max_length= 15, unique=True, null=True, blank=True, validators=[validate_nrc])
+    landlord_signature = models.ImageField(upload_to='landlord_signatures/', null=True, blank=True, help_text="Landlord's digital signature for contracts")
 
     # School related information
     university = models.CharField(max_length=100, null=True, blank=True)
     studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True, validators=[validate_image])
     study_program = models.CharField(max_length=255, null=True, blank=True)
 
-    ownership_proof = models.ImageField(upload_to='ownership_proofs/', null=True, blank=True, validators=[validate_image])
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
@@ -132,15 +132,20 @@ class HostelBlock(models.Model):
     location = models.CharField(max_length=255)
     room_count = models.IntegerField()
     gender_policy = models.CharField(max_length=10, choices=POLICY_CHOICES, default='co')
-    # Landlord is a foreign key to User
     landlord = models.ForeignKey(User, on_delete=models.CASCADE)
-    picture = models.ImageField(upload_to='hostel_blocks/', null=True, blank=True, validators=[validate_image])
-    description = models.TextField(null=True, blank=True)
-    # Landlord-defined rules for this block
-    rules = models.TextField(null=True, blank=True, help_text="Hostel-specific rules andrequlations set by the lanflord during onboarding")
 
-    # Landlord digital signature (Upload during onboarding)
-    landlord_signature = models.ImageField(upload_to='landlord_signatures/', null=True, blank=True, help_text="Landlord's digital sognature for contracts")
+    hostel_images = models.JSONField(default=list, blank=True) # store list of image URLs/paths (DB-agnostic)
+    # If on Postgres only, ArrayField(models.URLField(...), size=5, blannk=True, default=list) is OK
+    
+    hostel_features = models.TextField(null=True, blank=True)
+    hostel_feature_tags = models.JSONField(default=list, blank=True) # or ArrayField once we migrate to Postgres
+    
+    caretaker_name = models.CharField(max_length=120, blank=True, null=True)
+    caretaker_phone = models.CharField(max_length=20, blank=True, null=True)
+    proof_of_ownership = models.FileField(upload_to="ownership_docs/", null=True, blank=True)
+
+    hostel_terms = models.TextField(null=True, blank=True) # terms and conditions (different from rules)
+    rules = models.TextField(null=True, blank=True, help_text="Hostel-specific rules andrequlations set by the lanflord during onboarding")
 
     def __str__(self):
         return self.name
