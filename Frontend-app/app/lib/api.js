@@ -103,8 +103,16 @@ export async function clearAuthTokens() {
 }
 
 // Auth endpoints
-export async function loginRequest(username, password) {
-  const res = await client.post(`/api/token/`, { username, password });
+export async function loginRequest(identifier, password) {
+  // Support backends that expect either `email` or `username`
+  const payload = { password };
+  if (identifier && typeof identifier === "string" && identifier.includes("@")) {
+    payload.email = identifier;
+  } else {
+    payload.username = identifier;
+  }
+
+  const res = await client.post(`/api/token/`, payload);
   const { access, refresh } = res.data;
   await setAuthTokens({ access, refresh });
   return res.data;
@@ -367,7 +375,8 @@ export function getProfile() {
 }
 export function updateProfile(formData) {
   // expects FormData when uploading files
-  return client.put("/api/profile/", formData, { headers: { "Content-Type": "multipart/form-data" } });
+  // Let axios/react-native set the correct multipart boundary automatically
+  return client.patch("/api/profile/", formData);
 }
 
 // Password management

@@ -107,8 +107,8 @@ export default function LandlordOnboarding1() {
       <ScrollView style={[styles.page]} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <HeaderBack onPress={() => router.back()} />
         <View style={styles.container}>
-          <ProgressBar step={1} total={5} />
-          <Text style={styles.header}>About You</Text>
+          <ProgressBar step={1} total={4} />
+          <Text style={styles.header}>About the Landlord</Text>
           <Text style={styles.sub}>Let's set up your Landlord profile so your hostel listings are verified and trusted.</Text>
 
           <Text style={styles.fieldLabel}>Upload Profile Picture</Text>

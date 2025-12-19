@@ -1,640 +1,256 @@
 // app/Onboarding/Landlord/LandlordOnboarding4.jsx
-import React, { useState, useMemo, useRef, useEffect } from "react";
-import {
-  ScrollView,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  TextInput,
-  Image,
-} from "react-native";
+import React, { useMemo, useState } from "react";
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import * as ImagePicker from "expo-image-picker";
 import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
-import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
-import { checkUsernameAvailability } from "../../lib/api";
-import SignatureCanvas from 'react-native-signature-canvas';
+import { MaterialIcons } from "@expo/vector-icons";
+import { registerLandlord, setAuthTokens, loginRequest } from "../../lib/api";
 
 export default function LandlordOnboarding4() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
-
-  const [username, setUsername] = useState(params.username || "");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [usernameError, setUsernameError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-  
-  const [signatureMode, setSignatureMode] = useState("draw"); // "draw" or "upload"
-  const [signature, setSignature] = useState(params.signature || null);
-  const [signatureAccepted, setSignatureAccepted] = useState(params.signatureAccepted === "true");
-  const [showSignatureCanvas, setShowSignatureCanvas] = useState(false);
-  
-  const signatureRef = useRef();
-  const usernameDebounceRef = useRef(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  // Password strength checker
-  const checkPasswordStrength = (pwd) => {
-    const checks = {
-      length: pwd.length >= 8,
-      uppercase: /[A-Z]/.test(pwd),
-      lowercase: /[a-z]/.test(pwd),
-      number: /[0-9]/.test(pwd),
-      special: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
-    };
-    const score = Object.values(checks).filter(Boolean).length;
-    let strength = "weak";
-    let strengthColor = "#ef4444";
-    if (score === 5) { strength = "very strong"; strengthColor = "#10b981"; }
-    else if (score === 4) { strength = "strong"; strengthColor = "#22c55e"; }
-    else if (score === 3) { strength = "moderate"; strengthColor = "#f59e0b"; }
-    else if (score === 2) { strength = "weak"; strengthColor = "#ef4444"; }
-    else { strength = "very weak"; strengthColor = "#dc2626"; }
-    return { checks, strength, strengthColor, score };
+  // Helper function to mask sensitive information
+  const maskAccountNumber = (accountNumber) => {
+    if (!accountNumber) return "";
+    const digits = accountNumber.replace(/\s/g, "");
+    if (digits.length <= 4) return accountNumber;
+    return "••••" + accountNumber.slice(-4);
   };
 
-  const passwordStrength = useMemo(() => checkPasswordStrength(password), [password]);
-
-  const hasUniqueCharacters = (pwd) => {
-    const uniqueChars = new Set(pwd).size;
-    return uniqueChars >= 4;
+  const maskPhoneNumber = (phone) => {
+    if (!phone || phone.length < 4) return phone;
+    return "+260 ••• " + phone.slice(-4);
   };
 
-  const validateUsername = async (user) => {
-    if (!user) {
-      setUsernameError("Username is required");
-      return false;
-    }
-
-    if (user.length < 3) {
-      setUsernameError("Username must be at least 3 characters");
-      return false;
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(user)) {
-      setUsernameError("Username can only contain letters, numbers, and underscores");
-      return false;
-    }
-
-    setIsCheckingUsername(true);
+  const handleConfirm = async () => {
     try {
-      const res = await checkUsernameAvailability(user);
-      if (res?.data?.available === false) {
-        setUsernameError("Username is already taken");
-        return false;
+      setSubmitting(true);
+
+      // Build payload matching Django serializer
+      const payload = {
+        // Personal Information
+        name: params.name || "",
+        email: params.email || "",
+        phone: params.phone || "",
+        gender: params.gender || "",
+        
+        // Identification
+        id_type: params.idType || "",
+        nrc_number: params.idType === "nrc" ? params.nrc : "",
+        passport_number: params.idType === "passport" ? params.passport : "",
+        
+        // Payment Information
+        payment_type: params.paymentType || "",
+        bank_name: params.bankName || "",
+        account_holder_name: params.accountHolderName || "",
+        bank_account_number: params.bankAccountNumber ? params.bankAccountNumber.replace(/\s/g, "") : "",
+        mobile_network: params.mobileNetwork || "",
+        mobile_money_number: params.mobileMoneyNumber || "",
+        mobile_account_name: params.mobileAccountName || "",
+        
+        // Security
+        password: params.password || "",
+        password2: params.password2 || "",
+        signature_accepted: params.signatureAccepted === "true",
+        accepted_terms: params.acceptedTerms === "true",
+      };
+
+      console.log("=== LANDLORD REGISTRATION PAYLOAD ===");
+      console.log("Payload:", JSON.stringify(payload, null, 2));
+      console.log("Profile image exists:", !!params.profile_picture);
+      console.log("Signature exists:", !!params.signature);
+
+      // Call registerLandlord with profile picture and signature
+      const resp = await registerLandlord(
+        payload,
+        params.profile_picture || null,
+        params.signature || null,
+        [], // hostelImages - empty array for now
+        [] // ownershipDocuments - empty array for now
+      );
+
+      console.log("Registration response:", resp.data);
+
+      // If backend returns tokens, store them
+      if (resp?.data?.access && resp?.data?.refresh) {
+        await setAuthTokens({ access: resp.data.access, refresh: resp.data.refresh });
+      } else if (params.email && params.password) {
+        // Use email for login instead of username
+        await loginRequest(params.email, params.password);
       }
-      setUsernameError("");
-      return true;
+
+      // Navigate to congratulations screen
+      router.replace({
+        pathname: "/Onboarding/Landlord/LandlordOnboardingCongrats",
+        params: {
+          name: params.name,
+          email: params.email,
+        }
+      });
     } catch (err) {
-      const takenUsernames = ["admin", "user", "test", "demo"];
-      if (takenUsernames.includes(user.toLowerCase())) {
-        setUsernameError("Username is already taken");
-        return false;
+      console.error("=== REGISTRATION ERROR ===");
+      console.error("Full error:", err);
+      console.error("Response data:", err.response?.data);
+      console.error("Response status:", err.response?.status);
+      
+      let errorMessage = "Registration failed. Please check your information.";
+      if (err.response?.data) {
+        if (typeof err.response.data === 'object') {
+          errorMessage = Object.entries(err.response.data)
+            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+            .join('\n');
+        } else {
+          errorMessage = err.response.data;
+        }
+      } else if (err.message) {
+        errorMessage = err.message;
       }
-      setUsernameError("");
-      return true;
+      
+      Alert.alert("Registration Failed", errorMessage);
     } finally {
-      setIsCheckingUsername(false);
+      setSubmitting(false);
     }
-  };
-
-  const handleUsernameChange = (text) => {
-    const trimmed = text.trim();
-    setUsername(trimmed);
-    setUsernameError("");
-    if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
-    if (!trimmed) return;
-    usernameDebounceRef.current = setTimeout(() => {
-      validateUsername(trimmed).catch(() => {});
-    }, 500);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
-    };
-  }, []);
-
-  const handlePasswordChange = (text) => {
-    setPassword(text);
-    if (text && confirmPassword && text !== confirmPassword) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
-    }
-    if (text) {
-      const strength = checkPasswordStrength(text);
-      if (strength.score < 3) setPasswordError("Password is too weak");
-      else if (!hasUniqueCharacters(text)) setPasswordError("Password must contain at least 4 unique characters");
-      else setPasswordError("");
-    } else setPasswordError("");
-  };
-
-  const handleConfirmPasswordChange = (text) => {
-    setConfirmPassword(text);
-    if (text && password && text !== password) setConfirmPasswordError("Passwords do not match");
-    else setConfirmPasswordError("");
-  };
-
-  // Signature functions
-  const handleSignatureDraw = (signatureBase64) => {
-    setSignature(signatureBase64);
-    setShowSignatureCanvas(false);
-  };
-
-  const pickSignatureImage = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [3, 1],
-      quality: 0.8,
-    });
-
-    if (!result.canceled && result.assets && result.assets.length > 0) {
-      setSignature(result.assets[0].uri);
-    }
-  };
-
-  const clearSignature = () => {
-    setSignature(null);
-    if (signatureRef.current) {
-      signatureRef.current.clearSignature();
-    }
-  };
-
-  const handleNext = async () => {
-    const isUsernameValid = await validateUsername(username);
-    const isPasswordValid = passwordStrength.score >= 3 && hasUniqueCharacters(password);
-    const doPasswordsMatch = password === confirmPassword && password !== "";
-    const hasSignature = signature !== null;
-    const hasAcceptedTerms = signatureAccepted;
-
-    if (!isUsernameValid) return;
-    if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
-    if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
-    if (!hasSignature) { return; }
-    if (!hasAcceptedTerms) { return; }
-
-    const nextParams = {
-      ...params,
-      username,
-      password,
-      password2: confirmPassword,
-      signature,
-      signatureAccepted: "true",
-    };
-
-    // If coming from review, go back to review; otherwise continue to review step
-    if (params.fromReview === "true") {
-      router.replace({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
-    } else {
-      router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding5", params: nextParams });
-    }
-  };
-
-  const isFormValid = () => {
-    return (
-      username &&
-      !usernameError &&
-      password &&
-      !passwordError &&
-      confirmPassword &&
-      !confirmPasswordError &&
-      password === confirmPassword &&
-      passwordStrength.score >= 3 &&
-      hasUniqueCharacters(password) &&
-      !isCheckingUsername &&
-      signature !== null &&
-      signatureAccepted
-    );
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" scrollEnabled={!showSignatureCanvas}>
-        <HeaderBack onPress={() => router.back()} />
-        <View style={styles.container}>
-          <ProgressBar step={4} total={5} />
-          <Text style={styles.header}>Secure Your Account</Text>
-          <Text style={styles.sub}>
-            Create a secure login so you can manage tenants, contracts, and hostel data safely.
+    <ScrollView style={styles.page}>
+      <HeaderBack onPress={() => router.back()} />
+      <View style={styles.container}>
+        <ProgressBar step={4} total={4} />
+        <Text style={styles.header}>Review Your Details</Text>
+        <Text style={styles.sub}>
+          Please confirm that all your information is correct before submitting your application.
+        </Text>
+
+        {/* Profile Picture */}
+        {params.profile_picture ? (
+          <View style={{ alignItems: "center", marginBottom: 16 }}>
+            <Image source={{ uri: params.profile_picture }} style={[styles.profileImage, { borderColor: colors.primary }]} />
+            <Text style={{ color: colors.textMuted, marginTop: 4 }}>Profile Picture</Text>
+          </View>
+        ) : null}
+
+        {/* Step 1: Personal Information */}
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
+          <View style={styles.infoHeader}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Information</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding1", params: { ...params, fromReview: "true" } })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Full Name: <Text style={{ color: colors.textDark }}>{params.name || ""}</Text></Text>
+          
+          {params.idType === "nrc" ? (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>NRC Number: <Text style={{ color: colors.textDark }}>{params.nrc || ""}</Text></Text>
+          ) : (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>Passport Number: <Text style={{ color: colors.textDark }}>{params.passport || ""}</Text></Text>
+          )}
+          
+          {params.gender && (
+            <Text style={[styles.infoLine, { color: colors.textMuted }]}>
+              Gender: <Text style={{ color: colors.textDark }}>{params.gender.charAt(0).toUpperCase() + params.gender.slice(1)}</Text>
+            </Text>
+          )}
+          
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone: <Text style={{ color: colors.textDark }}>{maskPhoneNumber(params.phone || "")}</Text></Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: <Text style={{ color: colors.textDark }}>{params.email || ""}</Text></Text>
+        </View>
+
+        {/* Step 2: Payment Information */}
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
+          <View style={styles.infoHeader}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Payment Information</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params: { ...params, fromReview: "true" } })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>
+            Payment Method: <Text style={{ color: colors.textDark }}>{params.paymentType === "bank" ? "Bank Account" : "Mobile Money"}</Text>
           </Text>
-
-          {/* Username */}
-          <Text style={styles.fieldLabel}>Username</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[
-                styles.input,
-                usernameError && styles.inputError,
-                { borderColor: usernameError ? "#ef4444" : colors.border },
-              ]}
-              placeholder="Choose a username"
-              placeholderTextColor={colors.placeholder}
-              value={username}
-              onChangeText={handleUsernameChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {isCheckingUsername && (
-              <View style={styles.checkingIndicator}>
-                <MaterialIcons name="hourglass-empty" size={20} color={colors.textMuted} />
-              </View>
-            )}
-            {username && !usernameError && !isCheckingUsername && (
-              <View style={styles.checkIndicator}>
-                <MaterialIcons name="check-circle" size={20} color="#10b981" />
-              </View>
-            )}
-          </View>
-          {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
-          {username && !usernameError && (
-            <Text style={[styles.helpText, { color: "#10b981" }]}>Username is available</Text>
-          )}
-
-          {/* Create Password */}
-          <Text style={styles.fieldLabel}>Create Password</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[
-                styles.input,
-                passwordError && styles.inputError,
-                { borderColor: passwordError ? "#ef4444" : colors.border },
-              ]}
-              placeholder="Create a password"
-              placeholderTextColor={colors.placeholder}
-              value={password}
-              onChangeText={handlePasswordChange}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity
-              style={styles.eyeIcon}
-              onPress={() => setShowPassword((s) => !s)}
-            >
-              <MaterialIcons
-                name={showPassword ? "visibility" : "visibility-off"}
-                size={22}
-                color={colors.textMuted}
-              />
-            </TouchableOpacity>
-          </View>
-          {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
-
-          {/* Password Strength Indicator */}
-          {password && (
-            <View style={styles.strengthContainer}>
-              <View style={styles.strengthBar}>
-                <View
-                  style={[
-                    styles.strengthFill,
-                    {
-                      width: `${(passwordStrength.score / 5) * 100}%`,
-                      backgroundColor: passwordStrength.strengthColor,
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>
-                {passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}
-              </Text>
-            </View>
-          )}
-
-          {/* Password Requirements */}
-          {password && (
-            <View style={styles.requirementsContainer}>
-              <Text style={styles.requirementsTitle}>Password must contain:</Text>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.length ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.length ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.length ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  At least 8 characters
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.uppercase ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.uppercase ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One uppercase letter
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.lowercase ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.lowercase ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One lowercase letter
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.number ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.number ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.number ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One number
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={passwordStrength.checks.special ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={passwordStrength.checks.special ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: passwordStrength.checks.special ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  One special character
-                </Text>
-              </View>
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={hasUniqueCharacters(password) ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={hasUniqueCharacters(password) ? "#10b981" : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    {
-                      color: hasUniqueCharacters(password) ? "#10b981" : colors.textMuted,
-                    },
-                  ]}
-                >
-                  At least 4 unique characters
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {/* Confirm Password */}
-          <Text style={styles.fieldLabel}>Confirm Password</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[
-                styles.input,
-                confirmPasswordError && styles.inputError,
-                { borderColor: confirmPasswordError ? "#ef4444" : colors.border },
-              ]}
-              placeholder="Confirm your password"
-              placeholderTextColor={colors.placeholder}
-              value={confirmPassword}
-              onChangeText={handleConfirmPasswordChange}
-              secureTextEntry={!showConfirmPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity
-              style={styles.eyeIcon}
-              onPress={() => setShowConfirmPassword((s) => !s)}
-            >
-              <MaterialIcons
-                name={showConfirmPassword ? "visibility" : "visibility-off"}
-                size={22}
-                color={colors.textMuted}
-              />
-            </TouchableOpacity>
-          </View>
-          {confirmPasswordError ? (
-            <Text style={styles.errorText}>{confirmPasswordError}</Text>
-          ) : null}
-          {confirmPassword && password === confirmPassword && !confirmPasswordError && (
-            <Text style={[styles.helpText, { color: "#10b981" }]}>Passwords match</Text>
-          )}
-
-          {/* Digital Signature */}
-          <Text style={styles.fieldLabel}>Digital Signature</Text>
-          <Text style={[styles.helpText, { color: colors.textMuted, marginBottom: 12 }]}>
-            Your signature will be used for legal contracts and agreements
-          </Text>
-
-          {/* Signature Mode Selector */}
-          <View style={styles.signatureModeSelector}>
-            <TouchableOpacity
-              style={[
-                styles.modeButton,
-                signatureMode === "draw" && { backgroundColor: colors.primary + "20", borderColor: colors.primary },
-                { borderColor: colors.border },
-              ]}
-              onPress={() => setSignatureMode("draw")}
-            >
-              <Text style={[styles.modeText, { color: signatureMode === "draw" ? colors.primary : colors.textDark }]}>
-                Draw Signature
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.modeButton,
-                signatureMode === "upload" && { backgroundColor: colors.primary + "20", borderColor: colors.primary },
-                { borderColor: colors.border },
-              ]}
-              onPress={() => setSignatureMode("upload")}
-            >
-              <Text style={[styles.modeText, { color: signatureMode === "upload" ? colors.primary : colors.textDark }]}>
-                Upload Signature
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Signature Canvas/Upload */}
-          {signatureMode === "draw" ? (
+          
+          {params.paymentType === "bank" ? (
             <>
-              {!showSignatureCanvas && !signature ? (
-                <TouchableOpacity
-                  style={styles.signaturePlaceholder}
-                  onPress={() => setShowSignatureCanvas(true)}
-                >
-                  <MaterialIcons name="draw" size={36} color={colors.textMuted} />
-                  <Text style={[styles.placeholderText, { color: colors.textMuted }]}>
-                    Tap to draw your signature
-                  </Text>
-                </TouchableOpacity>
-              ) : showSignatureCanvas ? (
-                <View style={styles.signatureCanvasContainer}>
-                  <SignatureCanvas
-                    ref={signatureRef}
-                    onOK={handleSignatureDraw}
-                    onClear={() => setSignature(null)}
-                    descriptionText="Sign above"
-                    clearText="Clear"
-                    confirmText="Save"
-                    webStyle={`.m-signature-pad--footer {display: none; margin: 0px;}`}
-                    style={styles.signatureCanvas}
-                    backgroundColor={colors.inputBackground}
-                    penColor={colors.textDark}
-                  />
-                  <View style={{ flexDirection: "row" }}>
-                    <TouchableOpacity
-                      style={[styles.signatureActionButton, { marginRight: 8 }]}
-                      onPress={() => {
-                        if (signatureRef.current) signatureRef.current.clearSignature();
-                        setSignature(null);
-                      }}
-                    >
-                      <MaterialIcons name="delete" size={18} color="#ef4444" />
-                      <Text style={[styles.signatureActionText, { color: "#ef4444" }]}>Clear</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.signatureActionButton, { marginRight: 8 }]}
-                      onPress={() => {
-                        if (signatureRef.current) signatureRef.current.readSignature();
-                      }}
-                    >
-                      <MaterialIcons name="check-circle" size={18} color={colors.primary} />
-                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Confirm</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.signatureActionButton]}
-                      onPress={() => setShowSignatureCanvas(false)}
-                    >
-                      <MaterialIcons name="close" size={18} color={colors.textDark} />
-                      <Text style={[styles.signatureActionText, { color: colors.textDark }]}>Cancel</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.signaturePreviewContainer}>
-                  <Image source={{ uri: signature }} style={styles.signaturePreview} />
-                  <View style={styles.signatureActions}>
-                    <TouchableOpacity style={styles.signatureActionButton} onPress={() => setShowSignatureCanvas(true)}>
-                      <MaterialIcons name="edit" size={18} color={colors.primary} />
-                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Redraw</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.signatureActionButton} onPress={clearSignature}>
-                      <MaterialIcons name="delete" size={18} color="#ef4444" />
-                      <Text style={[styles.signatureActionText, { color: "#ef4444" }]}>Clear</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Bank Name: <Text style={{ color: colors.textDark }}>{params.bankName || ""}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Holder: <Text style={{ color: colors.textDark }}>{params.accountHolderName || ""}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Number: <Text style={{ color: colors.textDark }}>{maskAccountNumber(params.bankAccountNumber || "")}</Text></Text>
             </>
           ) : (
             <>
-              {!signature ? (
-                <TouchableOpacity style={styles.uploadButton} onPress={pickSignatureImage}>
-                  <MaterialIcons name="cloud-upload" size={36} color={colors.textMuted} />
-                  <Text style={[styles.placeholderText, { color: colors.textMuted }]}>
-                    Tap to upload signature image
-                  </Text>
-                  <Text style={[styles.uploadSubtext, { color: colors.textMuted }]}>
-                    JPG or PNG format
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.signaturePreviewContainer}>
-                  <Image source={{ uri: signature }} style={styles.signaturePreview} />
-                  <View style={styles.signatureActions}>
-                    <TouchableOpacity style={[styles.signatureActionButton, { marginRight: 8 }]} onPress={pickSignatureImage}>
-                      <MaterialIcons name="edit" size={18} color={colors.primary} />
-                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Change</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.signatureActionButton, { marginRight: 8 }]} onPress={clearSignature}>
-                      <MaterialIcons name="delete" size={18} color="#ef4444" />
-                      <Text style={[styles.signatureActionText, { color: "#ef4444" }]}>Remove</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.signatureActionButton} onPress={() => setSignatureAccepted(true)}>
-                      <MaterialIcons name="check-circle" size={18} color={colors.primary} />
-                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Confirm</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Network: <Text style={{ color: colors.textDark }}>{params.mobileNetwork || ""}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Money Number: <Text style={{ color: colors.textDark }}>{maskPhoneNumber(params.mobileMoneyNumber || "")}</Text></Text>
+              {params.mobileAccountName && (
+                <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Name: <Text style={{ color: colors.textDark }}>{params.mobileAccountName || ""}</Text></Text>
               )}
             </>
           )}
-
-          {/* Signature Acceptance Checkbox */}
-          <TouchableOpacity
-            style={styles.checkboxContainer}
-            onPress={() => setSignatureAccepted(!signatureAccepted)}
-          >
-            <View style={[
-              styles.checkbox,
-              { 
-                borderColor: signatureAccepted ? colors.primary : colors.border,
-                backgroundColor: signatureAccepted ? colors.primary : colors.inputBackground
-              }
-            ]}>
-              {signatureAccepted && <MaterialIcons name="check" size={16} color="#fff" />}
-            </View>
-            <Text style={[styles.checkboxText, { color: colors.textDark }]}>
-              I understand this is a legal representation of my signature
-            </Text>
-          </TouchableOpacity>
-
-          {/* Next Button */}
-          <TouchableOpacity
-            style={[
-              styles.next,
-              {
-                backgroundColor: isFormValid() ? colors.primary : colors.border,
-                opacity: isFormValid() ? 1 : 0.6,
-              },
-            ]}
-            onPress={handleNext}
-            disabled={!isFormValid()}
-          >
-            <Text style={styles.nextText}>
-              {params.fromReview === "true" ? "Save & Return to Review" : "Next"}
-            </Text>
-          </TouchableOpacity>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        {/* Step 3: Account Security */}
+        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
+          <View style={styles.infoHeader}>
+            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Security</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding3", params: { ...params, fromReview: "true" } })}>
+              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {/* Digital Signature */}
+          {params.signature && (
+            <View style={styles.signatureSection}>
+              <Text style={[styles.infoLine, { color: colors.textMuted, marginBottom: 4 }]}>Digital Signature:</Text>
+              <Image source={{ uri: params.signature }} style={[styles.signaturePreview, { borderColor: colors.border }]} />
+            </View>
+          )}
+          
+          {/* Signature Acceptance */}
+          <View style={styles.checkboxItem}>
+            <MaterialIcons 
+              name={params.signatureAccepted === "true" ? "check-circle" : "radio-button-unchecked"} 
+              size={16} 
+              color={params.signatureAccepted === "true" ? "#10b981" : colors.textMuted} 
+            />
+            <Text style={[styles.checkboxText, { color: params.signatureAccepted === "true" ? "#10b981" : colors.textMuted }]}>
+              Legal signature representation acknowledged
+            </Text>
+          </View>
+          
+          {/* Terms Acceptance */}
+          <View style={styles.checkboxItem}>
+            <MaterialIcons 
+              name={params.acceptedTerms === "true" ? "check-circle" : "radio-button-unchecked"} 
+              size={16} 
+              color={params.acceptedTerms === "true" ? "#10b981" : colors.textMuted} 
+            />
+            <Text style={[styles.checkboxText, { color: params.acceptedTerms === "true" ? "#10b981" : colors.textMuted }]}>
+              Terms and Conditions accepted
+            </Text>
+          </View>
+        </View>
+
+
+        {/* Confirm Button */}
+        <TouchableOpacity
+          style={[styles.confirm, { backgroundColor: colors.primary }]}
+          onPress={handleConfirm}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.confirmText}>Confirm & Register</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -642,246 +258,100 @@ function createStyles(colors) {
   return StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
     container: { padding: 20 },
-    header: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.textDark,
-      marginTop: 6,
-      marginBottom: 6,
-      textAlign: "center",
+    header: { 
+      fontSize: 20, 
+      fontWeight: "700", 
+      color: colors.textDark, 
+      marginTop: 6, 
+      marginBottom: 6, 
+      textAlign: "center" 
     },
-    sub: { color: colors.textMuted, marginBottom: 12, textAlign: "center" },
-    fieldLabel: {
-      fontSize: 14,
-      fontWeight: "600",
-      color: colors.textDark,
-      marginBottom: 4,
-      marginLeft: 2,
-      marginTop: 10,
+    sub: { 
+      color: colors.textMuted, 
+      marginBottom: 12, 
+      textAlign: "center" 
     },
-    helpText: {
-      fontSize: 12,
-      marginLeft: 4,
-      marginTop: -4,
-      marginBottom: 6,
+    confirm: { 
+      paddingVertical: 14, 
+      borderRadius: 8, 
+      alignItems: "center", 
+      marginTop: 18, 
+      marginBottom: 30 
     },
-    inputContainer: {
-      position: "relative",
-      flexDirection: "row",
-      alignItems: "center",
+    confirmText: { 
+      color: "#fff", 
+      fontWeight: "700" 
     },
-    input: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 6,
-      padding: 12,
-      paddingRight: 45,
-      fontSize: 14,
-      backgroundColor: colors.inputBackground,
-      color: colors.textDark,
-      marginBottom: 6,
+    profileImage: { 
+      width: 80, 
+      height: 80, 
+      borderRadius: 40, 
+      borderWidth: 2 
     },
-    inputError: {
-      borderColor: "#ef4444",
+    infoSection: { 
+      marginBottom: 16, 
+      borderRadius: 8, 
+      padding: 12 
     },
-    eyeIcon: {
-      position: "absolute",
-      right: 12,
-      padding: 4,
+    infoHeader: { 
+      flexDirection: "row", 
+      justifyContent: "space-between", 
+      alignItems: "center", 
+      marginBottom: 8 
     },
-    checkingIndicator: {
-      position: "absolute",
-      right: 12,
+    infoTitle: { 
+      fontWeight: "700", 
+      fontSize: 15 
     },
-    checkIndicator: {
-      position: "absolute",
-      right: 12,
+    infoLine: { 
+      fontSize: 14, 
+      marginBottom: 6 
     },
-    errorText: {
-      color: "#ef4444",
-      fontSize: 12,
-      marginLeft: 4,
-      marginTop: -4,
-      marginBottom: 6,
-    },
-    strengthContainer: {
-      marginBottom: 12,
-      marginTop: 4,
-    },
-    strengthBar: {
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-      overflow: "hidden",
-      marginBottom: 4,
-    },
-    strengthFill: {
-      height: "100%",
-      borderRadius: 2,
-    },
-    strengthText: {
-      fontSize: 12,
-      fontWeight: "600",
-    },
-    requirementsContainer: {
-      backgroundColor: colors.card,
-      borderRadius: 8,
-      padding: 12,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    requirementsTitle: {
-      fontSize: 13,
-      fontWeight: "600",
-      color: colors.textDark,
-      marginBottom: 8,
-    },
-    requirementItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: 6,
-    },
-    requirementText: {
-      fontSize: 12,
-      marginLeft: 8,
+    editText: { 
+      fontWeight: "600", 
+      fontSize: 14 
     },
     
-    // Signature Styles
-    signatureModeSelector: {
-      flexDirection: "row",
-      marginBottom: 12,
-    },
-    modeButton: {
-      flex: 1,
-      borderWidth: 1,
-      borderRadius: 6,
-      padding: 10,
-      alignItems: "center",
-      marginHorizontal: 4,
-    },
-    modeText: {
-      fontSize: 14,
-      fontWeight: "600",
-    },
-    signaturePlaceholder: {
-      backgroundColor: colors.card,
-      borderRadius: 8,
-      padding: 30,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderStyle: "dashed",
-      marginBottom: 12,
-    },
-    uploadButton: {
-      backgroundColor: colors.card,
-      borderRadius: 8,
-      padding: 30,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderStyle: "dashed",
-      marginBottom: 12,
-    },
-    placeholderText: {
-      fontSize: 14,
-      marginTop: 12,
-      textAlign: "center",
-    },
-    uploadSubtext: {
-      fontSize: 12,
-      marginTop: 4,
-    },
-    signatureCanvasContainer: {
-      height: 200,
-      backgroundColor: colors.inputBackground,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 12,
-      overflow: "hidden",
-    },
-    signatureCanvas: {
-      flex: 1,
-      height: 150,
-    },
-    cancelButton: {
-      padding: 10,
-      alignItems: "center",
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
-    cancelButtonText: {
-      fontSize: 14,
-      fontWeight: "600",
-    },
-    signaturePreviewContainer: {
-      backgroundColor: colors.card,
-      borderRadius: 8,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 12,
+    // Signature
+    signatureSection: {
+      marginTop: 8,
+      marginBottom: 8,
     },
     signaturePreview: {
       width: "100%",
-      height: 80,
+      height: 60,
       resizeMode: "contain",
-      marginBottom: 12,
-    },
-    signatureActions: {
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 20,
-    },
-    signatureActionButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 6,
-      backgroundColor: colors.inputBackground,
-    },
-    signatureActionText: {
-      fontSize: 12,
-      fontWeight: "600",
-      marginLeft: 4,
+      borderRadius: 4,
+      borderWidth: 1,
     },
     
-    // Checkbox Styles
-    checkboxContainer: {
+    // Checkbox
+    checkboxItem: {
       flexDirection: "row",
       alignItems: "flex-start",
-      marginBottom: 16,
-    },
-    checkbox: {
-      width: 20,
-      height: 20,
-      borderWidth: 2,
-      borderRadius: 4,
-      marginRight: 10,
-      marginTop: 2,
-      alignItems: "center",
-      justifyContent: "center",
+      marginBottom: 8,
     },
     checkboxText: {
-      flex: 1,
       fontSize: 13,
+      marginLeft: 6,
+      flex: 1,
       lineHeight: 18,
     },
     
-    // Next Button
-    next: {
-      paddingVertical: 14,
+    // Notice
+    noticeSection: {
+      flexDirection: "row",
+      alignItems: "flex-start",
       borderRadius: 8,
-      alignItems: "center",
-      marginTop: 8,
-      marginBottom: 30,
+      padding: 12,
+      borderWidth: 1,
+      marginBottom: 16,
     },
-    nextText: { color: "#fff", fontWeight: "700" },
+    noticeText: {
+      fontSize: 13,
+      marginLeft: 8,
+      flex: 1,
+      lineHeight: 18,
+    },
   });
 }

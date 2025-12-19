@@ -120,7 +120,7 @@ export default function Login() {
       console.log("🏠 Navigating to Home screen...");
       router.replace("/(tenant)/Home");
 
-    } catch (error) {
+      } catch (error) {
       console.log("❌ LOGIN FAILED");
       console.log("Error object:", error);
       console.log("Error message:", error.message);
@@ -128,13 +128,23 @@ export default function Login() {
       console.log("Error status:", error.response?.status);
 
       let errorMessage = "Login failed. Please try again.";
-      
+      const data = error.response?.data;
       if (error.response?.status === 401) {
         errorMessage = "Invalid email or password";
-      } else if (error.response?.data?.detail) {
-        errorMessage = error.response.data.detail;
-      } else if (error.response?.data?.error) {
-        errorMessage = error.response.data.error;
+      } else if (data && typeof data === "object") {
+        const firstKey = Object.keys(data)[0];
+        const firstVal = data[firstKey];
+        if (Array.isArray(firstVal) && firstVal.length) {
+          errorMessage = `${firstKey}: ${firstVal[0]}`;
+        } else if (typeof firstVal === "string") {
+          errorMessage = `${firstKey}: ${firstVal}`;
+        } else if (data.detail) {
+          errorMessage = data.detail;
+        } else if (data.error) {
+          errorMessage = data.error;
+        }
+      } else if (typeof data === "string") {
+        errorMessage = data;
       } else if (error.message) {
         errorMessage = error.message;
       }

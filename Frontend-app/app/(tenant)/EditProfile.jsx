@@ -33,6 +33,11 @@ export default function EditProfile() {
   const [profilePictureUri, setProfilePictureUri] = useState(null);
   const [pictureRemoved, setPictureRemoved] = useState(false);
   const [fullScreenImageVisible, setFullScreenImageVisible] = useState(false);
+  // Student ID image
+  const [studentIdAsset, setStudentIdAsset] = useState(null);
+  const [studentIdUri, setStudentIdUri] = useState(null);
+  const [studentIdRemoved, setStudentIdRemoved] = useState(false);
+  const [fullScreenStudentIdVisible, setFullScreenStudentIdVisible] = useState(false);
   const [gender, setGender] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,6 +45,14 @@ export default function EditProfile() {
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [program, setProgram] = useState("");
+  // Previously read-only fields now editable
+  const [name, setName] = useState("");
+  const [dob, setDob] = useState("");
+  const [university, setUniversity] = useState("");
+  const [username, setUsername] = useState("");
+  // Registration extras
+  const [nrcNumber, setNrcNumber] = useState("");
+  const [passportNumber, setPassportNumber] = useState("");
 
   useEffect(() => {
     fetchProfile();
@@ -54,6 +67,7 @@ export default function EditProfile() {
       
       // Set editable fields
       setProfilePictureUri(data.profile_picture || null);
+      setStudentIdUri(data.studentid || null);
       setGender(data.gender || "");
       setEmail(data.email || "");
       setPhone(data.phone || "");
@@ -61,6 +75,12 @@ export default function EditProfile() {
       setEmergencyName(data.emergencyName || "");
       setEmergencyPhone(data.emergencyCont || "");
       setProgram(data.study_program || "");
+      setName(data.name || "");
+      setDob(data.dob || "");
+      setUniversity(data.university || "");
+      setUsername(data.username || "");
+      setNrcNumber(data.nrc_number || "");
+      setPassportNumber(data.passport_number || "");
     } catch (err) {
       console.error("Error fetching profile:", err);
       Alert.alert("Error", "Failed to load profile data");
@@ -122,6 +142,73 @@ export default function EditProfile() {
     }
   };
 
+  // Student ID handlers
+  const pickStudentId = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required", "Please allow access to your photo library");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setStudentIdUri(result.assets[0].uri);
+        setStudentIdAsset(result.assets[0]);
+        setStudentIdRemoved(false);
+      }
+    } catch (err) {
+      console.error("Error selecting student ID:", err);
+      Alert.alert("Error", "Failed to select student ID image");
+    }
+  };
+
+  const takeStudentIdPhoto = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required", "Please allow access to your camera");
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setStudentIdUri(result.assets[0].uri);
+        setStudentIdAsset(result.assets[0]);
+        setStudentIdRemoved(false);
+      }
+    } catch (err) {
+      console.error("Error taking student ID photo:", err);
+      Alert.alert("Error", "Failed to take student ID photo");
+    }
+  };
+
+  const removeStudentId = () => {
+    Alert.alert(
+      "Remove Student ID",
+      "Are you sure you want to remove your student ID image?",
+      [
+        { text: "Cancel", onPress: () => {} },
+        {
+          text: "Remove",
+          onPress: () => {
+            setStudentIdUri(null);
+            setStudentIdAsset(null);
+            setStudentIdRemoved(true);
+          },
+          style: "destructive",
+        },
+      ]
+    );
+  };
+
   const removePicture = () => {
     Alert.alert(
       "Remove Profile Picture",
@@ -146,15 +233,31 @@ export default function EditProfile() {
       setSaving(true);
 
       const formData = new FormData();
+      console.log("📝 Building profile update payload...");
       
       // Add editable text fields
+      if (name) formData.append("name", name);
+      if (dob) formData.append("dob", dob);
+      if (university) formData.append("university", university);
+      if (username) formData.append("username", username);
       if (gender) formData.append("gender", gender);
       if (email) formData.append("email", email);
       if (phone) formData.append("phone", phone);
       if (address) formData.append("address", address);
-      if (emergencyName) formData.append("emergencyName", emergencyName);
-      if (emergencyPhone) formData.append("emergencyCont", emergencyPhone);
-      if (program) formData.append("study_program", program);
+      if (emergencyName) {
+        formData.append("emergencyName", emergencyName); // legacy/frontend key
+        formData.append("emergency_contact_name", emergencyName); // likely backend key
+      }
+      if (emergencyPhone) {
+        formData.append("emergencyCont", emergencyPhone); // legacy/frontend key
+        formData.append("emergency_contact_phone", emergencyPhone); // likely backend key
+      }
+      if (program) {
+        formData.append("study_program", program);
+        formData.append("program", program);
+      }
+      if (nrcNumber) formData.append("nrc_number", nrcNumber);
+      if (passportNumber) formData.append("passport_number", passportNumber);
 
       // Add profile picture if changed
       if (profilePicture) {
@@ -168,17 +271,58 @@ export default function EditProfile() {
           type,
         });
       } else if (pictureRemoved) {
-        // Send empty string to indicate removal
+        // Try both a remove flag and empty value for compatibility
+        formData.append("remove_profile_picture", "true");
         formData.append("profile_picture", "");
       }
+
+      // Student ID image (uses 'studentid' key in backend)
+      if (studentIdAsset) {
+        const filename = studentIdAsset.uri.split("/").pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : "image/jpeg";
+
+        formData.append("studentid", {
+          uri: studentIdAsset.uri,
+          name: filename,
+          type,
+        });
+      } else if (studentIdRemoved) {
+        formData.append("remove_studentid", "true");
+        formData.append("studentid", "");
+      }
+      // Debug: list keys being sent (without large blobs)
+      try {
+        const keys = [];
+        formData._parts?.forEach?.(([k, v]) => {
+          keys.push([k, typeof v === 'object' && v?.uri ? `FILE(${v?.name || 'blob'})` : String(v).slice(0, 100)]);
+        });
+        console.log("📦 FormData keys:", keys);
+      } catch (_) {}
 
       await updateProfile(formData);
       Alert.alert("Success", "Profile updated successfully", [
         { text: "OK", onPress: () => router.back() }
       ]);
     } catch (err) {
-      console.error("Error updating profile:", err);
-      Alert.alert("Error", "Failed to update profile. Please try again.");
+      console.log("❌ Error updating profile");
+      console.log("Message:", err?.message);
+      console.log("Status:", err?.response?.status);
+      console.log("Response data:", err?.response?.data);
+      let msg = "Failed to update profile. Please try again.";
+      const data = err?.response?.data;
+      if (data && typeof data === 'object') {
+        const firstKey = Object.keys(data)[0];
+        const firstVal = data[firstKey];
+        if (Array.isArray(firstVal) && firstVal.length) {
+          msg = `${firstKey}: ${firstVal[0]}`;
+        } else if (typeof firstVal === 'string') {
+          msg = `${firstKey}: ${firstVal}`;
+        }
+      } else if (typeof data === 'string') {
+        msg = data;
+      }
+      Alert.alert("Update Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -265,40 +409,63 @@ export default function EditProfile() {
           </View>
         </View>
 
-        {/* Read-Only Personal Information */}
+        {/* Personal Information (now editable) */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Personal Information</Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
-            These fields cannot be changed. Contact support if you need to update them.
-          </Text>
-          
-          <View style={[styles.readOnlyCard, { backgroundColor: colors.card }]}>
-            <View style={styles.readOnlyItem}>
-              <Text style={[styles.readOnlyLabel, { color: colors.textMuted }]}>Full Name</Text>
-              <Text style={[styles.readOnlyValue, { color: colors.textDark }]}>
-                {profileData?.name || "N/A"}
-              </Text>
+          <View style={[styles.inputGroup]}>
+            <Text style={[styles.inputLabel, { color: colors.textDark }]}>Full Name</Text>
+            <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Ionicons name="person-outline" size={20} color={colors.textMuted} />
+              <TextInput
+                style={[styles.input, { color: colors.textDark }]}
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter your full name"
+                placeholderTextColor={colors.textMuted}
+              />
             </View>
-            
-            <View style={[styles.readOnlyItem, { borderTopColor: colors.border, borderTopWidth: 1 }]}>
-              <Text style={[styles.readOnlyLabel, { color: colors.textMuted }]}>Date of Birth</Text>
-              <Text style={[styles.readOnlyValue, { color: colors.textDark }]}>
-                {profileData?.dob || "N/A"}
-              </Text>
-            </View>
+          </View>
 
-            <View style={[styles.readOnlyItem, { borderTopColor: colors.border, borderTopWidth: 1 }]}>
-              <Text style={[styles.readOnlyLabel, { color: colors.textMuted }]}>University</Text>
-              <Text style={[styles.readOnlyValue, { color: colors.textDark }]}>
-                {profileData?.university || "N/A"}
-              </Text>
+          <View style={[styles.inputGroup]}>
+            <Text style={[styles.inputLabel, { color: colors.textDark }]}>Date of Birth</Text>
+            <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Ionicons name="calendar-outline" size={20} color={colors.textMuted} />
+              <TextInput
+                style={[styles.input, { color: colors.textDark }]}
+                value={dob}
+                onChangeText={setDob}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={colors.textMuted}
+              />
             </View>
+          </View>
 
-            <View style={[styles.readOnlyItem, { borderTopColor: colors.border, borderTopWidth: 1 }]}>
-              <Text style={[styles.readOnlyLabel, { color: colors.textMuted }]}>Username</Text>
-              <Text style={[styles.readOnlyValue, { color: colors.textDark }]}>
-                {profileData?.username || "N/A"}
-              </Text>
+          <View style={[styles.inputGroup]}>
+            <Text style={[styles.inputLabel, { color: colors.textDark }]}>University</Text>
+            <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Ionicons name="school-outline" size={20} color={colors.textMuted} />
+              <TextInput
+                style={[styles.input, { color: colors.textDark }]}
+                value={university}
+                onChangeText={setUniversity}
+                placeholder="Enter your university"
+                placeholderTextColor={colors.textMuted}
+              />
+            </View>
+          </View>
+
+          <View style={[styles.inputGroup]}>
+            <Text style={[styles.inputLabel, { color: colors.textDark }]}>Username</Text>
+            <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Ionicons name="at-outline" size={20} color={colors.textMuted} />
+              <TextInput
+                style={[styles.input, { color: colors.textDark }]}
+                value={username}
+                onChangeText={setUsername}
+                placeholder="Choose a username"
+                autoCapitalize="none"
+                placeholderTextColor={colors.textMuted}
+              />
             </View>
           </View>
         </View>
@@ -418,6 +585,73 @@ export default function EditProfile() {
             </View>
           </View>
 
+          {/* NRC / Passport */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Identification</Text>
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: colors.textDark }]}>NRC Number</Text>
+              <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Ionicons name="id-card-outline" size={20} color={colors.textMuted} />
+                <TextInput
+                  style={[styles.input, { color: colors.textDark }]}
+                  value={nrcNumber}
+                  onChangeText={setNrcNumber}
+                  placeholder="Enter NRC number"
+                  placeholderTextColor={colors.textMuted}
+                  autoCapitalize="characters"
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: colors.textDark }]}>Passport Number (optional)</Text>
+              <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Ionicons name="document-text-outline" size={20} color={colors.textMuted} />
+                <TextInput
+                  style={[styles.input, { color: colors.textDark }]}
+                  value={passportNumber}
+                  onChangeText={setPassportNumber}
+                  placeholder="Enter passport number"
+                  placeholderTextColor={colors.textMuted}
+                  autoCapitalize="characters"
+                />
+              </View>
+            </View>
+
+            {/* Student ID Image */}
+            <Text style={[styles.inputLabel, { color: colors.textDark, marginBottom: 8 }]}>Student ID Image</Text>
+            <View style={{ alignItems: "center", marginBottom: 12 }}>
+              <View style={[styles.avatarContainer, { backgroundColor: colors.card, width: 200, height: 120, borderRadius: 12 }]}>
+                {studentIdUri ? (
+                  <TouchableOpacity style={{ width: 200, height: 120 }} onPress={() => setFullScreenStudentIdVisible(true)}>
+                    <Image source={{ uri: studentIdUri }} style={{ width: 200, height: 120, borderRadius: 12 }} />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={{ alignItems: "center" }}>
+                    <Ionicons name="image-outline" size={32} color={colors.textMuted} />
+                    <Text style={{ color: colors.textMuted, marginTop: 6 }}>No student ID uploaded</Text>
+                  </View>
+                )}
+              </View>
+              <View style={[styles.actionButtonsContainer, { marginTop: 16 }]}>
+                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]} onPress={takeStudentIdPhoto}>
+                  <Ionicons name="camera" size={18} color="#fff" />
+                  <Text style={styles.actionButtonText}>Take Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]} onPress={pickStudentId}>
+                  <Ionicons name="image" size={18} color="#fff" />
+                  <Text style={styles.actionButtonText}>Choose Photo</Text>
+                </TouchableOpacity>
+                {studentIdUri && (
+                  <TouchableOpacity style={[styles.actionButton, { backgroundColor: "#ef4444" }]} onPress={removeStudentId}>
+                    <Ionicons name="trash" size={18} color="#fff" />
+                    <Text style={styles.actionButtonText}>Remove</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+
           {/* Emergency Contact Name */}
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { color: colors.textDark }]}>Emergency Contact Name</Text>
@@ -487,6 +721,26 @@ export default function EditProfile() {
               style={styles.fullScreenImage}
               resizeMode="contain"
             />
+          )}
+        </View>
+      </Modal>
+
+      {/* Full-Screen Student ID Viewer */}
+      <Modal
+        visible={fullScreenStudentIdVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFullScreenStudentIdVisible(false)}
+      >
+        <View style={styles.fullScreenImageContainer}>
+          <TouchableOpacity
+            style={styles.fullScreenCloseButton}
+            onPress={() => setFullScreenStudentIdVisible(false)}
+          >
+            <Ionicons name="close" size={28} color="#fff" />
+          </TouchableOpacity>
+          {studentIdUri && (
+            <Image source={{ uri: studentIdUri }} style={styles.fullScreenImage} resizeMode="contain" />
           )}
         </View>
       </Modal>
