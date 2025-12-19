@@ -38,7 +38,7 @@ const LandlordOnboardingForm = () => {
     mobileAccountName: "", // Optional
 
     // Step 3: Security & Signature
-    signatureUrl: null,
+    signature: null,
     password: "",
     confirmPassword: "",
   });
@@ -132,7 +132,7 @@ const LandlordOnboardingForm = () => {
     const stepProps = {
       formData,
       handleChange,
-      handleCustomChange,
+      handleSignatureSave: handleSignatureSave,
     };
 
     if (page === 0) {

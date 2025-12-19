@@ -20,38 +20,17 @@ export default function SignatureComponent({ onSaveSignature }) {
   const fileInputRef = useRef(null); // 🔑 AUTO-SAVE LOGIC: (Keep this)
   const lastSavedSignature = useRef(null);
 
-  // 🔑 AUTO-SAVE LOGIC: (This is the block that needs modification)
-  useEffect(() => {
-    let signatureData = null;
-
-    const signatureExists =
-      activeTab === "draw"
-        ? hasDrawnSignature
-        : activeTab === "upload"
-        ? !!processedImage
-        : false;
-
-    if (signatureExists) {
-      if (activeTab === "draw" && canvasRef.current) {
-        // If the signature is drawn, capture the current canvas data URL
-        signatureData = canvasRef.current?.toDataURL("image/png");
-      } else if (activeTab === "upload") {
-        signatureData = processedImage;
-      }
-    } else {
-      signatureData = null;
-    }
-
-    // ✅ FIX FOR INFINITE LOOP: Check if the data has actually changed
-    // before calling the parent setter (onSaveSignature).
-    if (signatureData !== lastSavedSignature.current) {
-      if (signatureData !== undefined) {
-        onSaveSignature(signatureData);
-        // Update the ref to the new saved value
-        lastSavedSignature.current = signatureData;
+  // SignatureComponent.jsx
+  const stopDrawing = () => {
+    if (isDrawing) {
+      setIsDrawing(false);
+      // NEW: When drawing stops, capture the data and save it to parent state
+      if (hasDrawnSignature && canvasRef.current) {
+        const signatureData = canvasRef.current.toDataURL("image/png");
+        onSaveSignature(signatureData); // <-- Explicitly save final signature
       }
     }
-  }, [hasDrawnSignature, processedImage, activeTab, onSaveSignature]); // Dependencies remain the same
+  };
 
   useEffect(() => {
     if (activeTab === "draw" && canvasRef.current) {
@@ -119,16 +98,14 @@ export default function SignatureComponent({ onSaveSignature }) {
     setHasDrawnSignature(true);
   };
 
-  const stopDrawing = () => {
-    setIsDrawing(false);
-  };
-
   const clearCanvas = () => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
     ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
     setHasDrawnSignature(false);
+    // NEW: Notify parent that signature is null
+    onSaveSignature(null);
   };
 
   const removeBackground = (imageData) => {
@@ -221,6 +198,8 @@ export default function SignatureComponent({ onSaveSignature }) {
 
         setProcessedImage(canvas.toDataURL("image/png"));
         setIsProcessing(false);
+        // NEW: Save the signature data immediately after processing
+        onSaveSignature(finalSignatureData); // <-- Explicitly save final uploaded signature
       };
       img.src = event.target?.result;
     };
@@ -234,6 +213,8 @@ export default function SignatureComponent({ onSaveSignature }) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+    // NEW: Notify parent that the value is cleared
+    onSaveSignature(null);
   };
 
   const tabs = [
@@ -339,8 +320,7 @@ export default function SignatureComponent({ onSaveSignature }) {
                   </p>{" "}
                   <p className="text-sm text-muted-foreground mb-4">
                     png, jpg, jpeg, bmp, gif{" "}
-                  </p>
-                  ={" "}
+                  </p>{" "}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -348,8 +328,7 @@ export default function SignatureComponent({ onSaveSignature }) {
                     onChange={handleFileUpload}
                     className="hidden"
                     id="signature-upload"
-                  />
-                  ={" "}
+                  />{" "}
                   <Button
                     variant="default"
                     onClick={() => fileInputRef.current?.click()}

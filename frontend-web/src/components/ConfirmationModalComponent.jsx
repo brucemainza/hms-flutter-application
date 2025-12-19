@@ -248,7 +248,7 @@ const LandlordFields = ({ data, handleChange }) => {
         <div className="space-y-4">
           {/* Signature field is complex (Draw/Upload tabs) and should only be verified here.
              If they need to change the signature, they must go back to step 3. */}
-          <SignaturePreviewComponent value={data.signatureUrl || ""} />
+          <SignaturePreviewComponent value={data.signature || ""} />
 
           {/* PASSWORD FIELDS: Fully Editable/Viewable */}
           <PasswordComponent

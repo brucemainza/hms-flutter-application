@@ -17,7 +17,10 @@ const SignaturePreviewComponent = ({ value }) => {
         id="signature-preview"
         className="w-full h-50 border border-border rounded-md p-2 flex items-center justify-center bg-muted"
       >
-        {value ? (
+        {" "}
+        {value &&
+        typeof value === "string" &&
+        value.startsWith("data:image") ? (
           <img
             src={value}
             alt="Digital Signature Preview"
@@ -25,9 +28,10 @@ const SignaturePreviewComponent = ({ value }) => {
           />
         ) : (
           <span className="text-sm text-muted-foreground">
-            No signature provided
+              No signature provided{" "}
           </span>
         )}
+        {" "}
       </div>
     </div>
   );

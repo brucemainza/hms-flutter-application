@@ -9,24 +9,16 @@ import ConfirmPasswordComponent from "@/components/ConfirmPasswordComponent";
 export default function StepThreeSecurity({
   formData,
   handleChange,
-  handleFileChange,
+  handleSignatureSave,
 }) {
-  // Create a handler that wraps the parent's handleFileChange
-  // The SignatureComponent expects a single function 'onSaveSignature' that takes the dataURL.
-  // We need to pass the field name ('signatureUrl') and the dataURL to the parent's handler.
-  const handleSignatureSave = (signatureDataURL) => {
-    // signatureDataURL is the base64/data URL string of the image
-    handleFileChange("signatureUrl", signatureDataURL);
-  };
-
   return (
     <div className="space-y-6">
       {/* 🛑 CORRECTED PROP NAME: from 'onChange' to 'onSaveSignature' */}
       <SignatureComponent
         label="Digital Signature"
         helperText="This signature will be used on all automated rental contracts."
-        name="signatureUrl" // The name prop is likely ignored by the SignatureComponent but good practice
-        value={formData.signatureUrl} // The value prop is likely used for initial display
+        name="signature" // The name prop is likely ignored by the SignatureComponent but good practice
+        value={formData.signature} // The value prop is likely used for initial display
         onSaveSignature={handleSignatureSave} // ✅ Using the expected prop name
         required
       />
