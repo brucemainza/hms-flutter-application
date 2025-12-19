@@ -57,6 +57,12 @@ class User(AbstractBaseUser, PermissionsMixin):
         ('student', 'Tenant'),
         ('SuperAdmin', 'Landlord'),
     ]
+
+    NETWORK_CHOICES = [
+        ('mtn', 'MTN'),
+        ('airtel', 'Airtel'),
+        ('zamtel', 'Zamtel')
+    ]
     is_superuser = models.BooleanField(default=False)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
 
@@ -78,6 +84,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     university = models.CharField(max_length=100, null=True, blank=True)
     studentid = models.ImageField(upload_to='student_IDs/', null=True, blank=True, validators=[validate_image])
     study_program = models.CharField(max_length=255, null=True, blank=True)
+
+    # Payment Details
+    mobile_network = models.CharField(max_length=20, choices=NETWORK_CHOICES, null=True, blank=True)
+    mobile_money_number = models.CharField(max_length=20, null=True, blank=True)
+    account_name = models.CharField(max_length=100, null=True, blank=True)
+
+    bank_name = models.CharField(max_length=100, null=True, blank=True)
+    bank_account_number = models.CharField(max_length=30, null=True, blank=True)
+    account_holder_name = models.CharField(max_length=100, null=True, blank=True)
+    
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

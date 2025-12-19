@@ -47,6 +47,8 @@ class UserSignupSerializer(serializers.ModelSerializer):
         model = User
         fields = ['name','username', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
                   'address', 'nrc_number', 'university', 'study_program', 'studentid', 'profile_picture', 'role', 'landlord_signature',
+                  'mobile_network', 'mobile_money_number', 'account_name','account_holder_name',
+                    'bank_name', 'bank_account_number',
                   'password', 'password2', 'confirm_password'
                   ]
     
