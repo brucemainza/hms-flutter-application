@@ -112,7 +112,7 @@ export default function LandlordOnboarding2() {
       return bankNameValid && accountHolderValid && accountNumberValid;
     } else if (paymentType === "mobile-money") {
       const networkValid = mobileNetwork && mobileNetwork.trim() !== "";
-      const numberValid = mobileMoneyNumber && mobileMoneyNumber.length === 10;
+      const numberValid = mobileMoneyNumber && mobileMoneyNumber.length === 9;
       
       return networkValid && numberValid;
     }

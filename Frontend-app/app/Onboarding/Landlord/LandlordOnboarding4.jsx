@@ -173,25 +173,38 @@ export default function LandlordOnboarding4() {
             </TouchableOpacity>
           </View>
           
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>
-            Payment Method: <Text style={{ color: colors.textDark }}>{params.paymentType === "bank" ? "Bank Account" : "Mobile Money"}</Text>
-          </Text>
-          
-          {params.paymentType === "bank" ? (
+          {/* Show Bank Account if filled */}
+          {params.bankName && params.accountHolderName && params.bankAccountNumber ? (
             <>
-              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Bank Name: <Text style={{ color: colors.textDark }}>{params.bankName || ""}</Text></Text>
-              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Holder: <Text style={{ color: colors.textDark }}>{params.accountHolderName || ""}</Text></Text>
-              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Number: <Text style={{ color: colors.textDark }}>{maskAccountNumber(params.bankAccountNumber || "")}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted, fontWeight: "600", marginTop: 4 }]}>
+                Bank Account
+              </Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Bank Name: <Text style={{ color: colors.textDark }}>{params.bankName}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Holder: <Text style={{ color: colors.textDark }}>{params.accountHolderName}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Number: <Text style={{ color: colors.textDark }}>{maskAccountNumber(params.bankAccountNumber)}</Text></Text>
             </>
-          ) : (
+          ) : null}
+          
+          {/* Show Mobile Money if filled */}
+          {params.mobileNetwork && params.mobileMoneyNumber ? (
             <>
-              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Network: <Text style={{ color: colors.textDark }}>{params.mobileNetwork || ""}</Text></Text>
-              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Money Number: <Text style={{ color: colors.textDark }}>{maskPhoneNumber(params.mobileMoneyNumber || "")}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted, fontWeight: "600", marginTop: params.bankName ? 8 : 4 }]}>
+                Mobile Money
+              </Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Network: <Text style={{ color: colors.textDark }}>{params.mobileNetwork}</Text></Text>
+              <Text style={[styles.infoLine, { color: colors.textMuted }]}>Mobile Money Number: <Text style={{ color: colors.textDark }}>{maskPhoneNumber(params.mobileMoneyNumber)}</Text></Text>
               {params.mobileAccountName && (
-                <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Name: <Text style={{ color: colors.textDark }}>{params.mobileAccountName || ""}</Text></Text>
+                <Text style={[styles.infoLine, { color: colors.textMuted }]}>Account Name: <Text style={{ color: colors.textDark }}>{params.mobileAccountName}</Text></Text>
               )}
             </>
-          )}
+          ) : null}
+          
+          {/* Show message if no payment info */}
+          {!params.bankName && !params.mobileNetwork ? (
+            <Text style={[styles.infoLine, { color: colors.textMuted, fontStyle: "italic" }]}>
+              No payment information provided
+            </Text>
+          ) : null}
         </View>
 
         {/* Step 3: Account Security */}
