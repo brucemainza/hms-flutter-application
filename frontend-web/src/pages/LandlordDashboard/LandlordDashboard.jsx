@@ -20,6 +20,7 @@ import {
   TrendingDown,
   ChevronDown,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 // --- Imports from @/components/ui/ ---
 import { Button } from "../../components/ui/button";
@@ -389,6 +390,7 @@ const CustomTooltip = ({ active, payload }) => {
 };
 
 const LandlordDashboardContent = () => {
+  const navigate = useNavigate(); // <--- ADD THIS LINE
   const [selectedHostel, setSelectedHostel] = useState("all");
   const [dateRange, setDateRange] = useState("this-month");
   const [modalOpen, setModalOpen] = useState(false);
@@ -396,6 +398,12 @@ const LandlordDashboardContent = () => {
   const [generatedLink, setGeneratedLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [damageReportsOpen, setDamageReportsOpen] = useState(true);
+
+  const handleAddHostelClick = () => {
+    // <--- ADD THIS FUNCTION
+    // This is the route we agreed on for the multi-step form
+    navigate("/landlord/hostels/add");
+  };
 
   const generateLink = useCallback(() => {
     const link = `https://propertyhub.app/register?hostel=${selectedHostelForLink}`;
@@ -449,6 +457,129 @@ const LandlordDashboardContent = () => {
         </div>
       </div>
 
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add Hostel</CardTitle>
+            <CardDescription>
+              Register a new property to your portfolio
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              className="w-full"
+              onClick={handleAddHostelClick} // ✅ Wired the navigation handler
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add New Hostel
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Onboard Existing Tenants</CardTitle>
+            <CardDescription>
+              Generate registration links for your tenants to create accounts
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Generate Tenant Link
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Generate Tenant Registration Link</DialogTitle>
+                  <DialogDescription>
+                    Select a hostel to generate a unique registration link for
+                    your tenants.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="hostel">Select Hostel</Label>
+                    <Select
+                      value={selectedHostelForLink}
+                      onValueChange={setSelectedHostelForLink}
+                    >
+                      <SelectTrigger id="hostel">
+                        <SelectValue placeholder="Choose a hostel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="chalala">
+                          Chalala Heights Boarding House
+                        </SelectItem>
+                        <SelectItem value="kabulonga">
+                          Kabulonga Student Lodge
+                        </SelectItem>
+                        <SelectItem value="roma">
+                          Roma Park Boarding House
+                        </SelectItem>
+                        <SelectItem value="kamwala">
+                          Kamwala Annex Hostels
+                        </SelectItem>
+                        <SelectItem value="libala">
+                          Libala Greenview Lodge
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {generatedLink && (
+                    <div className="space-y-2">
+                      <Label htmlFor="link">Generated Link</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="link"
+                          value={generatedLink}
+                          readOnly
+                          className="font-mono text-xs"
+                        />
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          onClick={copyLink}
+                        >
+                          {copied ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <DialogFooter>
+                  {!generatedLink ? (
+                    <Button
+                      onClick={generateLink}
+                      disabled={!selectedHostelForLink}
+                      className="bg-primary text-primary-foreground"
+                    >
+                      Generate Link
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => {
+                        setGeneratedLink("");
+                        setSelectedHostelForLink("");
+                        setModalOpen(false);
+                      }}
+                    >
+                      Done
+                    </Button>
+                  )}
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -499,116 +630,9 @@ const LandlordDashboardContent = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-card-foreground">4</div>
-            <Button
-              variant="link"
-              className="h-auto p-0 text-xs text-muted-foreground"
-            >
-              + Add Hostel
-            </Button>
           </CardContent>
         </Card>
       </div>
-
-      <Card className="border-2 border-primary/20 bg-accent">
-        <CardHeader>
-          <CardTitle className="text-accent-foreground">
-            Onboard Existing Tenants
-          </CardTitle>
-          <CardDescription>
-            Generate registration links for your tenants to create accounts
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-                <Plus className="mr-2 h-4 w-4" />
-                Generate Tenant Link
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Generate Tenant Registration Link</DialogTitle>
-                <DialogDescription>
-                  Select a hostel to generate a unique registration link for
-                  your tenants.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="hostel">Select Hostel</Label>
-                  <Select
-                    value={selectedHostelForLink}
-                    onValueChange={setSelectedHostelForLink}
-                  >
-                    <SelectTrigger id="hostel">
-                      <SelectValue placeholder="Choose a hostel" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="chalala">
-                        Chalala Heights Boarding House
-                      </SelectItem>
-                      <SelectItem value="kabulonga">
-                        Kabulonga Student Lodge
-                      </SelectItem>
-                      <SelectItem value="roma">
-                        Roma Park Boarding House
-                      </SelectItem>
-                      <SelectItem value="kamwala">
-                        Kamwala Annex Hostels
-                      </SelectItem>
-                      <SelectItem value="libala">
-                        Libala Greenview Lodge
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {generatedLink && (
-                  <div className="space-y-2">
-                    <Label htmlFor="link">Generated Link</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="link"
-                        value={generatedLink}
-                        readOnly
-                        className="font-mono text-xs"
-                      />
-                      <Button size="icon" variant="outline" onClick={copyLink}>
-                        {copied ? (
-                          <Check className="h-4 w-4" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <DialogFooter>
-                {!generatedLink ? (
-                  <Button
-                    onClick={generateLink}
-                    disabled={!selectedHostelForLink}
-                    className="bg-primary text-primary-foreground"
-                  >
-                    Generate Link
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={() => {
-                      setGeneratedLink("");
-                      setSelectedHostelForLink("");
-                      setModalOpen(false);
-                    }}
-                  >
-                    Done
-                  </Button>
-                )}
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </CardContent>
-      </Card>
 
       {/* Rent Overview and Summary */}
       <div className="grid gap-4 lg:grid-cols-7">

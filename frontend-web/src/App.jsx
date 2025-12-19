@@ -6,9 +6,8 @@ import Onboarding from "./pages/Onboarding";
 import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
 import OnboardingForLandlordsForm from "./pages/OnboardingForLandlords/OnboardingForLandlordsForm";
-
-// 🔑 NEW IMPORT: Import the LandlordDashboard component
 import LandlordDashboard from "./pages/LandlordDashboard/LandlordDashboard";
+import AddHostelForm from "./pages/AddHostel/AddHostelForm"; // <--- NEW IMPORT
 
 // This function manages the theme logic
 const useDynamicTheme = () => {
@@ -68,28 +67,26 @@ export default function App() {
               You can change the default page as needed.
           */}
           <Route path="/" element={<Navigate to="/onboarding" replace />} />
-
           {/* 2. Onboarding Flow Routes */}
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/user-type" element={<OnboardingUserType />} />
-
           {/* Tenant Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/tenant */}
           <Route
             path="/onboarding/tenant"
             element={<OnboardingForTenantsForm />}
           />
-
           {/* Landlord Path: onboarding.jsx -> onboardingusertype.jsx -> onboarding/landlord */}
           <Route
             path="/onboarding/landlord"
             element={<OnboardingForLandlordsForm />}
           />
-
           {/* 3. Login Route: onboarding.jsx -> login */}
           <Route path="/login" element={<Login />} />
-
           {/* 🔑 NEW ROUTE: Landlord Dashboard */}
           <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
+          {/* The new route for the Multi-Step Form */}
+          <Route path="/landlord/hostels/add" element={<AddHostelForm />} />
+          {/* <--- NEW ROUTE */}
         </Routes>
       </BrowserRouter>
     </>
