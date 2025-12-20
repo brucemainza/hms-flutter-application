@@ -69,7 +69,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Personal Information
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
-    username = models.CharField(max_length=150, unique=True,)
+    username = models.CharField(max_length=150, null=True, blank=True)
     dob = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
     phone = models.CharField(max_length=20, null=True, blank=True)

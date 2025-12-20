@@ -65,6 +65,17 @@ class UserSignupSerializer(serializers.ModelSerializer):
         d.setdefault("studentid", d.get("student_id_image"))
         return super().to_internal_value(d)
     
+    def validate_username(self, value):
+        if not value:
+            return value
+        # uniquess only among students
+        qs = User.objects.filter(username=value, role='student')
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("This username is already taken by another student.")
+        return value
+
     def validate(self, attrs):
         pw = attrs.get("password")
         pw2 = attrs.get("password2") or attrs.get("confirm_password")
@@ -82,19 +93,43 @@ class UserSignupSerializer(serializers.ModelSerializer):
             if not attrs.get("phone"):
                 raise serializers.ValidationError({"phone": "Phone number is required for landlord registration."})
         validate_password(pw)
-        return attrs
+
+        if attrs.get('role') == 'student':
+            uname = attrs.get('username') or ''
+            if not uname.strip():
+                raise serializers.ValidationError({"username": "Username is required for student registration."})
+        return super().validate(attrs)
     
     def create(self, validated):
         validated.pop("password2", None)
         validated.pop("confirm_password", None)
         password = validated.pop("password")
-        if not validated.get("username"):
-            base = (validated.get("email") or "user").split("@")[0]
-            validated["username"] = base
+        role = validated.get("role")
+        username = (validated.get("username") or "").strip()
+
+        if role == "student":
+            #ensure stuent has a username and it's unique among students
+            if not username:
+                base = (validated.get("email") or "user").split('@')[0]
+            else:
+                base = username
+            candidate = base
+            suffix = 1
+            while User.objects.filter(username=candidate, role='student').exists():
+                candidate = f"{base}{suffix}"
+                suffix += 1
+            validated["username"] = candidate
+        else:
+            # Landlord/other roles: allow no username
+            validated["username"] = username or None
+
         user = super().create(validated)
         user.set_password(password)
         user.save()
-        return user
+
+        # assign landlord perms
+        if role in ("SuperAdmin", "landlord"):
+            assign_landlord_permissions(user)
     
 #PasswordSetupSerializer removed - Signup uses password + password2 in UserSignupSerializer.
 # If Dr.Muke will later need a password-reset-confirm endpoint, reintroduce a minimal serializer that
