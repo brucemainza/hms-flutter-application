@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { loginRequest, logoutRequest, getProfile, clearAuthTokens } from "../app/lib/api";
+import { loginRequest, logoutRequest, getProfile, clearAuthTokens, completeAuthWipe } from "../app/lib/api";
 
 const AuthContext = createContext();
 
@@ -51,8 +51,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const wipeAllAuthData = async () => {
+    console.log("🧹 Wiping all auth data from context...");
+    await completeAuthWipe();
+    setUser(null);
+    console.log("✅ All auth data wiped from context");
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loadingAuth, login, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, loadingAuth, login, logout, refreshProfile, wipeAllAuthData }}>
       {children}
     </AuthContext.Provider>
   );

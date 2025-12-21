@@ -53,7 +53,7 @@ export default function LandlordOnboarding4() {
         bank_account_number: params.bankAccountNumber ? params.bankAccountNumber.replace(/\s/g, "") : "",
         mobile_network: params.mobileNetwork || "",
         mobile_money_number: params.mobileMoneyNumber || "",
-        mobile_account_name: params.mobileAccountName || "",
+        account_name: params.mobileAccountName || "",
         
         // Security
         password: params.password || "",
@@ -71,9 +71,7 @@ export default function LandlordOnboarding4() {
       const resp = await registerLandlord(
         payload,
         params.profile_picture || null,
-        params.signature || null,
-        [], // hostelImages - empty array for now
-        [] // ownershipDocuments - empty array for now
+        params.signature || null
       );
 
       console.log("Registration response:", resp.data);

@@ -27,8 +27,8 @@ export default function LandlordOnboarding3() {
   const params = useLocalSearchParams();
   const { colors } = useTheme();
 
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [password, setPassword] = useState(params.password || "");
+  const [confirmPassword, setConfirmPassword] = useState(params.password2 || "");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
@@ -39,7 +39,7 @@ export default function LandlordOnboarding3() {
   const [signatureAccepted, setSignatureAccepted] = useState(params.signatureAccepted === "true");
   const [showSignatureCanvas, setShowSignatureCanvas] = useState(false);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(params.acceptedTerms === "true");
   
   const signatureRef = useRef();
 

@@ -19,7 +19,7 @@ import * as SecureStore from "expo-secure-store";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";
-import { loginRequest } from "./lib/api";
+import { loginRequest, getProfile } from "./lib/api";
 
 export default function Login() {
   const router = useRouter();
@@ -103,6 +103,22 @@ export default function Login() {
         refreshTokenLength: response.refresh?.length || 0,
       });
 
+      // Fetch user profile to get role information
+      const profileRes = await getProfile();
+      const userRole = profileRes.data?.role;
+      console.log("🎯 User role from profile:", userRole);
+      console.log("Full profile data:", profileRes.data);
+
+      // Role MUST be defined before routing
+      if (userRole === undefined || userRole === null || userRole === "") {
+        console.log("❌ Role is undefined - cannot determine user type");
+        Alert.alert("Error", "Unable to determine user role. Please try logging in again.");
+        await SecureStore.deleteItemAsync("accessToken");
+        await SecureStore.deleteItemAsync("refreshToken");
+        setIsLoading(false);
+        return;
+      }
+
       // Handle remember me functionality (store email only, never password)
       try {
         if (rememberMe) {
@@ -117,8 +133,21 @@ export default function Login() {
         console.log("⚠️ Error handling remember me:", e);
       }
 
-      console.log("🏠 Navigating to Home screen...");
-      router.replace("/(tenant)/Home");
+      // Route based on user role - only student and superAdmin are valid
+      if (userRole === "SuperAdmin") {
+        console.log("🏠 Navigating to Super Admin Home...");
+        router.replace("/(super_admin)/Home");
+      } else if (userRole === "student") {
+        console.log("🏠 Navigating to Tenant Home...");
+        router.replace("/(tenant)/Home");
+      } else {
+        console.log("❌ Unknown role:", userRole);
+        Alert.alert("Error", `Unknown user role: ${userRole}`);
+        await SecureStore.deleteItemAsync("accessToken");
+        await SecureStore.deleteItemAsync("refreshToken");
+        setIsLoading(false);
+        return;
+      }
 
       } catch (error) {
       console.log("❌ LOGIN FAILED");
@@ -273,13 +302,18 @@ export default function Login() {
           </View>
 
           <View style={styles.rememberRow}>
-            <TouchableOpacity
-              style={styles.customCheckbox}
-              onPress={() => setRememberMe(!rememberMe)}
-            >
-              {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
+            <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+              <TouchableOpacity
+                style={styles.customCheckbox}
+                onPress={() => setRememberMe(!rememberMe)}
+              >
+                {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
+              </TouchableOpacity>
+              <Text style={styles.rememberText}>Remember me</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/PasswordReset")}>
+              <Text style={[styles.rememberText, { color: colors.primary, fontWeight: "600" }]}>Forgot Password?</Text>
             </TouchableOpacity>
-            <Text style={styles.rememberText}>Remember me</Text>
           </View>
 
           <TouchableOpacity
@@ -301,24 +335,6 @@ export default function Login() {
               onPress={() => router.push("/Usertype")}
             >
               Sign up
-            </Text>
-          </Text>
-
-          <Text style={styles.landlordText}>
-            <Text
-              style={styles.landlordLink}
-              onPress={() => router.push("/(super_admin)/Home")}
-            >
-              landlord login
-            </Text>
-          </Text>
-
-          <Text style={styles.landlordText}>
-            <Text
-              style={styles.landlordLink}
-              onPress={() => router.push("/PasswordReset")} //not yet implemented
-            >
-              Forgot Password?
             </Text>
           </Text>
         </View>

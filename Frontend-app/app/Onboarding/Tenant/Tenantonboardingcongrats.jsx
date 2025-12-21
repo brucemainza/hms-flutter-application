@@ -92,7 +92,7 @@ export default function Congratulations() {
     Animated.parallel(burstAnimations).start();
   }, [confettiAnims]);
 
-  const displayName = params?.username || params?.name || "Tenant";
+  const displayName = params?.name || params?.email || "Tenant";
 
   return (
     <View style={styles.page}>

@@ -1,5 +1,5 @@
 // app/Tenantonboarding4.jsx
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   ScrollView,
   View,
@@ -15,24 +15,18 @@ import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
-import { checkUsernameAvailability } from "../../lib/api";
 
 export default function Tenantonboarding4() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
 
-  const [username, setUsername] = useState(params.username || "");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [password, setPassword] = useState(params.password || "");
+  const [confirmPassword, setConfirmPassword] = useState(params.password2 || "");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [usernameError, setUsernameError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-
-  const usernameDebounceRef = useRef(null);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -58,69 +52,7 @@ export default function Tenantonboarding4() {
 
   const passwordStrength = useMemo(() => checkPasswordStrength(password), [password]);
 
-  const hasUniqueCharacters = (pwd) => {
-    const uniqueChars = new Set(pwd).size;
-    return uniqueChars >= 4;
-  };
-
-  const validateUsername = async (user) => {
-    if (!user) {
-      setUsernameError("Username is required");
-      return false;
-    }
-
-    if (user.length < 3) {
-      setUsernameError("Username must be at least 3 characters");
-      return false;
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(user)) {
-      setUsernameError("Username can only contain letters, numbers, and underscores");
-      return false;
-    }
-
-    // call server check if available
-    setIsCheckingUsername(true);
-    try {
-      const res = await checkUsernameAvailability(user);
-      // Expecting { available: true } in res.data
-      if (res?.data?.available === false) {
-        setUsernameError("Username is already taken");
-        return false;
-      }
-      setUsernameError("");
-      return true;
-    } catch (err) {
-      // endpoint not available or error -> fallback to client-side check
-      const takenUsernames = ["admin", "user", "test", "demo"];
-      if (takenUsernames.includes(user.toLowerCase())) {
-        setUsernameError("Username is already taken");
-        return false;
-      }
-      // no definitive server response -> assume available
-      setUsernameError("");
-      return true;
-    } finally {
-      setIsCheckingUsername(false);
-    }
-  };
-
-  const handleUsernameChange = (text) => {
-    const trimmed = text.trim();
-    setUsername(trimmed);
-    setUsernameError("");
-    // debounce server check
-    if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
-    if (!trimmed) return;
-    usernameDebounceRef.current = setTimeout(() => {
-      validateUsername(trimmed).catch(() => {});
-    }, 500);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
-    };
-  }, []);
+  const hasUniqueCharacters = (pwd) => new Set(pwd).size >= 4;
 
   const handlePasswordChange = (text) => {
     setPassword(text);
@@ -144,17 +76,13 @@ export default function Tenantonboarding4() {
   };
 
   const handleNext = async () => {
-    const isUsernameValid = await validateUsername(username);
     const isPasswordValid = passwordStrength.score >= 3 && hasUniqueCharacters(password);
     const doPasswordsMatch = password === confirmPassword && password !== "";
-
-    if (!isUsernameValid) return;
     if (!isPasswordValid) { setPasswordError("Password does not meet requirements"); return; }
     if (!doPasswordsMatch) { setConfirmPasswordError("Passwords do not match"); return; }
 
     const nextParams = {
       ...params,
-      username,
       password,
       password2: confirmPassword,
     };
@@ -169,16 +97,13 @@ export default function Tenantonboarding4() {
 
   const isFormValid = () => {
     return (
-      username &&
-      !usernameError &&
       password &&
       !passwordError &&
       confirmPassword &&
       !confirmPasswordError &&
       password === confirmPassword &&
       passwordStrength.score >= 3 &&
-      hasUniqueCharacters(password) &&
-      !isCheckingUsername
+      hasUniqueCharacters(password)
     );
   };
 
@@ -190,39 +115,8 @@ export default function Tenantonboarding4() {
           <ProgressBar step={4} total={5} />
           <Text style={styles.header}>Create Account</Text>
           <Text style={styles.sub}>
-            Choose a username and create a secure password to complete your account setup.
+            Create a secure password to complete your account setup.
           </Text>
-
-          <Text style={styles.fieldLabel}>Username</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={[
-                styles.input,
-                usernameError && styles.inputError,
-                { borderColor: usernameError ? "#ef4444" : colors.border },
-              ]}
-              placeholder="Choose a username"
-              placeholderTextColor={colors.placeholder}
-              value={username}
-              onChangeText={handleUsernameChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {isCheckingUsername && (
-              <View style={styles.checkingIndicator}>
-                <MaterialIcons name="hourglass-empty" size={20} color={colors.textMuted} />
-              </View>
-            )}
-            {username && !usernameError && !isCheckingUsername && (
-              <View style={styles.checkIndicator}>
-                <MaterialIcons name="check-circle" size={20} color="#10b981" />
-              </View>
-            )}
-          </View>
-          {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
-          {username && !usernameError && (
-            <Text style={styles.helpText}>Username is available</Text>
-          )}
 
           <Text style={styles.fieldLabel}>Create Password</Text>
           <View style={styles.inputContainer}>

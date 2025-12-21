@@ -44,7 +44,13 @@ export default function LandlordOnboarding2() {
   // State for dropdowns
   const [showNetworkDropdown, setShowNetworkDropdown] = useState(false);
   
-  const mobileNetworks = ["MTN", "Airtel", "Zamtel"];
+  // Mobile network options: display name -> backend value
+  const mobileNetworkOptions = {
+    "MTN": "mtn",
+    "Airtel": "airtel",
+    "Zamtel": "zamtel"
+  };
+  const mobileNetworkDisplayNames = Object.keys(mobileNetworkOptions);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -171,16 +177,16 @@ export default function LandlordOnboarding2() {
 
       {showNetworkDropdown && (
         <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {mobileNetworks.map((network) => (
+          {mobileNetworkDisplayNames.map((displayName) => (
             <TouchableOpacity
-              key={network}
+              key={displayName}
               onPress={() => {
-                setMobileNetwork(network);
+                setMobileNetwork(displayName);
                 setMobileNetworkError("");
                 setShowNetworkDropdown(false);
               }}
             >
-              <Text style={[styles.dropdownItem, { color: colors.textDark }]}>{network}</Text>
+              <Text style={[styles.dropdownItem, { color: colors.textDark }]}>{displayName}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -286,13 +292,16 @@ export default function LandlordOnboarding2() {
             onPress={() => {
               if (!isFormValid()) return;
               
+              // Convert display name to backend value for mobile network
+              const backendMobileNetwork = mobileNetwork ? mobileNetworkOptions[mobileNetwork] : "";
+              
               const nextParams = {
                 ...params,
                 paymentType,
                 bankName,
                 accountHolderName,
                 bankAccountNumber,
-                mobileNetwork,
+                mobileNetwork: backendMobileNetwork,
                 mobileMoneyNumber,
                 mobileAccountName,
               };

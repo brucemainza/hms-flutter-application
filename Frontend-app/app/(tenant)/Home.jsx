@@ -253,7 +253,7 @@ export default function Home() {
       <View style={[styles.header, { paddingTop: insets.top + 10, backgroundColor: colors.background }]}>
         <View>
           <Text style={[styles.greeting, { color: colors.textMuted }]}>{greeting()},</Text>
-          <Text style={[styles.userName, { color: colors.textDark }]}>{profileData?.username || "Guest"}</Text>
+          <Text style={[styles.userName, { color: colors.textDark }]}>{profileData?.name || "Guest"}</Text>
         </View>
         <View style={styles.headerRight}>
             <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Notifications")}>

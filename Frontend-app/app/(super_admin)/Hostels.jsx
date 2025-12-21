@@ -1,21 +1,30 @@
 // app/(super_admin)/Hostels.jsx
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  FlatList, 
+  TouchableOpacity, 
+  ActivityIndicator, 
+  Alert, 
+  RefreshControl 
+} from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getHostelBlocks, createHostelBlock, deleteHostelBlock } from "../../app/lib/api";
+import { getHostelBlocks, deleteHostelBlock } from "../../app/lib/api";
 
 export default function Hostels() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  
   const [hostels, setHostels] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchHostels();
@@ -23,172 +32,117 @@ export default function Hostels() {
 
   const fetchHostels = async () => {
     try {
-      setLoading(true);
       const res = await getHostelBlocks();
       setHostels(res.data);
     } catch (e) {
-      console.error(e);
-      Alert.alert("Failed to load hostels");
+      Alert.alert("Error", "Failed to load hostels");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  const handleCreateHostel = async () => {
-    try {
-      setCreating(true);
-      // prompt for hostel name or use modal form; for now simple example
-      const payload = { name: "New Hostel", location: "Location" };
-      await createHostelBlock(payload);
-      await fetchHostels();
-    } catch (e) {
-      Alert.alert("Failed to create hostel");
-    } finally {
-      setCreating(false);
-    }
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchHostels();
   };
 
-  const handleDelete = async (blockId) => {
-    try {
-      await deleteHostelBlock(blockId);
-      await fetchHostels();
-    } catch (e) {
-      Alert.alert("Failed to delete hostel");
-    }
-  };
+  const renderHostelCard = ({ item }) => {
+    const occupancyRate = item.total_beds > 0 ? (item.occupied_beds / item.total_beds) : 0;
+    
+    return (
+      <TouchableOpacity 
+        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+        onPress={() => router.push(`/(super_admin)/HostelDetails?id=${item.id}`)}
+        activeOpacity={0.7}
+      >
+        {/* Card Header */}
+        <div style={styles.cardHeader}>
+          <View style={styles.cardInfo}>
+            <Text style={[styles.hostelName, { color: colors.textDark }]}>{item.name}</Text>
+            <View style={styles.locationContainer}>
+              <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+              <Text style={[styles.locationText, { color: colors.textMuted }]}>{item.address || "No address set"}</Text>
+            </View>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: colors.primary + '15' }]}>
+            <Text style={[styles.statusText, { color: colors.primary }]}>Active</Text>
+          </View>
+        </div>
 
-  const renderHostelCard = ({ item }) => (
-    <TouchableOpacity
-      style={[styles.hostelCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => router.push({
-        pathname: "/(super_admin)/HostelDetails",
-        params: { hostelId: item.id }
-      })}
-    >
-      <View style={styles.hostelHeader}>
-        <View style={styles.hostelInfo}>
-          <Text style={[styles.hostelName, { color: colors.textDark }]}>{item.name}</Text>
-          <View style={styles.locationRow}>
-            <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-            <Text style={[styles.hostelAddress, { color: colors.textMuted }]}>{item.address}</Text>
+        {/* Stats Row */}
+        <View style={styles.statsRow}>
+          <View style={styles.statItem}>
+            <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
+              <Ionicons name="bed-outline" size={18} color={colors.primary} />
+            </View>
+            <View>
+              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.total_beds}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Total Beds</Text>
+            </View>
+          </View>
+
+          <View style={styles.statItem}>
+            <View style={[styles.iconBox, { backgroundColor: '#10b98115' }]}>
+              <Ionicons name="people-outline" size={18} color="#10b981" />
+            </View>
+            <View>
+              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.occupied_beds}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Occupied</Text>
+            </View>
           </View>
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: item.status === "active" ? "#10b98120" : "#f59e0b20" }]}>
-          <Text style={[styles.statusText, { color: item.status === "active" ? "#10b981" : "#f59e0b" }]}>
-            {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-          </Text>
-        </View>
-      </View>
 
-      <View style={styles.statsRow}>
-        <View style={styles.statItem}>
-          <Ionicons name="bed-outline" size={16} color={colors.textMuted} />
-          <Text style={[styles.statText, { color: colors.textMuted }]}>
-            {item.totalBedspaces} Bedspaces
-          </Text>
+        {/* Occupancy Progress Bar */}
+        <View style={styles.progressContainer}>
+          <View style={styles.progressLabelRow}>
+            <Text style={[styles.progressLabel, { color: colors.textMuted }]}>Occupancy Rate</Text>
+            <Text style={[styles.progressPercent, { color: colors.primary }]}>{Math.round(occupancyRate * 100)}%</Text>
+          </View>
+          <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
+            <View style={[styles.progressBarFill, { backgroundColor: colors.primary, width: `${occupancyRate * 100}%` }]} />
+          </View>
         </View>
-        <View style={styles.statItem}>
-          <Ionicons name="home-outline" size={16} color={colors.textMuted} />
-          <Text style={[styles.statText, { color: colors.textMuted }]}>
-            {item.totalRooms} Rooms
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.occupancyRow}>
-        <View style={styles.occupancyItem}>
-          <Text style={[styles.occupancyLabel, { color: colors.textMuted }]}>Occupied</Text>
-          <Text style={[styles.occupancyValue, { color: "#10b981" }]}>{item.occupied}</Text>
-        </View>
-        <View style={styles.occupancyItem}>
-          <Text style={[styles.occupancyLabel, { color: colors.textMuted }]}>Vacant</Text>
-          <Text style={[styles.occupancyValue, { color: "#ef4444" }]}>{item.vacant}</Text>
-        </View>
-        <View style={styles.occupancyItem}>
-          <Text style={[styles.occupancyLabel, { color: colors.textMuted }]}>Rent</Text>
-          <Text style={[styles.occupancyValue, { color: colors.primary }]}>{item.monthlyRent}</Text>
-        </View>
-      </View>
-
-      <View style={styles.cardActions}>
-        <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: colors.primary + "20" }]}
-          onPress={(e) => {
-            e.stopPropagation();
-            console.log("Edit hostel", item.id);
-          }}
-        >
-          <Ionicons name="create-outline" size={18} color={colors.primary} />
-          <Text style={[styles.actionBtnText, { color: colors.primary }]}>Edit</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: colors.inputBackground }]}
-          onPress={(e) => {
-            e.stopPropagation();
-            router.push({
-              pathname: "/(super_admin)/HostelDetails",
-              params: { hostelId: item.id }
-            });
-          }}
-        >
-          <Ionicons name="eye-outline" size={18} color={colors.textDark} />
-          <Text style={[styles.actionBtnText, { color: colors.textDark }]}>View Details</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
-  );
-
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
-      {/* Header */}
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      {/* Header - Matching Profile/Home Style */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: colors.textDark }]}>My Hostels</Text>
-          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {hostels.length} {hostels.length === 1 ? "hostel" : "hostels"} registered
-          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>Management</Text>
+          <Text style={[styles.headerTitle, { color: colors.textDark }]}>My Hostels</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.addButton, { backgroundColor: colors.primary }]}
+        <TouchableOpacity 
+          style={[styles.addBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
           onPress={() => router.push("/(super_admin)/AddHostel")}
         >
-          <Ionicons name="add" size={24} color="#fff" />
+          <Ionicons name="add" size={24} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
-      {/* Quick Access Tabs */}
-      <View style={styles.quickAccessContainer}>
-        <TouchableOpacity
-          style={[styles.quickAccessTab, { backgroundColor: colors.card, borderColor: colors.border }]}
-          onPress={() => router.push("/(super_admin)/Maintenance")}
-        >
-          <Ionicons name="construct-outline" size={24} color={colors.primary} />
-          <Text style={[styles.quickAccessText, { color: colors.textDark }]}>Maintenance</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.quickAccessTab, { backgroundColor: colors.card, borderColor: colors.border }]}
-          onPress={() => router.push("/(super_admin)/Analytics")}
-        >
-          <Ionicons name="bar-chart-outline" size={24} color={colors.primary} />
-          <Text style={[styles.quickAccessText, { color: colors.textDark }]}>Analytics</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
-        showsVerticalScrollIndicator={false}
-      >
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
         <FlatList
           data={hostels}
-          keyExtractor={(item) => item.id}
           renderItem={renderHostelCard}
-          scrollEnabled={false}
-          contentContainerStyle={styles.listContainer}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="business-outline" size={60} color={colors.border} />
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No hostels registered yet</Text>
+            </View>
+          }
         />
-      </ScrollView>
+      )}
 
       <LandlordBottomNav />
     </View>
@@ -196,142 +150,52 @@ export default function Hostels() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 20,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  subtitle: {
-    fontSize: 14,
-    marginTop: 4,
-  },
-  addButton: {
-    width: 48,
-    height: 48,
+  headerSubtitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+  headerTitle: { fontSize: 28, fontWeight: '800' },
+  addBtn: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  
+  listContent: { paddingHorizontal: 20, paddingBottom: 120 },
+  card: {
+    padding: 20,
     borderRadius: 24,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  quickAccessContainer: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    marginBottom: 16,
-    gap: 12,
-  },
-  quickAccessTab: {
-    flex: 1,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickAccessText: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 8,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  listContainer: {
-    padding: 16,
-  },
-  hostelCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
     marginBottom: 16,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
   },
-  hostelHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 12,
-  },
-  hostelInfo: {
-    flex: 1,
-  },
-  hostelName: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  hostelAddress: {
-    fontSize: 12,
-    marginLeft: 4,
-  },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  statsRow: {
-    flexDirection: "row",
-    marginBottom: 12,
-    gap: 16,
-  },
-  statItem: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  statText: {
-    fontSize: 12,
-    marginLeft: 4,
-  },
-  occupancyRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "#f0f0f0",
-    marginBottom: 12,
-  },
-  occupancyItem: {
-    alignItems: "center",
-  },
-  occupancyLabel: {
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  occupancyValue: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  cardActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 6,
-  },
-  actionBtnText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-});
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
+  cardInfo: { flex: 1 },
+  hostelName: { fontSize: 18, fontWeight: '800', marginBottom: 4 },
+  locationContainer: { flexDirection: 'row', alignItems: 'center' },
+  locationText: { fontSize: 13, marginLeft: 4 },
+  statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
+  statusText: { fontSize: 11, fontWeight: '800' },
+  
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
+  statItem: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  statValue: { fontSize: 16, fontWeight: '700' },
+  statLabel: { fontSize: 11, fontWeight: '500' },
 
+  progressContainer: { marginTop: 4 },
+  progressLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  progressLabel: { fontSize: 12, fontWeight: '600' },
+  progressPercent: { fontSize: 12, fontWeight: '800' },
+  progressBarBg: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  progressBarFill: { height: '100%', borderRadius: 4 },
+
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyContainer: { alignItems: 'center', marginTop: 100 },
+  emptyText: { marginTop: 16, fontSize: 16, fontWeight: '500' },
+});

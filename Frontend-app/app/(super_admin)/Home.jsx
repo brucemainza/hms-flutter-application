@@ -1,5 +1,5 @@
 // app/(landlord)/Home.jsx
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Modal,
   TextInput,
   Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,38 +18,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
+import { getHostelBlocks, getLandlordApplications, getProfile } from "../lib/api";
+import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");
-
-const chartData = [
-  { month: "Jul", amount: 45000 },
-  { month: "Aug", amount: 52000 },
-  { month: "Sep", amount: 48000 },
-  { month: "Oct", amount: 61000 },
-  { month: "Nov", amount: 55000 },
-  { month: "Dec", amount: 67000 },
-];
-
-const tenants = [
-  { name: "Chanda Mwila", hostel: "Chalala Heights", status: "Paid for Dec", dueDate: "Dec 15, 2024" },
-  { name: "Thandiwe Phiri", hostel: "Kabulonga Student Lodge", status: "Pending Dec rent", dueDate: "Dec 1, 2024" },
-  { name: "Ruth Zulu", hostel: "Roma Park Boarding House", status: "Late payment", dueDate: "Dec 5, 2024" },
-];
-
-const damageReports = [
-  { hostel: "Chalala Heights", issue: "Broken window in Room 204", status: "Pending Review" },
-  { hostel: "Kabulonga Student Lodge", issue: "Leaking faucet in bathroom", status: "In Progress" },
-];
 
 export default function LandlordHome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { user } = useAuth();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedHostelForLink, setSelectedHostelForLink] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
   const [damageReportsOpen, setDamageReportsOpen] = useState(true);
+
+  // Data from backend
+  const [hostels, setHostels] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const generateLink = useCallback(() => {
     const link = `https://propertyhub.app/register?hostel=${selectedHostelForLink}`;
@@ -66,35 +57,126 @@ export default function LandlordHome() {
     return 'Good Evening';
   };
 
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [hostelRes, appsRes, profileRes] = await Promise.all([
+        getHostelBlocks().catch(() => ({ data: [] })),
+        getLandlordApplications().catch(() => ({ data: [] })),
+        getProfile().catch(() => null),
+      ]);
+      setHostels(hostelRes?.data || []);
+      setApplications(appsRes?.data || []);
+      setProfileData(profileRes?.data || null);
+    } catch (e) {
+      setError("Unable to load data. Please pull to refresh.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Derive simple metrics from applications
+  const stats = useMemo(() => {
+    const total = applications.length;
+    const pending = applications.filter((a) => (a.status || "").toLowerCase() === "pending").length;
+    const approved = applications.filter((a) => (a.status || "").toLowerCase() === "approved").length;
+    const rejected = applications.filter((a) => (a.status || "").toLowerCase() === "rejected").length;
+    return { total, pending, approved, rejected };
+  }, [applications]);
+
+  // Build last 6-month application counts for mini chart
+  const chartData = useMemo(() => {
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      months.push({ key, label: d.toLocaleString('default', { month: 'short' }), count: 0 });
+    }
+
+    applications.forEach((app) => {
+      const created = app.created_at || app.createdAt || app.submitted_at || app.submittedAt;
+      if (!created) return;
+      const d = new Date(created);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const target = months.find((m) => m.key === key);
+      if (target) target.count += 1;
+    });
+
+    const max = Math.max(1, ...months.map((m) => m.count));
+    return months.map((m) => ({ month: m.label, amount: m.count, pct: m.count / max }));
+  }, [applications]);
+
+  const recentApplications = useMemo(() => applications.slice(0, 5), [applications]);
+
+  const tenantDisplay = (app) => {
+    const name = app?.tenant_name || app?.applicant_name || app?.user?.name || app?.user?.email || "Tenant";
+    const hostel = app?.hostel_name || app?.hostel?.name || app?.hostel || "Hostel";
+    const status = (app?.status || "").replace(/_/g, ' ') || "Pending";
+    const submitted = app?.created_at || app?.createdAt || "";
+    return { name, hostel, status, submitted };
+  };
+
+  const userDisplayName =
+    profileData?.name ||
+    profileData?.full_name ||
+    user?.name ||
+    user?.full_name ||
+    user?.email ||
+    "Landlord";
+  const profilePictureUri = profileData?.profile_picture || user?.profile_picture;
+  const userInitials = userDisplayName
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* HEADER */}
       <View style={[styles.header, { paddingTop: insets.top + 15 }]}>
         <View>
           <Text style={[styles.greeting, { color: colors.textMuted }]}>{getGreeting()},</Text>
-          <Text style={[styles.userName, { color: colors.textDark }]}>John Doe</Text>
+          <Text style={[styles.userName, { color: colors.textDark }]}>{userDisplayName}</Text>
         </View>
         <View style={styles.headerRight}>
           <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]}>
             <Ionicons name="notifications-sharp" size={24} color={colors.textDark} />
             <View style={[styles.redDot, { borderColor: colors.background }]} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]}>
-            <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
-              <Text style={styles.profileInitial}>JD</Text>
-            </View>
+          <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/(super_admin)/Profile")}>
+            {profilePictureUri ? (
+              <Image source={{ uri: profilePictureUri }} style={styles.profileImage} />
+            ) : (
+              <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
+                <Text style={styles.profileInitial}>{userInitials}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
+        {loading && (
+          <Text style={{ color: colors.textMuted, textAlign: 'center', marginVertical: 12 }}>Loading...</Text>
+        )}
+        {error ? (
+          <Text style={{ color: '#ef4444', textAlign: 'center', marginVertical: 8 }}>{error}</Text>
+        ) : null}
         
         {/* STATS GRID - Expanded padding and border radius */}
         <View style={styles.grid}>
-          <StatCard label="Rent Collected" value="K 67,400" icon="cash-sharp" color={colors.primary} sub="This Month" />
-          <StatCard label="Outstanding" value="K 8,200" icon="trending-up-sharp" color="#ef4444" sub="2 tenants overdue" />
-          <StatCard label="Total Tenants" value="124" icon="people-sharp" color="#3b82f6" sub="Across all hostels" />
-          <StatCard label="Managed" value="4" icon="business-sharp" color="#10b981" sub="+ Add Hostel" />
+          <StatCard label="Applications" value={String(stats.total)} icon="cash-sharp" color={colors.primary} sub="Total received" />
+          <StatCard label="Pending" value={String(stats.pending)} icon="time-sharp" color="#f59e0b" sub="Awaiting review" />
+          <StatCard label="Approved" value={String(stats.approved)} icon="checkmark-done-sharp" color="#10b981" sub="Accepted" />
+          <StatCard label="Hostels" value={String(hostels.length)} icon="business-sharp" color="#3b82f6" sub="Managed" />
         </View>
 
         {/* ONBOARDING ACTION - Full Bleed Card */}
@@ -126,25 +208,19 @@ export default function LandlordHome() {
               </TouchableOpacity>
             </View>
             
-            <View style={{ marginBottom: 30, marginTop: 10 }}>
-              <ProgressBar label="Expected Rent" amount="K 75,600" progress={1} color={colors.border} />
-              <ProgressBar label="Collected Rent" amount="K 67,400" progress={0.89} color={colors.primary} />
-              <ProgressBar label="Outstanding Rent" amount="K 8,200" progress={0.11} color="#ef4444" />
-            </View>
-
-            <Text style={[styles.innerTitle, { color: colors.textDark }]}>Collection History (6 mo)</Text>
+            <Text style={[styles.innerTitle, { color: colors.textDark }]}>Applications (last 6 months)</Text>
             <View style={styles.chartWrapper}>
               {chartData.map((data, idx) => (
                 <View key={idx} style={styles.chartCol}>
                   <View style={styles.chartBarContainer}>
-                    <View 
+                    <View
                       style={[
-                        styles.chartBar, 
-                        { 
-                          height: (data.amount / 70000) * 100, 
-                          backgroundColor: idx === chartData.length - 1 ? colors.primary : colors.primary + "40" 
-                        }
-                      ]} 
+                        styles.chartBar,
+                        {
+                          height: Math.max(6, data.pct * 100),
+                          backgroundColor: idx === chartData.length - 1 ? colors.primary : colors.primary + "40",
+                        },
+                      ]}
                     />
                   </View>
                   <Text style={[styles.chartLabel, { color: colors.textMuted }]}>{data.month}</Text>
@@ -160,38 +236,37 @@ export default function LandlordHome() {
             <Text style={[styles.cardTitle, { color: colors.textDark }]}>Tenant Status</Text>
             <TouchableOpacity><Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text></TouchableOpacity>
           </View>
-          {tenants.map((t, i) => (
-            <View key={i} style={[styles.listItem, { backgroundColor: colors.card }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.listName, { color: colors.textDark }]}>{t.name}</Text>
-                <Text style={[styles.listSub, { color: colors.textMuted }]}>{t.hostel}</Text>
+          {recentApplications.length === 0 && (
+            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No applications yet.</Text>
+          )}
+          {recentApplications.map((app, i) => {
+            const t = tenantDisplay(app);
+            return (
+              <View key={i} style={[styles.listItem, { backgroundColor: colors.card }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.listName, { color: colors.textDark }]}>{t.name}</Text>
+                  <Text style={[styles.listSub, { color: colors.textMuted }]}>{t.hostel}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[styles.listStatus, { color: colors.primary }]}>{t.status}</Text>
+                  {t.submitted ? (
+                    <Text style={[styles.listSub, { color: colors.textMuted }]}>{new Date(t.submitted).toDateString()}</Text>
+                  ) : null}
+                </View>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[styles.listStatus, { color: colors.primary }]}>{t.status}</Text>
-                <Text style={[styles.listSub, { color: colors.textMuted }]}>{t.dueDate}</Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
 
-        {/* DAMAGE REPORTS */}
+        {/* DAMAGE REPORTS (none from backend) */}
         <View style={styles.sectionContainer}>
           <TouchableOpacity style={styles.sectionHeaderExpanded} onPress={() => setDamageReportsOpen(!damageReportsOpen)}>
             <Text style={[styles.cardTitle, { color: colors.textDark }]}>Recent Damage Reports</Text>
             <Ionicons name={damageReportsOpen ? "chevron-up" : "chevron-down"} size={22} color={colors.textMuted} />
           </TouchableOpacity>
-          
-          {damageReportsOpen && damageReports.map((r, i) => (
-            <View key={i} style={[styles.reportItem, { backgroundColor: colors.card, borderLeftColor: r.status === 'In Progress' ? colors.primary : '#f59e0b' }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.listName, { color: colors.textDark }]}>{r.hostel}</Text>
-                <Text style={[styles.listSub, { color: colors.textMuted }]}>{r.issue}</Text>
-              </View>
-              <View style={[styles.badge, { backgroundColor: r.status === 'In Progress' ? colors.primary + '15' : '#f59e0b15' }]}>
-                <Text style={[styles.badgeText, { color: r.status === 'In Progress' ? colors.primary : '#d97706' }]}>{r.status}</Text>
-              </View>
-            </View>
-          ))}
+          {damageReportsOpen && (
+            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
+          )}
         </View>
       </ScrollView>
 
@@ -267,6 +342,7 @@ const styles = StyleSheet.create({
   profileButton: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },
   profileAvatar: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   profileInitial: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  profileImage: { width: '100%', height: '100%' },
   redDot: { position: 'absolute', top: 14, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444', borderWidth: 2 },
   
   grid: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 10 },

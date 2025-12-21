@@ -1,282 +1,344 @@
 // app/(super_admin)/Profile.jsx
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal, RefreshControl } from "react-native";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-
-// Mock data - replace with actual API data
-const landlordProfile = {
-  name: "John Landlord",
-  email: "john.landlord@example.com",
-  phone: "+260 97 123 4567",
-  businessName: "Zangalume Hostels",
-  businessType: "Company",
-  address: "Lusaka, Zambia",
-  profileImage: null,
-};
-
-const menuItems = [
-  { id: "1", icon: "person-outline", label: "Personal Details", screen: "/(super_admin)/PersonalDetails" },
-  { id: "2", icon: "business-outline", label: "Business Details", screen: "/(super_admin)/BusinessDetails" },
-  { id: "3", icon: "notifications-outline", label: "Notifications", screen: "/(super_admin)/Notifications" },
-  { id: "4", icon: "help-circle-outline", label: "Help & Support", screen: "/(super_admin)/HelpSupport" },
-  { id: "5", icon: "settings-outline", label: "Settings", screen: "/(super_admin)/Settings" },
-];
+import QuickSettingsModal from "../../components/QuickSettingsModal";
+import { getProfile, logoutRequest, getHostelBlocks, getLandlordApplications } from "../lib/api";
 
 export default function Profile() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDarkMode, toggleTheme } = useTheme();
+
+  // State
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [profileData, setProfileData] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState({ hostels: 0, approved: 0, pending: 0 });
+  
+  const [quickSettingsVisible, setQuickSettingsVisible] = useState(false);
+  const [fullScreenImageVisible, setFullScreenImageVisible] = useState(false);
+
+  // Preference states (matching TTT style)
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [profileRes, hostelRes, appsRes] = await Promise.all([
+        getProfile().catch(() => null),
+        getHostelBlocks({ limit: 100 }).catch(() => ({ data: [] })),
+        getLandlordApplications().catch(() => ({ data: [] })),
+      ]);
+
+      // Profile
+      setProfileData(profileRes?.data || null);
+
+      // Hostels
+      const hostelsData = hostelRes?.data?.results || hostelRes?.data || [];
+      const hostelsCount = Array.isArray(hostelsData) ? hostelsData.length : 0;
+
+      // Applications
+      const appsData = Array.isArray(appsRes?.data) ? appsRes.data : [];
+      const approved = appsData.filter((a) => (a.status || "").toLowerCase() === "approved").length;
+      const pending = appsData.filter((a) => (a.status || "").toLowerCase() === "pending").length;
+      setStats({ hostels: hostelsCount, approved, pending });
+    } catch (e) {
+      setError("Unable to load profile. Pull to refresh.");
+    } finally {
+      setLoading(false);
+      if (refreshing) setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadData();
+    }, [])
+  );
+
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    loadData();
+  }, []);
 
   const handleLogout = () => {
-    // Implement logout logic
-    console.log("Logout");
-    router.replace("/Login");
+    Alert.alert("Confirm Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await logoutRequest();
+          } catch (_) {}
+          router.replace("/Login");
+        },
+      },
+    ]);
   };
+
+  const settingsItems = [
+    {
+      id: "personal",
+      title: "Personal Details",
+      subtitle: "Update your name and contact info",
+      type: "chevron",
+      icon: "person-outline",
+      action: () => router.push("/(super_admin)/PersonalDetails"),
+    },
+    {
+      id: "business",
+      title: "Business Details",
+      subtitle: "Manage your hostel information",
+      type: "chevron",
+      icon: "business-outline",
+      action: () => router.push("/(super_admin)/BusinessDetails"),
+    },
+    {
+      id: "notifications",
+      title: "Push Notifications",
+      subtitle: "Alerts for payments and bookings",
+      type: "toggle",
+      icon: "notifications-outline",
+      value: notificationsEnabled,
+      action: () => setNotificationsEnabled(!notificationsEnabled),
+    },
+    {
+      id: "darkMode",
+      title: "Dark Mode",
+      subtitle: "Switch theme appearance",
+      type: "toggle",
+      icon: isDarkMode ? "moon-outline" : "sunny-outline",
+      value: isDarkMode,
+      action: toggleTheme,
+    },
+  ];
+
+  const supportItems = [
+    { id: "help", title: "Help Center", icon: "help-circle-outline", action: () => {} },
+    { id: "privacy", title: "Privacy & Security", icon: "shield-checkmark-outline", action: () => {} },
+  ];
+
+  const renderSettingsItem = (item) => (
+    <TouchableOpacity
+      key={item.id}
+      style={[styles.settingsItem, { backgroundColor: colors.card }]}
+      onPress={() => item.type !== "toggle" && item.action()}
+      activeOpacity={item.type === "toggle" ? 1 : 0.7}
+    >
+      <View style={[styles.itemIconContainer, { backgroundColor: colors.primary + '15' }]}>
+         <Ionicons name={item.icon} size={20} color={colors.primary} />
+      </View>
+      <View style={styles.settingsItemLeft}>
+        <Text style={[styles.settingsTitle, { color: colors.textDark }]}>{item.title}</Text>
+        <Text style={[styles.settingsSubtitle, { color: colors.textMuted }]} numberOfLines={1}>{item.subtitle}</Text>
+      </View>
+      <View style={styles.settingsItemRight}>
+        {item.type === "toggle" ? (
+          <Switch
+            value={item.value}
+            onValueChange={item.action}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={isDarkMode ? colors.inputBackground : "#fff"}
+          />
+        ) : (
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+
+  const displayName = profileData?.name || profileData?.full_name || "User";
+  const businessName = profileData?.businessName || profileData?.company || profileData?.hostel_name || "";
+  const profilePictureUri = profileData?.profile_picture || null;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textDark }]}>Profile</Text>
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <Text style={[styles.headerTitle, { color: colors.textDark }]}>Profile</Text>
+        <TouchableOpacity style={styles.settingsButton} onPress={() => setQuickSettingsVisible(true)}>
+          <Ionicons name="cog-outline" size={24} color={colors.textDark} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: 100 + insets.bottom, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.card}
+          />
+        }
       >
-        {/* Profile Section */}
-        <View style={[styles.profileSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.profileHeader}>
-            {landlordProfile.profileImage ? (
-              <Image
-                source={{ uri: landlordProfile.profileImage }}
-                style={[styles.profileImage, { borderColor: colors.primary }]}
-              />
-            ) : (
-              <View style={[styles.profileImagePlaceholder, { backgroundColor: colors.primary + "20" }]}>
-                <Ionicons name="person" size={40} color={colors.primary} />
-              </View>
-            )}
-            <TouchableOpacity
-              style={[styles.editImageButton, { backgroundColor: colors.primary }]}
-              onPress={() => console.log("Edit profile image")}
-            >
-              <Ionicons name="camera" size={16} color="#fff" />
-            </TouchableOpacity>
+        {loading && (
+          <View style={{ alignItems: 'center', marginVertical: 16 }}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={{ color: colors.textMuted, marginTop: 8 }}>Loading profile...</Text>
           </View>
-
-          <Text style={[styles.profileName, { color: colors.textDark }]}>{landlordProfile.name}</Text>
-          <Text style={[styles.profileEmail, { color: colors.textMuted }]}>{landlordProfile.email}</Text>
-          <Text style={[styles.profilePhone, { color: colors.textMuted }]}>{landlordProfile.phone}</Text>
-
-          <View style={[styles.businessBadge, { backgroundColor: colors.primary + "20" }]}>
-            <Ionicons name="business" size={16} color={colors.primary} />
-            <Text style={[styles.businessText, { color: colors.primary }]}>
-              {landlordProfile.businessName}
-            </Text>
+        )}
+        {error ? (
+          <Text style={{ color: '#ef4444', textAlign: 'center', marginBottom: 12 }}>{error}</Text>
+        ) : null}
+        {/* Profile Header Card */}
+        <View style={[styles.profileHeaderCard, { backgroundColor: colors.card }]}>
+          <View style={styles.profileHeaderContent}>
+            <View style={[styles.avatarContainer, { backgroundColor: colors.primary }]}>
+              {profilePictureUri ? (
+                <TouchableOpacity onPress={() => setFullScreenImageVisible(true)}>
+                  <Image source={{ uri: profilePictureUri }} style={styles.profileImage} />
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.avatarInitial}>{displayName[0]?.toUpperCase() || "U"}</Text>
+              )}
+            </View>
+            <View style={styles.profileInfo}>
+              <Text style={[styles.profileName, { color: colors.textDark }]}>{displayName}</Text>
+              {!!businessName && (
+                <View style={[styles.businessBadge, { backgroundColor: colors.primary + "15" }]}>
+                  <Text style={[styles.profileStatus, { color: colors.primary, fontWeight: '700' }]}>
+                    {businessName}
+                  </Text>
+                </View>
+              )}
+              <Text style={[styles.profileStatus, { color: colors.textMuted, marginTop: 4 }]}>{profileData?.email || ""}</Text>
+            </View>
           </View>
+          <TouchableOpacity
+            style={[styles.editProfileButton, { backgroundColor: colors.inputBackground }]}
+            onPress={() => console.log("Edit Profile")}
+          >
+            <Ionicons name="create-outline" size={16} color={colors.primary} />
+            <Text style={[styles.editProfileButtonText, { color: colors.primary }]}>Edit Profile</Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Quick Stats */}
-        <View style={styles.statsContainer}>
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="business-outline" size={24} color={colors.primary} />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>5</Text>
+        {/* Live Stats Row */}
+        <View style={styles.statsRow}>
+          <View style={[styles.miniStat, { backgroundColor: colors.card }]}>
+            <Text style={[styles.statValue, { color: colors.textDark }]}>{stats.hostels}</Text>
             <Text style={[styles.statLabel, { color: colors.textMuted }]}>Hostels</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="bed-outline" size={24} color="#10b981" />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>120</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Bedspaces</Text>
+          <View style={[styles.miniStat, { backgroundColor: colors.card }]}>
+            <Text style={[styles.statValue, { color: colors.textDark }]}>{stats.approved}</Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Approved</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="people-outline" size={24} color="#f59e0b" />
-            <Text style={[styles.statNumber, { color: colors.textDark }]}>85</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Tenants</Text>
+          <View style={[styles.miniStat, { backgroundColor: colors.card }]}>
+            <Text style={[styles.statValue, { color: colors.textDark }]}>{stats.pending}</Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Pending</Text>
           </View>
         </View>
 
-        {/* Menu Items */}
-        <View style={styles.menuSection}>
-          {menuItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.menuItem, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => router.push(item.screen)}
-            >
-              <View style={styles.menuItemLeft}>
-                <View style={[styles.menuIcon, { backgroundColor: colors.primary + "20" }]}>
-                  <Ionicons name={item.icon} size={20} color={colors.primary} />
+        {/* Settings Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Account Settings</Text>
+          <View style={styles.listGap}>{settingsItems.map(renderSettingsItem)}</View>
+        </View>
+
+        {/* Support Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Support & Legal</Text>
+          <View style={styles.listGap}>
+            {supportItems.map((item) => (
+              <TouchableOpacity key={item.id} style={[styles.supportItem, { backgroundColor: colors.card }]} onPress={item.action}>
+                <View style={styles.supportItemLeft}>
+                  <View style={[styles.itemIconContainer, { backgroundColor: colors.inputBackground }]}>
+                    <Ionicons name={item.icon} size={20} color={colors.textDark} />
+                  </View>
+                  <Text style={[styles.supportText, { color: colors.textDark }]}>{item.title}</Text>
                 </View>
-                <Text style={[styles.menuLabel, { color: colors.textDark }]}>{item.label}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-            </TouchableOpacity>
-          ))}
+                <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         {/* Logout Button */}
-        <TouchableOpacity
-          style={[styles.logoutButton, { backgroundColor: "#ef444420", borderColor: "#ef4444" }]}
-          onPress={handleLogout}
-        >
-          <Ionicons name="log-out-outline" size={20} color="#ef4444" />
-          <Text style={[styles.logoutText, { color: "#ef4444" }]}>Logout</Text>
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <Ionicons name="log-out-outline" size={20} color="#fff" />
+          <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
+
+        <View style={styles.versionContainer}>
+          <Text style={[styles.versionText, { color: colors.textMuted }]}>Hostel Management System v1.0.0</Text>
+          <Text style={[styles.copyrightText, { color: colors.textMuted }]}>© 2025 GladTidings Software Ltd. All rights reserved.</Text>
+        </View>
       </ScrollView>
 
       <LandlordBottomNav />
+
+      {/* Reusing existing QuickSettingsModal if registered */}
+      <QuickSettingsModal
+        visible={quickSettingsVisible}
+        onClose={() => setQuickSettingsVisible(false)}
+        settings={{ notificationsEnabled }}
+        onSettingChange={(id, val) => id === 'notifications' && setNotificationsEnabled(val)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  profileSection: {
-    marginHorizontal: 16,
-    marginBottom: 24,
-    borderRadius: 12,
-    padding: 20,
-    alignItems: "center",
-    borderWidth: 1,
-  },
-  profileHeader: {
-    position: "relative",
-    marginBottom: 16,
-  },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 3,
-  },
-  profileImagePlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  editImageButton: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 3,
-    borderColor: "#fff",
-  },
-  profileName: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  profileEmail: {
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  profilePhone: {
-    fontSize: 14,
-    marginBottom: 12,
-  },
-  businessBadge: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    gap: 6,
-  },
-  businessText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  statsContainer: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    marginBottom: 24,
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: "700",
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-  },
-  menuSection: {
-    paddingHorizontal: 16,
-    marginBottom: 24,
-  },
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-  },
-  menuItemLeft: {
-    flexDirection: "row",
     alignItems: "center",
-    flex: 1,
-  },
-  menuIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  menuLabel: {
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  logoutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginHorizontal: 16,
-    marginBottom: 24,
+    paddingHorizontal: 20,
     paddingVertical: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 8,
   },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: "600",
+  headerTitle: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
+  settingsButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+  scrollView: { flex: 1 },
+  profileHeaderCard: {
+    marginBottom: 20,
+    borderRadius: 20,
+    padding: 20,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    gap: 16,
   },
+  profileHeaderContent: { flexDirection: "row", alignItems: "center" },
+  avatarContainer: { width: 70, height: 70, borderRadius: 35, justifyContent: "center", alignItems: "center", marginRight: 16 },
+  avatarInitial: { fontSize: 24, fontWeight: "700", color: '#fff' },
+  profileImage: { width: 70, height: 70, borderRadius: 35 },
+  profileInfo: { flex: 1 },
+  profileName: { fontSize: 20, fontWeight: "800", marginBottom: 4 },
+  businessBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  profileStatus: { fontSize: 13 },
+  editProfileButton: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 20, alignSelf: "flex-start", gap: 4 },
+  editProfileButtonText: { fontSize: 14, fontWeight: "700" },
+  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  miniStat: { flex: 1, padding: 12, borderRadius: 16, alignItems: 'center', elevation: 1 },
+  statValue: { fontSize: 18, fontWeight: '800' },
+  statLabel: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  section: { marginBottom: 24 },
+  sectionTitle: { fontSize: 16, fontWeight: "700", marginBottom: 12, paddingHorizontal: 4 },
+  listGap: { gap: 10 },
+  settingsItem: { flexDirection: "row", alignItems: "center", borderRadius: 16, padding: 16, elevation: 2, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4 },
+  itemIconContainer: { width: 40, height: 40, borderRadius: 12, justifyContent: "center", alignItems: "center", marginRight: 12 },
+  settingsItemLeft: { flex: 1 },
+  settingsTitle: { fontSize: 16, fontWeight: "700" },
+  settingsSubtitle: { fontSize: 12 },
+  supportItem: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderRadius: 16, padding: 16, elevation: 2 },
+  supportItemLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
+  supportText: { fontSize: 16, fontWeight: "700", marginLeft: 12 },
+  logoutButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 16, padding: 18, backgroundColor: "#ef4444", gap: 8, elevation: 4, shadowColor: "#ef4444", shadowOpacity: 0.3, shadowRadius: 8 },
+  logoutText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  versionContainer: { alignItems: "center", paddingVertical: 20 },
+  versionText: { fontSize: 13, fontWeight: "500" },
 });
