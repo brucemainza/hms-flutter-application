@@ -40,4 +40,9 @@ urlpatterns = [
     path('api/auth/password-change/', ChangePasswordView.as_view(), name='password_change'),
     path('api/auth/password-reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
     path('api/auth/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+
+    # Wishlist endpoints
+    path('api/wishlist/', WishlistListView.as_view(), name='wishlist_list'),
+    path('api/wishlist/add/', WishlistAddView.as_view(), name='wishlist_add'),
+    path('api/wishlist/remove/', WishlistRemoveView.as_view(), name='wishlist_remove'),
 ]

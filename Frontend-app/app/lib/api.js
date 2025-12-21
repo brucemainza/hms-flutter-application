@@ -457,7 +457,7 @@ export function getHostelBlocks(filters = {}) {
 
 export function createHostelBlock(formData) {
   // formData is a FormData object with files; use multipart/form-data
-  return client.post("/api/hostel_blocks/", formData, {
+  return client.post("/api/hostel_blocks/create/", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
@@ -562,6 +562,19 @@ export function finalizeContract(contractId) {
 
 export function payContract(contractId, payload) {
   return client.post(`/apply/contracts/${contractId}/pay/`, payload);
+}
+
+// Wishlist endpoints
+export function getWishlist() {
+  return client.get('/api/wishlist/');
+}
+
+export function addToWishlist(blockId) {
+  return client.post('/api/wishlist/add/', { block_id: blockId });
+}
+
+export function removeFromWishlist(blockId) {
+  return client.post('/api/wishlist/remove/', { block_id: blockId });
 }
 
 export default client;

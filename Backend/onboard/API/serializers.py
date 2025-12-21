@@ -191,9 +191,9 @@ class HostelBlockSerializer(serializers.ModelSerializer):
             "id", "name", "location", "room_count", "gender_policy",
             "landlord", "hostel_images", "hostel_features", "hostel_feature_tags",
             "caretaker_name", "caretaker_phone", "proof_of_ownership", "hostel_terms",
-            "rules", "created_at", "updated_at"
+            "rules"
         ]
-        read_only_fields = ['id', 'landlord', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'landlord']
 
     def validate_name(self, value):
         if HostelBlock.objects.filter(name=value).exists():

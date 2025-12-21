@@ -1244,7 +1244,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     justifyContent: "center",
-    alignItems: "center",
+    right: 20,
   },
   section: {
     marginBottom: 24,

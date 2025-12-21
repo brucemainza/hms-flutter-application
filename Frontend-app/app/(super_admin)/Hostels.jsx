@@ -48,7 +48,9 @@ export default function Hostels() {
   };
 
   const renderHostelCard = ({ item }) => {
-    const occupancyRate = item.total_beds > 0 ? (item.occupied_beds / item.total_beds) : 0;
+    const totalBedspaces = item.total_bedspaces || item.bedspace_count || 0;
+    const occupiedBedspaces = totalBedspaces - (item.available_bedspaces || 0);
+    const occupancyRate = totalBedspaces > 0 ? (occupiedBedspaces / totalBedspaces) : 0;
     
     return (
       <TouchableOpacity 
@@ -57,28 +59,28 @@ export default function Hostels() {
         activeOpacity={0.7}
       >
         {/* Card Header */}
-        <div style={styles.cardHeader}>
+        <View style={styles.cardHeader}>
           <View style={styles.cardInfo}>
             <Text style={[styles.hostelName, { color: colors.textDark }]}>{item.name}</Text>
             <View style={styles.locationContainer}>
               <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-              <Text style={[styles.locationText, { color: colors.textMuted }]}>{item.address || "No address set"}</Text>
+              <Text style={[styles.locationText, { color: colors.textMuted }]}>{item.location || "No location set"}</Text>
             </View>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: colors.primary + '15' }]}>
             <Text style={[styles.statusText, { color: colors.primary }]}>Active</Text>
           </View>
-        </div>
+        </View>
 
         {/* Stats Row */}
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
             <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
-              <Ionicons name="bed-outline" size={18} color={colors.primary} />
+              <Ionicons name="door-outline" size={18} color={colors.primary} />
             </View>
             <View>
-              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.total_beds}</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Total Beds</Text>
+              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.room_count || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Rooms</Text>
             </View>
           </View>
 
@@ -87,8 +89,8 @@ export default function Hostels() {
               <Ionicons name="people-outline" size={18} color="#10b981" />
             </View>
             <View>
-              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.occupied_beds}</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Occupied</Text>
+              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.available_bedspaces || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Available</Text>
             </View>
           </View>
         </View>

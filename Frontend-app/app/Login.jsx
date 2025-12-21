@@ -83,7 +83,7 @@ export default function Login() {
     // Basic validation
     if (!email || !password) {
       console.log("❌ Validation failed: Missing credentials");
-      Alert.alert("Error", "Please enter both email and password");
+      Alert.alert("Error: Missing Information", "Please enter both your email address and password to continue.");
       return;
     }
 
@@ -239,7 +239,7 @@ export default function Login() {
         },
         eyeIcon: {
           position: "absolute",
-          right: 5,
+          right: 10,
           padding: 3,
           top: 10,
         },

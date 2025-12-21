@@ -148,7 +148,7 @@ export default function LandlordHome() {
         </View>
         <View style={styles.headerRight}>
           <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]}>
-            <Ionicons name="notifications-sharp" size={24} color={colors.textDark} />
+            <Ionicons name="notifications-sharp" size={24} color={colors.primary} />
             <View style={[styles.redDot, { borderColor: colors.background }]} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/(super_admin)/Profile")}>
@@ -185,7 +185,7 @@ export default function LandlordHome() {
             <Text style={styles.actionTitle}>Onboard Existing Tenants</Text>
             <Text style={styles.actionDesc}>Generate registration links for your tenants to create accounts instantly.</Text>
             <TouchableOpacity style={styles.actionBtn} onPress={() => setModalOpen(true)}>
-              <Ionicons name="add-circle-outline" size={20} color="#4F46E5" />
+              <Ionicons name="add-circle" size={22} color="#4F46E5" />
               <Text style={styles.actionBtnText}>Generate Tenant Link</Text>
             </TouchableOpacity>
           </LinearGradient>
@@ -204,7 +204,7 @@ export default function LandlordHome() {
                 onPress={() => router.push("/RentOverview")}
               >
                 <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Detailed View</Text>
-                <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+                <Ionicons name="arrow-forward-circle" size={18} color={colors.primary} />
               </TouchableOpacity>
             </View>
             
@@ -277,7 +277,7 @@ export default function LandlordHome() {
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.textDark }]}>Generate Link</Text>
               <TouchableOpacity onPress={() => { setModalOpen(false); setGeneratedLink(""); }}>
-                <Ionicons name="close" size={28} color={colors.textDark} />
+                <Ionicons name="close-circle" size={28} color={colors.primary} />
               </TouchableOpacity>
             </View>
             <Text style={[styles.label, { color: colors.textMuted, marginBottom: 12 }]}>Hostel Identifier</Text>
@@ -310,7 +310,7 @@ function StatCard({ label, value, icon, color, sub }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.statCard, { backgroundColor: colors.card }]}>
-      <View style={styles.statTop}><Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text><Ionicons name={icon} size={16} color={colors.textMuted} /></View>
+      <View style={styles.statTop}><Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text><Ionicons name={icon} size={20} color={color} /></View>
       <Text style={[styles.statValue, { color: colors.textDark }]}>{value}</Text>
       <Text style={[styles.statSub, { color: colors.textMuted }]}>{sub}</Text>
     </View>

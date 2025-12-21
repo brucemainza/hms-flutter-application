@@ -12,6 +12,7 @@ import {
   Keyboard, // Added for Modal
   ScrollView, // Added for Modal
   ActivityIndicator, // Added for loading state
+  Image, // Added for hostel images
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,19 +31,15 @@ const filterStatusOptions = [
 
 // Helper to calculate bedspace status and availability
 function calculateBedspaceStatus(hostel) {
-  if (!hostel.bedspaces || hostel.bedspaces.length === 0) {
-    return { bedspaceStatus: "full", availableBeds: 0 };
-  }
+  const availableBeds = hostel.available_bedspaces || 0;
+  const hasVacancy = hostel.has_vacancy || availableBeds > 0;
   
-  const available = hostel.bedspaces.filter(b => b.is_available).length;
-  const total = hostel.bedspaces.length;
-  
-  if (available === 0) {
+  if (!hasVacancy || availableBeds === 0) {
     return { bedspaceStatus: "full", availableBeds: 0 };
-  } else if (available < total / 2) {
-    return { bedspaceStatus: "limited", availableBeds: available };
+  } else if (availableBeds < 5) {
+    return { bedspaceStatus: "limited", availableBeds: availableBeds };
   } else {
-    return { bedspaceStatus: "available", availableBeds: available };
+    return { bedspaceStatus: "available", availableBeds: availableBeds };
   }
 }
 
@@ -79,12 +76,13 @@ export default function Search() {
         return {
           id: block.id,
           name: block.name || "Unknown Hostel",
-          price: block.price_per_semester ? `K ${block.price_per_semester}` : "N/A",
-          beds: block.room_count ?.length || 0,
+          price: block.min_price ? `K ${block.min_price}` : "N/A",
+          beds: block.room_count || 0,
           availableBeds: availableBeds,
-          rating: block.rating || 0,
-          reviews: block.reviews_count || 0,
+          rating: 0, // Not available from backend
+          reviews: 0, // Not available from backend
           bedspaceStatus: bedspaceStatus,
+          image: Array.isArray(block.hostel_images) && block.hostel_images.length > 0 ? block.hostel_images[0] : null,
         };
       });
       
@@ -188,7 +186,7 @@ export default function Search() {
           style={[styles.notificationButton, { backgroundColor: colors.card }]}
           onPress={() => console.log("Notifications pressed")}
         >
-          <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
+          <Ionicons name="notifications-outline" size={24} color={colors.primary} />
           <View style={[styles.redDot, { borderColor: colors.background }]} />
         </TouchableOpacity>
       </View>
@@ -246,11 +244,15 @@ export default function Search() {
                   styles.card,
                   { backgroundColor: colors.card, borderColor: colors.border }
               ]}
-              onPress={() => router.push("/Searchview")} // Kept original nav target
+              onPress={() => router.push({ pathname: "/(tenant)/Searchview", params: { id: item.id, min_price: item.price || '', available_bedspaces: item.availableBeds || 0 } })}
             >
               {/* Image Placeholder */}
               <View style={[styles.imagePlaceholder, { backgroundColor: colors.inputBackground }]}>
-                <Ionicons name="images-outline" size={24} color={colors.textMuted} />
+                {item.image ? (
+                  <Image source={{ uri: item.image }} style={styles.hostelImage} resizeMode="cover" />
+                ) : (
+                  <Ionicons name="images-outline" size={24} color={colors.textMuted} />
+                )}
               </View>
               
               {/* Price and Availability */}
@@ -393,6 +395,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
+    overflow: 'hidden',
+  },
+  hostelImage: {
+    width: '100%',
+    height: '100%',
   },
   priceRow: {
     flexDirection: "row",

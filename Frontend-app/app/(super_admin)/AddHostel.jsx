@@ -22,6 +22,11 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { createHostelBlock } from "../lib/api"; 
 
 const GENDER_OPTIONS = ["Male", "Female", "Co-boarding"];
+const GENDER_MAPPING = {
+  "Male": "male",
+  "Female": "female",
+  "Co-boarding": "co",
+};
 
 // FIX: SectionCard moved OUTSIDE the main component to prevent re-rendering issues
 const SectionCard = ({ title, icon, children, colors }) => (
@@ -143,14 +148,15 @@ export default function AddHostel() {
       fd.append("location", formData.location);
       fd.append("room_count", parseInt(formData.room_count, 10));
       fd.append("bedspace_count", parseInt(formData.bedspace_count, 10));
-      if (formData.gender_policy) fd.append("gender_policy", formData.gender_policy);
+      if (formData.gender_policy) fd.append("gender_policy", GENDER_MAPPING[formData.gender_policy]);
       if (formData.hostel_features) fd.append("hostel_features", formData.hostel_features);
       if (formData.caretaker_name) fd.append("caretaker_name", formData.caretaker_name);
       if (formData.caretaker_phone) fd.append("caretaker_phone", formData.caretaker_phone);
 
       // Add array fields as JSON
       if (hostel_features_tags.length > 0) {
-        fd.append("hostel_features_tags", JSON.stringify(hostel_features_tags));
+        // Backend expects key "hostel_feature_tags" (singular "feature")
+        fd.append("hostel_feature_tags", JSON.stringify(hostel_features_tags));
       }
       const filteredRules = rules.filter(r => r.trim() !== "");
       if (filteredRules.length > 0) {
@@ -161,16 +167,10 @@ export default function AddHostel() {
         fd.append("hostel_terms", JSON.stringify(filteredTerms));
       }
 
-      // Add hostel images
-      hostel_images.forEach((uri, index) => {
-        const filename = uri.split('/').pop() || `image_${index}.jpg`;
-        const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
-        fd.append("hostel_images", {
-          uri: uri,
-          name: filename,
-          type: type,
-        });
-      });
+      // Add hostel images as JSON (store file paths/URIs)
+      if (hostel_images.length > 0) {
+        fd.append("hostel_images", JSON.stringify(hostel_images));
+      }
 
       // Add proof of ownership documents
       proof_of_ownership.forEach((doc, index) => {
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   
   dropdown: {
     position: 'absolute',
-    top: 90,
+    top: 220,
     right: 0,
     width: '48%',
     borderWidth: 1,

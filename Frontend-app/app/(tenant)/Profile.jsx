@@ -190,7 +190,7 @@ export default function Profile() {
     },
     {
       id: "about",
-      title: "About HostelHub",
+      title: "About HMS",
       icon: "information-circle-outline",
       action: () => console.log("About"),
     },
