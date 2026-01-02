@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from dotenv import load_dotenv
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -32,6 +33,12 @@ SECRET_KEY = 'django-insecure-fyov1s6+8py9_$cj4i*i)l*)2p@@+j)(it*%xz5l9etg3tdpr$
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
+
+# from the .env file
+load_dotenv(os.path.join(BASE_DIR, '.env'))
+
+AI_API_KEY = os.getenv('AI_API_KEY')
+AI_ENABLED = os.getenv('AI_ENABLED', 'false').lower() == 'true'
 
 ALLOWED_HOSTS = [
     "localhost",

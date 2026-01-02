@@ -3,10 +3,12 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.apps import apps
-# import existing bedspace model and assignment service
-from onboard.models import Bedspace
-from onboard.service import assign_bedspace_to_user
 from datetime import datetime, time, timedelta
+
+# MVP NOTE: Room & Bedspace models are commented out in onboard/models.py
+# The following imports are disabled for MVP - simple bedspace tracking at block level instead
+# from onboard.models import Bedspace
+# from onboard.service import assign_bedspace_to_user
 
 User = settings.AUTH_USER_MODEL
 
@@ -57,14 +59,17 @@ class Application(models.Model):
             models.Index(fields=['block', 'status']), # For landlord's block applications
         ]
 
-    def clean(self):
-        # Prevent applicant applying if they already have an assigned bedspace (Occupying a bedspace)
-        BedspaceModel = apps.get_model('onboard', 'Bedspace')
-        # Use occupant_id to avoid accidental object comparison and make intent explicit
-        if BedspaceModel.objects.filter(occupant_id=self.applicant.pk).exists():
-            raise ValidationError({"Applicant": "Applicant already occupies a bedspace and cannot apply."})
-        
-        return super().clean()
+    # MVP NOTE: clean() method commented out - Bedspace model not available
+    # Re-enable when Room/Bedspace models are uncommented in onboard/models.py
+    # def clean(self):
+    #     # Prevent applicant applying if they already have an assigned bedspace (Occupying a bedspace)
+    #     BedspaceModel = apps.get_model('onboard', 'Bedspace')
+    #     # Use occupant_id to avoid accidental object comparison and make intent explicit
+    #     if BedspaceModel.objects.filter(occupant_id=self.applicant.pk).exists():
+    #         raise ValidationError({"Applicant": "Applicant already occupies a bedspace and cannot apply."})
+    #     
+    #     return super().clean()
+    pass
     
     def offer(self, by_user, accept_deadline):
         """
@@ -189,7 +194,8 @@ class Contract(models.Model):
     payment_made = models.BooleanField(default=False)
     payment_deadline = models.DateTimeField(null=True, blank=True)
     # store assigned room (nullable until assignment)
-    room = models.ForeignKey('onboard.Room', null=True, blank=True, on_delete=models.SET_NULL, related_name='contracts_assigned')
+    # COMMENTED OUT FOR MVP - Room assignment handled manually by caretaker for now
+    # room = models.ForeignKey('onboard.Room', null=True, blank=True, on_delete=models.SET_NULL, related_name='contracts_assigned')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -213,10 +219,70 @@ class Contract(models.Model):
                         raise ValidationError("Cannot modify an immutable contract.")
         return super().clean()
     
-    def finalize_and_assign(self, by_user):
+    # MVP NOTE: finalize_and_assign() commented out - Room/Bedspace models not available
+    # For MVP, bedspace assignment is handled manually by caretaker
+    # Re-enable when Room/Bedspace models are uncommented in onboard/models.py
+    #
+    # def finalize_and_assign(self, by_user):
+    #     """
+    #     Finalize contract (after signed_document uploaded): assign room/bedspace atomically.
+    #     Marks immutable after assignment.
+    #     """
+    #     if self.application.applicant_id != by_user.pk:
+    #         raise ValidationError("Only applicant can finalize contract.")
+    #     if self.immutable:
+    #         raise ValidationError("Contract already finalized.")
+    #     if not self.signature_image:
+    #         raise ValidationError("Applicant signature is required to finalize contract.")
+    #     if not self.signed_document:
+    #         raise ValidationError("Signed document required before finalization.")
+    #     if not self.signed_document:
+    #         raise ValidationError("Signed document PDF must be generated before finalization.")
+    #     if not self.start_date or not self.end_date:
+    #         raise ValidationError("Contract must have valid start and end dates before finalization.")
+    #     if self.start_date >= self.end_date:
+    #         raise ValidationError("Start date must be before end date.")
+    #
+    #     RoomModel = apps.get_model('onboard', 'Room')
+    #     from onboard.service import assign_bedspace_to_user
+    #
+    #     with transaction.atomic():
+    #         rooms = RoomModel.objects.select_for_update().filter(block=self.application.block).order_by('id').prefetch_related('bedspaces')
+    #         bed = None
+    #         for room in rooms:
+    #             bed = room.bedspaces.filter(occupant__isnull=True).first()
+    #             if bed:
+    #                 break
+    #         if not bed:
+    #             raise ValidationError("No available bedspace in block.")
+    #         
+    #         try:
+    #             assign_bedspace_to_user(bed.pk, self.application.applicant)
+    #         except Exception as exc:
+    #             raise ValidationError(f"Failed to assign bedspace: {str(exc)}")
+    #         
+    #         if self.start_date:
+    #             from datetime import timedelta
+    #             self.payment_deadline = timezone.make_aware(
+    #                 timezone.datetime.combine(self.start_date - timedelta(days=3), timezone.datetime.min.time())
+    #             )
+    #         
+    #         self.room = bed.room
+    #         self.immutable = True
+    #         self.save(update_fields=['room', 'immutable', 'payment_deadline'])
+    #
+    #     import logging
+    #     logger = logging.getLogger(__name__)
+    #     logger.info(
+    #         f"Contract {self.id} finalized: User {self.application.applicant.email}"
+    #         f" assigned to Room {self.room.room_number}, Bedspace {bed.bed_number}."
+    #     )
+    #     return self
+    
+    def finalize(self, by_user):
         """
-        Finalize contract (after signed_document uploaded): assign room/bedspace atomically.
-        Marks immutable after assignment.
+        MVP version: Finalize contract without automatic room/bedspace assignment.
+        Room assignment is handled manually by caretaker.
         """
         if self.application.applicant_id != by_user.pk:
             raise ValidationError("Only applicant can finalize contract.")
@@ -226,97 +292,52 @@ class Contract(models.Model):
             raise ValidationError("Applicant signature is required to finalize contract.")
         if not self.signed_document:
             raise ValidationError("Signed document required before finalization.")
-        if not self.signed_document:
-            raise ValidationError("Signed document PDF must be generated before finalization.")
         if not self.start_date or not self.end_date:
             raise ValidationError("Contract must have valid start and end dates before finalization.")
         if self.start_date >= self.end_date:
             raise ValidationError("Start date must be before end date.")
 
-        RoomModel = apps.get_model('onboard', 'Room')
-        # a DB transaction and SELECT FOR UPDATE to avoid race conditions.
-        # The assign_bedspace_to_user service should itself be atomic; if unavailable, we assign here safely.
-        from onboard.service import assign_bedspace_to_user # service should lock/update bedspace atomically.
-
         with transaction.atomic():
-            rooms = RoomModel.objects.select_for_update().filter(block=self.application.block).order_by('id').prefetch_related('bedspaces')
-            bed = None
-            for room in rooms:
-                bed = room.bedspaces.filter(occupant__isnull=True).first()
-                if bed:
-                    break
-            if not bed:
+            # Decrement available bedspaces at block level
+            block = self.application.block
+            if not block.decrement_bedspace():
                 raise ValidationError("No available bedspace in block.")
             
-            # Prefer calling service to perfor, assignment; service sholuld set bed.occupant and save.
-            # If the service expects bed.pk, pass that; adjust if your service signature differs.
-            try:
-                assign_bedspace_to_user(bed.pk, self.application.applicant)
-            except Exception as exc:
-                # bubble validation-friendly error
-                raise ValidationError(f"Failed to assign bedspace: {str(exc)}")
-            
-            # Set payment deadline: 3 days before start_date.
+            # Set payment deadline: 3 days before start_date
             if self.start_date:
-                from datetime import timedelta
                 self.payment_deadline = timezone.make_aware(
                     timezone.datetime.combine(self.start_date - timedelta(days=3), timezone.datetime.min.time())
                 )
             
-            # Record assigned room, mark finalized and immutable
-            self.room = bed.room
             self.immutable = True
-            self.save(update_fields=['room', 'immutable', 'payment_deadline'])
+            self.save(update_fields=['immutable', 'payment_deadline'])
 
-        # Log successful assignment
         import logging
         logger = logging.getLogger(__name__)
         logger.info(
-            f"Contract {self.id} finalized: User {self.application.applicant.email}"
-            f" assigned to Room {self.room.room_number}, Bedspace {bed.bed_number}."
+            f"Contract {self.id} finalized: User {self.application.applicant.email} "
+            f"reserved a bedspace at {block.name}."
         )
         return self
     
     def check_payment_expiry(self):
         """
-        Check if payment deadline passed. If so, mark contract as expired and free the assigned bedspace.
+        MVP version: Check if payment deadline passed. If so, mark contract as expired 
+        and increment available bedspaces at block level.
         Should be called by a periodic task (Celery beat).
         """
         if self.payment_made or not self.immutable:
             return
         if self.payment_deadline and timezone.now() > self.payment_deadline:
-            # Free the bedspace
-            if self.room:
-                bed = self.room.bedspaces.filter(occupant=self.application.applicant).first()
-                if bed:
-                    bed.occupant = None
-                    bed.save()
-            # Cancel application
-            self.application.status = STATUS_EXPIRED
-            self.application.processed_at = timezone.now()
-            self.application.save(update_fields=["status", "processed_at"])
-            # TODO: Send notification
-        return self
-    
-    def check_payment_expiry(self):
-        """
-        Check if payment deadline passed. If so mark contract as expired and free up assigned bedspace.
-        Should be called by a periodic task (Celery beat).
-        """
-        if self.payment_made or not self.immutable:
-            return
-        if self.payment_deadline and timezone.now() > self.payment_deadline:
-            # Free the bedspace
-            if self.room:
-                bed = self.room.bedspaces.filter(occupant=self.application.applicant).first()
-                if bed:
-                    bed.occupant = None
-                    bed.save(update_fields=['occupant'])
+            with transaction.atomic():
+                # Increment available bedspaces at block level
+                self.application.block.increment_bedspace()
+                
                 # Cancel application
                 self.application.status = STATUS_EXPIRED
                 self.application.processed_at = timezone.now()
-                self.application.save(update_fields=['status', 'processed_at'])
-                # TODO: SEND NOTIFICATION
+                self.application.save(update_fields=["status", "processed_at"])
+                # TODO: Send notification
         return self
         
     

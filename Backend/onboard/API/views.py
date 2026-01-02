@@ -5,10 +5,13 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django.contrib.auth.forms import PasswordResetForm
-from ..models import User, HostelBlock, Room, Bedspace
+from ..models import User, HostelBlock
+# MVP NOTE: Room & Bedspace models are commented out
+# from ..models import Room, Bedspace
 from .serializers import *
 from ..permissions import *
-from ..service import assign_bedspace_to_user as assign_bedspace
+# MVP NOTE: service is commented out - simple bedspace tracking at block level
+# from ..service import assign_bedspace_to_user as assign_bedspace
 from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.apps import apps
@@ -127,11 +130,11 @@ class HostelBlockListView(generics.ListAPIView):
         """
         Return list of hostel blocks with:
           - id, name, location
-          - available_rooms_count (sum of empty bedspaces across rooms in the block)
+          - available_bedspaces (from block-level tracking for MVP)
           - has_vacancy (boolean)
-          - min_price (lowest room.price_per_month in the block) or null
+          - bedspace_price (from block model for MVP)
           - is_in_wishlist (bool) if authenticated user
-          -wishlist_count (total number of wishlists containing this block)
+          - wishlist_count (total number of wishlists containing this block)
         """
 
         try:
@@ -142,16 +145,10 @@ class HostelBlockListView(generics.ListAPIView):
         blocks = HostelBlock.objects.all().order_by('name')
         data = []
         for block in blocks:
-            rooms = Room.objects.filter(block=block).prefetch_related('bedspaces')
-            available_count = 0
-            total_beds = 0
-            prices = []
-            for r in rooms:
-                available_count += r.bedspaces.filter(occupant__isnull=True).count()
-                total_beds += r.bedspaces.count()
-                if getattr(r, "price_per_month", None) is not None:
-                    prices.append(r.price_per_month)
-            min_price = min(prices) if prices else None
+            # MVP: Use simple bedspace tracking at block level
+            available_count = block.available_bedspaces
+            total_beds = block.total_bedspaces
+            min_price = block.bedspace_price
 
             # Wishlist info
             wishlist_count = Wishlist.objects.filter(block=block).count() if Wishlist else 0
@@ -176,47 +173,50 @@ class HostelBlockListView(generics.ListAPIView):
         return Response(data, status=status.HTTP_200_OK)
 
 
-class RoomListCreateView(generics.ListCreateAPIView):
-    queryset = Room.objects.all()
-    serializer_class = RoomSerializer
-    permission_classes = [IsLandlordUser]
+# =============================================================================
+# MVP NOTE: Room and Bedspace views commented out - using simple block-level tracking
+# =============================================================================
+# class RoomListCreateView(generics.ListCreateAPIView):
+#     queryset = Room.objects.all()
+#     serializer_class = RoomSerializer
+#     permission_classes = [IsLandlordUser]
 
-    def get_queryset(self):
-        block_id = self.kwargs.get('block_id')
-        return Room.objects.filter(block_id=block_id)
+#     def get_queryset(self):
+#         block_id = self.kwargs.get('block_id')
+#         return Room.objects.filter(block_id=block_id)
     
-    def perform_create(self, serializer):
-        block_id = self.kwargs.get('block_id')
-        block = HostelBlock.objects.get(id=block_id)
-        serializer.save(block=block)
+#     def perform_create(self, serializer):
+#         block_id = self.kwargs.get('block_id')
+#         block = HostelBlock.objects.get(id=block_id)
+#         serializer.save(block=block)
 
-class RoomListView(generics.ListAPIView):
-    queryset = Room.objects.all()
-    serializer_class = RoomSerializer
-    permission_classes = [IsLandlordOrReadOnly]
+# class RoomListView(generics.ListAPIView):
+#     queryset = Room.objects.all()
+#     serializer_class = RoomSerializer
+#     permission_classes = [IsLandlordOrReadOnly]
 
-class BedspaceListCreateView(generics.ListCreateAPIView):
-    queryset = Bedspace.objects.all()
-    serializer_class = BedspaceSerializer
-    permission_classes = [IsLandlordUser]
+# class BedspaceListCreateView(generics.ListCreateAPIView):
+#     queryset = Bedspace.objects.all()
+#     serializer_class = BedspaceSerializer
+#     permission_classes = [IsLandlordUser]
 
-    def get_queryset(self):
-        room_id = self.kwargs.get('room_id')
-        return Bedspace.objects.filter(room_id=room_id)
+#     def get_queryset(self):
+#         room_id = self.kwargs.get('room_id')
+#         return Bedspace.objects.filter(room_id=room_id)
     
-    def perform_create(self, serializer):
-        room_id = self.kwargs.get('room_id')
-        room = Room.objects.get(id=room_id)
-        serializer.save(room=room)
+#     def perform_create(self, serializer):
+#         room_id = self.kwargs.get('room_id')
+#         room = Room.objects.get(id=room_id)
+#         serializer.save(room=room)
 
-class BedspaceListView(generics.ListAPIView):
-    queryset = Bedspace.objects.all()
-    serializer_class = BedspaceSerializer
-    permission_classes = [IsLandlordOrReadOnly]
+# class BedspaceListView(generics.ListAPIView):
+#     queryset = Bedspace.objects.all()
+#     serializer_class = BedspaceSerializer
+#     permission_classes = [IsLandlordOrReadOnly]
 
-    def get_queryset(self):
-        room_id = self.kwargs.get('room_id')
-        return Bedspace.objects.filter(room_id=room_id)
+#     def get_queryset(self):
+#         room_id = self.kwargs.get('room_id')
+#         return Bedspace.objects.filter(room_id=room_id)
     
 
 class FinancialReportView(generics.GenericAPIView):
@@ -241,30 +241,32 @@ class DamageReportView(generics.GenericAPIView):
             {"id": 2, "description": "Leaking faucet in Room 202", "status": "In Progress"},
         ]
         return Response(damage_reports, status=status.HTTP_200_OK)
-    
-class BedspaceApplicationView(generics.GenericAPIView):
-    permission_classes = [IsStudentUser]
-    serializer_class = BedspaceSerializer
 
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save(occupant=request.user)
-        return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
-    
-class AssignBedspaceView(APIView):
-    permission_classes = [IsAuthenticated]
+# MVP NOTE: BedspaceApplicationView and AssignBedspaceView commented out
+# class BedspaceApplicationView(generics.GenericAPIView):
+#     permission_classes = [IsStudentUser]
+#     serializer_class = BedspaceSerializer
 
-    def post(self, request, bedspace_id=None, *args, **kwargs):
-        bedspace_id = bedspace_id or request.data.get('bedspace_id')
-        if not bedspace_id:
-            return Response({"bedspace_id": "This field is required"}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            bed = assign_bedspace(request.user, bedspace_id)
-        except ValidationError as exc:
-            payload = exc.message_dict if hasattr(exc, 'message_dict') else {'detail': str(exc)}
-            return Response(payload, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"detail": "Bedspace assigned successfully"}, status=status.HTTP_200_OK)
+#     def post(self, request, *args, **kwargs):
+#         serializer = self.get_serializer(data=request.data)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save(occupant=request.user)
+#         return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
+    
+# class AssignBedspaceView(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def post(self, request, bedspace_id=None, *args, **kwargs):
+#         bedspace_id = bedspace_id or request.data.get('bedspace_id')
+#         if not bedspace_id:
+#             return Response({"bedspace_id": "This field is required"}, status=status.HTTP_400_BAD_REQUEST)
+#         try:
+#             bed = assign_bedspace(request.user, bedspace_id)
+#         except ValidationError as exc:
+#             payload = exc.message_dict if hasattr(exc, 'message_dict') else {'detail': str(exc)}
+#             return Response(payload, status=status.HTTP_400_BAD_REQUEST)
+#         return Response({"detail": "Bedspace assigned successfully"}, status=status.HTTP_200_OK)
+# =============================================================================
     
 # Additional views for retrieving, updating, and deleting individual HostelBlocks, Rooms, and Bedspaces
 
@@ -292,15 +294,16 @@ class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
         
         return Response(data)
 
-class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Room.objects.all()
-    serializer_class = RoomSerializer
-    permission_classes = [IsLandlordUser]
+# MVP NOTE: RoomDetailView and BedspaceDetailView commented out
+# class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
+#     queryset = Room.objects.all()
+#     serializer_class = RoomSerializer
+#     permission_classes = [IsLandlordUser]
 
-class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Bedspace.objects.all()
-    serializer_class = BedspaceSerializer
-    permission_classes = [IsLandlordUser]
+# class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
+#     queryset = Bedspace.objects.all()
+#     serializer_class = BedspaceSerializer
+#     permission_classes = [IsLandlordUser]
 
 # This is so that users can view their own profile andcalso update it.
 class UserProfileView(generics.RetrieveUpdateAPIView):
@@ -405,45 +408,45 @@ class WishlistRemoveView(APIView):
             return Response({"detail": "Not in wishlist"}, status=status.HTTP_404_NOT_FOUND)
 
 
-class WishlistListView(APIView):
-    """Get all hostel blocks in user's wishlist"""
-    permission_classes = [IsAuthenticated]
+#class WishlistListView(APIView):
+#    """Get all hostel blocks in user's wishlist"""
+#    permission_classes = [IsAuthenticated]
 
-    def get(self, request, *args, **kwargs):
-        try:
-            Wishlist = apps.get_model('onboard', 'Wishlist')
-            wishlist_items = Wishlist.objects.filter(user=request.user).select_related('block')
+#    def get(self, request, *args, **kwargs):
+#        try:
+#            Wishlist = apps.get_model('onboard', 'Wishlist')
+#            wishlist_items = Wishlist.objects.filter(user=request.user).select_related('block')
             
-            blocks = [item.block for item in wishlist_items]
+#            blocks = [item.block for item in wishlist_items]
             
             # Build response similar to HostelBlockListView
-            data = []
-            for block in blocks:
-                rooms = Room.objects.filter(block=block).prefetch_related('bedspaces')
-                available_count = 0
-                total_beds = 0
-                prices = []
-                for r in rooms:
-                    available_count += r.bedspaces.filter(occupant__isnull=True).count()
-                    total_beds += r.bedspaces.count()
-                    if getattr(r, "price_per_month", None) is not None:
-                        prices.append(r.price_per_month)
-                min_price = min(prices) if prices else None
+#            data = []
+#            for block in blocks:
+#                rooms = Room.objects.filter(block=block).prefetch_related('bedspaces')
+#                available_count = 0
+#                total_beds = 0
+#                prices = []
+#                for r in rooms:
+#                    available_count += r.bedspaces.filter(occupant__isnull=True).count()
+#                    total_beds += r.bedspaces.count()
+#                    if getattr(r, "price_per_month", None) is not None:
+#                        prices.append(r.price_per_month)
+#                min_price = min(prices) if prices else None
 
-                data.append({
-                    "id": block.id,
-                    "name": getattr(block, "name", None),
-                    "location": getattr(block, "location", None),
-                    "room_count": getattr(block, "room_count", None),
-                    "total_bedspaces": total_beds,
-                    "available_bedspaces": available_count,
-                    "occupied_bedspaces": max(0, total_beds - available_count),
-                    "has_vacancy": available_count > 0,
-                    "min_price": min_price,
-                    "is_in_wishlist": True,  # Always true for wishlist items
-                    "hostel_images": getattr(block, "hostel_images", []),
-                })
+#                data.append({
+#                    "id": block.id,
+#                    "name": getattr(block, "name", None),
+#                    "location": getattr(block, "location", None),
+#                    "room_count": getattr(block, "room_count", None),
+#                    "total_bedspaces": total_beds,
+#                    "available_bedspaces": available_count,
+#                    "occupied_bedspaces": max(0, total_beds - available_count),
+#                    "has_vacancy": available_count > 0,
+#                    "min_price": min_price,
+#                    "is_in_wishlist": True,  # Always true for wishlist items
+#                    "hostel_images": getattr(block, "hostel_images", []),
+#                })
             
-            return Response(data, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+#            return Response(data, status=status.HTTP_200_OK)
+#        except Exception as e:
+#            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
