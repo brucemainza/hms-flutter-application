@@ -7,7 +7,7 @@ import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
 import OnboardingForLandlordsForm from "./pages/OnboardingForLandlords/OnboardingForLandlordsForm";
 import LandlordDashboard from "./pages/LandlordDashboard/LandlordDashboard";
-import AddHostelForm from "./pages/AddHostel/AddHostelForm"; // <--- NEW IMPORT
+import HostelsPage from "./pages/Hostels/HostelsPage"; // <-- NEW IMPORT
 
 // This function manages the theme logic
 const useDynamicTheme = () => {
@@ -84,9 +84,14 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           {/* 🔑 NEW ROUTE: Landlord Dashboard */}
           <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
-          {/* The new route for the Multi-Step Form */}
-          <Route path="/landlord/hostels/add" element={<AddHostelForm />} />
-          {/* <--- NEW ROUTE */}
+          {/* Use HostelsPage to wrap both the list and the Add Hostel Form */}
+          {/* Hostels Routes: Use Redirect to default the base URL to the 'Add Hostel' tab */}
+          <Route
+            path="/landlord/hostels"
+            element={<Navigate to="/landlord/hostels/add" replace />}
+          />
+          <Route path="/landlord/hostels/add" element={<HostelsPage />} />
+          <Route path="/landlord/hostels/manage" element={<HostelsPage />} />
         </Routes>
       </BrowserRouter>
     </>

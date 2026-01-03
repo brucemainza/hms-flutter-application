@@ -12,6 +12,7 @@ import StepOneHostelInfo from "./StepOneHostelInfo";
 import StepTwoCapacityPricing from "./StepTwoCapacityPricing";
 import StepThreeFeatures from "./StepThreeFeatures";
 import StepFourRulesTerms from "./StepFourRulesTerms";
+import { ArrowLeft } from "lucide-react";
 
 // Initial State for the new Hostel form
 const initialHostelFormData = {
@@ -79,8 +80,9 @@ export default function AddHostelForm() {
 
   const handleBack = () => {
     if (page === 0) {
-      // Go back to dashboard if on the first step
-      navigate("/landlord/dashboard");
+      // Logic to go back to the previous tab (Manage Hostels) if the user clicks back from Step 1.
+      // We navigate them to the 'manage' tab route.
+      navigate("/landlord/hostels/manage");
     } else {
       setPage((currentPage) => currentPage - 1);
       scrollToTop();
@@ -115,20 +117,22 @@ export default function AddHostelForm() {
   };
 
   return (
-    <div className="flex flex-col justify-center items-center mx-auto max-w-lg px-6 h-auto my-15">
-      <div className="flex flex-row justify-start w-full max-w-md">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          height="24px"
-          viewBox="0 -960 960 960"
-          width="24px"
-          fill="var(--sidebar-accent-foreground)"
-          className="cursor-pointer"
-          onClick={handleBack}
-        >
-          <path d="M400-80 0-480l400-400 71 71-329 329 329 329-71 71Z" />
-        </svg>
-      </div>
+    <div className="flex flex-col justify-center items-center mx-auto max-w-lg px-6 h-auto">
+      {/* ✅ FIX 1: This is the correct conditional logic. 
+        ✅ FIX 2: Change the onClick handler from handleBackClick to handleBack.
+      */}
+      {page > 0 && (
+        <div className="flex flex-row justify-start w-full max-w-md mb-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleBack} // <-- CORRECTED FUNCTION NAME
+            className="hover:bg-accent"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
 
       <div className="form-container w-full max-w-md">
         <div className="header mt-4">
