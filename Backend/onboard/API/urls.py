@@ -8,18 +8,19 @@ from rest_framework_simplejwt.views import (
 urlpatterns = [
     # Public list
     path('api/hostel_blocks/', HostelBlockListView.as_view(), name='api_hostel_blocks'),
-    path('api/hostel_blocks/<int:block_id>/rooms/', RoomListView.as_view(), name='api_rooms'),
-    path('api/rooms/<int:room_id>/bedspaces/', BedspaceListView.as_view(), name='api_bedspaces'),
+    # MVP NOTE: Room and Bedspace routes commented out - using simple block-level tracking
+    # path('api/hostel_blocks/<int:block_id>/rooms/', RoomListView.as_view(), name='api_rooms'),
+    # path('api/rooms/<int:room_id>/bedspaces/', BedspaceListView.as_view(), name='api_bedspaces'),
 
     # Create endpoints (separate paths)
     path('api/hostel_blocks/create/', HostelBlockListCreateView.as_view(), name='api_hostel_blocks_create'),
-    path('api/hostel_blocks/<int:block_id>/rooms/create/', RoomListCreateView.as_view(), name='api_rooms_create'),
-    path('api/rooms/<int:room_id>/bedspaces/create/', BedspaceListCreateView.as_view(), name='api_bedspaces_create'),
+    # path('api/hostel_blocks/<int:block_id>/rooms/create/', RoomListCreateView.as_view(), name='api_rooms_create'),
+    # path('api/rooms/<int:room_id>/bedspaces/create/', BedspaceListCreateView.as_view(), name='api_bedspaces_create'),
 
     # Details
     path('api/hostel_block/<int:pk>/', HostelBlockDetailView.as_view(), name='api_hostelblock_detail'),
-    path('api/rooms/<int:pk>/', RoomDetailView.as_view(), name='api_room_detail'),
-    path('api/bedspace/<int:pk>/', BedspaceDetailView.as_view(), name='api_bedspace_detail'),
+    # path('api/rooms/<int:pk>/', RoomDetailView.as_view(), name='api_room_detail'),
+    # path('api/bedspace/<int:pk>/', BedspaceDetailView.as_view(), name='api_bedspace_detail'),
 
     # Profile
     path('api/profile/', UserProfileView.as_view(), name='api_user_profile'),
@@ -40,4 +41,9 @@ urlpatterns = [
     path('api/auth/password-change/', ChangePasswordView.as_view(), name='password_change'),
     path('api/auth/password-reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
     path('api/auth/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+
+    # Wishlist endpoints
+    #path('api/wishlist/', WishlistListView.as_view(), name='wishlist_list'),
+    path('api/wishlist/add/', WishlistAddView.as_view(), name='wishlist_add'),
+    path('api/wishlist/remove/', WishlistRemoveView.as_view(), name='wishlist_remove'),
 ]

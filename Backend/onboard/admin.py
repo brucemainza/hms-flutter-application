@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import Bedspace, User, HostelBlock, Room
+from .models import User, HostelBlock
+# MVP NOTE: Room & Bedspace models are commented out in models.py
+# from .models import Bedspace, Room
 from .forms import UserSignupForm
 
 # Register your models here.
@@ -47,11 +49,12 @@ class HostelBlockAdmin(admin.ModelAdmin):
     has_signature.short_description = 'Landlord Signature'
 
     def available_rooms(self, obj):
-        """Count of available rooms in the block"""
-        return obj.rooms.filter(bedspaces__occupant__isnull=True).distinct().count()
-    available_rooms.short_description = 'Available Rooms'
+        """MVP: Use simple bedspace tracking at block level"""
+        return obj.available_bedspaces
+    available_rooms.short_description = 'Available Bedspaces'
 
 
 admin.site.register(User, UserAdmin)
-admin.site.register(Room)
-admin.site.register(Bedspace)
+# MVP NOTE: Room & Bedspace models are commented out
+# admin.site.register(Room)
+# admin.site.register(Bedspace)

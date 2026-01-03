@@ -1,341 +1,394 @@
-// --- Modernized Landlord Home Page ---
-import React from "react";
+// app/(landlord)/Home.jsx
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Dimensions,
+  Modal,
+  TextInput,
+  Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
+import { getHostelBlocks, getLandlordApplications, getProfile } from "../lib/api";
+import { useAuth } from "../../contexts/AuthContext";
 
-const recentActivity = [
-  { id: "1", type: "application", message: "New application from John Doe for Zangalume BH", time: "2 hours ago", status: "pending" },
-  { id: "2", type: "payment", message: "Payment received from Jane Smith - K 1,200", time: "5 hours ago", status: "success" },
-  { id: "3", type: "maintenance", message: "Maintenance request from Room 12", time: "1 day ago", status: "warning" },
-  { id: "4", type: "application", message: "Application approved for Mary Johnson", time: "2 days ago", status: "success" },
-];
-
+const { width } = Dimensions.get("window");
 
 export default function LandlordHome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { user } = useAuth();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedHostelForLink, setSelectedHostelForLink] = useState("");
+  const [generatedLink, setGeneratedLink] = useState("");
+  const [damageReportsOpen, setDamageReportsOpen] = useState(true);
+
+  // Data from backend
+  const [hostels, setHostels] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const generateLink = useCallback(() => {
+    const link = `https://propertyhub.app/register?hostel=${selectedHostelForLink}`;
+    setGeneratedLink(link);
+  }, [selectedHostelForLink]);
+
+  const copyLink = () => {
+    Alert.alert("Link Copied", "Registration link copied to clipboard.");
+  };
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 18) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [hostelRes, appsRes, profileRes] = await Promise.all([
+        getHostelBlocks().catch(() => ({ data: [] })),
+        getLandlordApplications().catch(() => ({ data: [] })),
+        getProfile().catch(() => null),
+      ]);
+      setHostels(hostelRes?.data || []);
+      setApplications(appsRes?.data || []);
+      setProfileData(profileRes?.data || null);
+    } catch (e) {
+      setError("Unable to load data. Please pull to refresh.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Derive simple metrics from applications
+  const stats = useMemo(() => {
+    const total = applications.length;
+    const pending = applications.filter((a) => (a.status || "").toLowerCase() === "pending").length;
+    const approved = applications.filter((a) => (a.status || "").toLowerCase() === "approved").length;
+    const rejected = applications.filter((a) => (a.status || "").toLowerCase() === "rejected").length;
+    return { total, pending, approved, rejected };
+  }, [applications]);
+
+  // Build last 6-month application counts for mini chart
+  const chartData = useMemo(() => {
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      months.push({ key, label: d.toLocaleString('default', { month: 'short' }), count: 0 });
+    }
+
+    applications.forEach((app) => {
+      const created = app.created_at || app.createdAt || app.submitted_at || app.submittedAt;
+      if (!created) return;
+      const d = new Date(created);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const target = months.find((m) => m.key === key);
+      if (target) target.count += 1;
+    });
+
+    const max = Math.max(1, ...months.map((m) => m.count));
+    return months.map((m) => ({ month: m.label, amount: m.count, pct: m.count / max }));
+  }, [applications]);
+
+  const recentApplications = useMemo(() => applications.slice(0, 5), [applications]);
+
+  const tenantDisplay = (app) => {
+    const name = app?.tenant_name || app?.applicant_name || app?.user?.name || app?.user?.email || "Tenant";
+    const hostel = app?.hostel_name || app?.hostel?.name || app?.hostel || "Hostel";
+    const status = (app?.status || "").replace(/_/g, ' ') || "Pending";
+    const submitted = app?.created_at || app?.createdAt || "";
+    return { name, hostel, status, submitted };
+  };
+
+  const userDisplayName =
+    profileData?.name ||
+    profileData?.full_name ||
+    user?.name ||
+    user?.full_name ||
+    user?.email ||
+    "Landlord";
+  const profilePictureUri = profileData?.profile_picture || user?.profile_picture;
+  const userInitials = userDisplayName
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* HEADER */}
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 15 }]}>
         <View>
-          <Text style={[styles.headerSub, { color: colors.textMuted }]}>
-            Welcome back
-          </Text>
-          <Text style={[styles.headerTitle, { color: colors.textDark }]}>
-            Landlord Dashboard
-          </Text>
+          <Text style={[styles.greeting, { color: colors.textMuted }]}>{getGreeting()},</Text>
+          <Text style={[styles.userName, { color: colors.textDark }]}>{userDisplayName}</Text>
         </View>
-
-        <TouchableOpacity style={styles.headerIcon}>
-          <Ionicons name="notifications-outline" size={26} color={colors.textDark} />
-          <View style={[styles.dot, { backgroundColor: colors.primary }]} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: 110,
-        }}
-      >
-        {/* SUMMARY GRID */}
-        <View style={styles.grid}>
-          <SummaryCard
-            label="Total Hostels"
-            value="5"
-            icon="business-outline"
-            iconColor={colors.primary}
-          />
-          <SummaryCard
-            label="Bedspaces"
-            value="120"
-            icon="bed-outline"
-            iconColor="#10b981"
-          />
-          <SummaryCard
-            label="Occupied"
-            value="85"
-            icon="people-outline"
-            iconColor="#f59e0b"
-          />
-          <SummaryCard
-            label="Vacant"
-            value="35"
-            icon="bed-outline"
-            iconColor="#ef4444"
-          />
-        </View>
-
-        {/* REVENUE + APPLICATIONS */}
-        <View style={styles.row}>
-          <LargeCard
-            title="Monthly Revenue"
-            value="K 102,000"
-            icon="cash-outline"
-            color={colors.primary}
-          />
-          <LargeCard
-            title="Applications"
-            value="12"
-            icon="document-text-outline"
-            color="#f59e0b"
-          />
-        </View>
-
-        {/* QUICK ACTIONS */}
-        <Text style={[styles.sectionTitle, { color: colors.textDark }]}>
-          Quick Actions
-        </Text>
-        <View style={styles.quickGrid}>
-          <QuickAction
-            label="Add Hostel"
-            icon="add-circle-outline"
-            onPress={() => router.push("/(super_admin)/Hostels")}
-            colors={colors}
-          />
-          <QuickAction
-            label="Add Room"
-            icon="bed-outline"
-            onPress={() => router.push("/(super_admin)/Hostels")}
-            colors={colors}
-          />
-          <QuickAction
-            label="Applications"
-            icon="document-text-outline"
-            onPress={() => router.push("/(super_admin)/Applications")}
-            colors={colors}
-          />
-          <QuickAction
-            label="Announcement"
-            icon="megaphone-outline"
-            onPress={() => {}}
-            colors={colors}
-          />
-        </View>
-
-        {/* RECENT ACTIVITY */}
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>
-            Recent Activity
-          </Text>
-          <TouchableOpacity>
-            <Text style={[styles.seeAll, { color: colors.primary }]}>See All</Text>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]}>
+            <Ionicons name="notifications-sharp" size={24} color={colors.primary} />
+            <View style={[styles.redDot, { borderColor: colors.background }]} />
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/(super_admin)/Profile")}>
+            {profilePictureUri ? (
+              <Image source={{ uri: profilePictureUri }} style={styles.profileImage} />
+            ) : (
+              <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
+                <Text style={styles.profileInitial}>{userInitials}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
+      </View>
 
-        <View style={{ paddingHorizontal: 16 }}>
-          {recentActivity.map((item) => (
-            <ActivityItem key={item.id} item={item} colors={colors} />
-          ))}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
+        {loading && (
+          <Text style={{ color: colors.textMuted, textAlign: 'center', marginVertical: 12 }}>Loading...</Text>
+        )}
+        {error ? (
+          <Text style={{ color: '#ef4444', textAlign: 'center', marginVertical: 8 }}>{error}</Text>
+        ) : null}
+        
+        {/* STATS GRID - Expanded padding and border radius */}
+        <View style={styles.grid}>
+          <StatCard label="Applications" value={String(stats.total)} icon="cash-sharp" color={colors.primary} sub="Total received" />
+          <StatCard label="Pending" value={String(stats.pending)} icon="time-sharp" color="#f59e0b" sub="Awaiting review" />
+          <StatCard label="Approved" value={String(stats.approved)} icon="checkmark-done-sharp" color="#10b981" sub="Accepted" />
+          <StatCard label="Hostels" value={String(hostels.length)} icon="business-sharp" color="#3b82f6" sub="Managed" />
+        </View>
+
+        {/* ONBOARDING ACTION - Full Bleed Card */}
+        <View style={styles.sectionContainer}>
+          <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.actionCard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+            <Text style={styles.actionTitle}>Onboard Existing Tenants</Text>
+            <Text style={styles.actionDesc}>Generate registration links for your tenants to create accounts instantly.</Text>
+            <TouchableOpacity style={styles.actionBtn} onPress={() => setModalOpen(true)}>
+              <Ionicons name="add-circle" size={22} color="#4F46E5" />
+              <Text style={styles.actionBtnText}>Generate Tenant Link</Text>
+            </TouchableOpacity>
+          </LinearGradient>
+        </View>
+
+        {/* RENT SUMMARY & 6-MONTH CHART - Enlarged container */}
+        <View style={styles.sectionContainer}>
+          <View style={[styles.cardContainer, { backgroundColor: colors.card }]}>
+            <View style={styles.sectionHeaderExpanded}>
+              <View>
+                <Text style={[styles.cardTitle, { color: colors.textDark }]}>Rent Summary</Text>
+                <Text style={[styles.cardSub, { color: colors.textMuted }]}>Overview & History</Text>
+              </View>
+              <TouchableOpacity 
+                style={[styles.miniActionBtn, { backgroundColor: colors.primary + "15" }]}
+                onPress={() => router.push("/RentOverview")}
+              >
+                <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Detailed View</Text>
+                <Ionicons name="arrow-forward-circle" size={18} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
+            
+            <Text style={[styles.innerTitle, { color: colors.textDark }]}>Applications (last 6 months)</Text>
+            <View style={styles.chartWrapper}>
+              {chartData.map((data, idx) => (
+                <View key={idx} style={styles.chartCol}>
+                  <View style={styles.chartBarContainer}>
+                    <View
+                      style={[
+                        styles.chartBar,
+                        {
+                          height: Math.max(6, data.pct * 100),
+                          backgroundColor: idx === chartData.length - 1 ? colors.primary : colors.primary + "40",
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.chartLabel, { color: colors.textMuted }]}>{data.month}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* TENANT STATUS - Larger Rows */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeaderExpanded}>
+            <Text style={[styles.cardTitle, { color: colors.textDark }]}>Tenant Status</Text>
+            <TouchableOpacity><Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text></TouchableOpacity>
+          </View>
+          {recentApplications.length === 0 && (
+            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No applications yet.</Text>
+          )}
+          {recentApplications.map((app, i) => {
+            const t = tenantDisplay(app);
+            return (
+              <View key={i} style={[styles.listItem, { backgroundColor: colors.card }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.listName, { color: colors.textDark }]}>{t.name}</Text>
+                  <Text style={[styles.listSub, { color: colors.textMuted }]}>{t.hostel}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[styles.listStatus, { color: colors.primary }]}>{t.status}</Text>
+                  {t.submitted ? (
+                    <Text style={[styles.listSub, { color: colors.textMuted }]}>{new Date(t.submitted).toDateString()}</Text>
+                  ) : null}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {/* DAMAGE REPORTS (none from backend) */}
+        <View style={styles.sectionContainer}>
+          <TouchableOpacity style={styles.sectionHeaderExpanded} onPress={() => setDamageReportsOpen(!damageReportsOpen)}>
+            <Text style={[styles.cardTitle, { color: colors.textDark }]}>Recent Damage Reports</Text>
+            <Ionicons name={damageReportsOpen ? "chevron-up" : "chevron-down"} size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+          {damageReportsOpen && (
+            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
+          )}
         </View>
       </ScrollView>
+
+      {/* MODAL */}
+      <Modal visible={modalOpen} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.textDark }]}>Generate Link</Text>
+              <TouchableOpacity onPress={() => { setModalOpen(false); setGeneratedLink(""); }}>
+                <Ionicons name="close-circle" size={28} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.label, { color: colors.textMuted, marginBottom: 12 }]}>Hostel Identifier</Text>
+            <TextInput 
+              style={[styles.input, { color: colors.textDark, borderColor: colors.border }]} 
+              placeholder="e.g. chalala-heights"
+              onChangeText={setSelectedHostelForLink}
+              placeholderTextColor="#999"
+            />
+            {generatedLink ? (
+              <View style={styles.linkBox}>
+                <Text style={[styles.linkText, { color: colors.primary }]} numberOfLines={1}>{generatedLink}</Text>
+                <TouchableOpacity onPress={copyLink}><Ionicons name="copy-outline" size={22} color={colors.primary} /></TouchableOpacity>
+              </View>
+            ) : null}
+            <TouchableOpacity style={[styles.submitBtn, { backgroundColor: colors.primary }]} onPress={generateLink}>
+              <Text style={styles.submitBtnText}>Generate Registration Link</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <LandlordBottomNav />
     </View>
   );
 }
 
-/* ---------------- REUSABLE COMPONENTS ---------------- */
-
-function SummaryCard({ label, value, icon, iconColor }) {
+// --- Helper Components ---
+function StatCard({ label, value, icon, color, sub }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.summaryCard, { backgroundColor: colors.card }]}>
-      <View
-        style={[
-          styles.iconCircle,
-          { backgroundColor: iconColor + "20" },
-        ]}
-      >
-        <Ionicons name={icon} size={22} color={iconColor} />
-      </View>
-      <Text style={[styles.value, { color: colors.textDark }]}>{value}</Text>
-      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
+    <View style={[styles.statCard, { backgroundColor: colors.card }]}>
+      <View style={styles.statTop}><Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text><Ionicons name={icon} size={20} color={color} /></View>
+      <Text style={[styles.statValue, { color: colors.textDark }]}>{value}</Text>
+      <Text style={[styles.statSub, { color: colors.textMuted }]}>{sub}</Text>
     </View>
   );
 }
 
-function LargeCard({ title, value, icon, color }) {
+function ProgressBar({ label, amount, progress, color }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.largeCard, { backgroundColor: colors.card }]}>
-      <Ionicons name={icon} size={22} color={color} />
-      <Text style={[styles.largeCardTitle, { color: colors.textMuted }]}>
-        {title}
-      </Text>
-      <Text style={[styles.largeCardValue, { color }]}>{value}</Text>
-    </View>
-  );
-}
-
-function QuickAction({ label, icon, onPress, colors }) {
-  return (
-    <TouchableOpacity
-      style={[styles.quickAction, { backgroundColor: colors.card }]}
-      onPress={onPress}
-    >
-      <Ionicons name={icon} size={26} color={colors.primary} />
-      <Text style={[styles.quickText, { color: colors.textDark }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
-function ActivityItem({ item, colors }) {
-  const statusColors = {
-    pending: "#f59e0b",
-    success: "#10b981",
-    warning: "#ef4444",
-  };
-
-  return (
-    <View
-      style={[
-        styles.activityItem,
-        { backgroundColor: colors.card },
-      ]}
-    >
-      <View
-        style={[
-          styles.activityIcon,
-          { backgroundColor: statusColors[item.status] + "20" },
-        ]}
-      >
-        <Ionicons
-          name={
-            item.type === "payment"
-              ? "cash-outline"
-              : item.type === "maintenance"
-              ? "build-outline"
-              : "document-text-outline"
-          }
-          size={20}
-          color={statusColors[item.status]}
-        />
+    <View style={{ marginBottom: 18 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+        <Text style={{ fontSize: 13, color: colors.textMuted }}>{label}</Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.textDark }}>{amount}</Text>
       </View>
-
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.activityMessage, { color: colors.textDark }]}>
-          {item.message}
-        </Text>
-        <Text style={[styles.activityTime, { color: colors.textMuted }]}>
-          {item.time}
-        </Text>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
+        <View style={{ height: '100%', width: `${progress * 100}%`, backgroundColor: color }} />
       </View>
     </View>
   );
 }
-
-/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 24, paddingBottom: 20 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  greeting: { fontSize: 14, fontWeight: "500" },
+  userName: { fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
+  notificationButton: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center' },
+  profileButton: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },
+  profileAvatar: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  profileInitial: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  profileImage: { width: '100%', height: '100%' },
+  redDot: { position: 'absolute', top: 14, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444', borderWidth: 2 },
+  
+  grid: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 10 },
+  statCard: { width: '48%', padding: 20, borderRadius: 24, marginBottom: 15, elevation: 3, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  statTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  statLabel: { fontSize: 13, fontWeight: '600' },
+  statValue: { fontSize: 22, fontWeight: '800' },
+  statSub: { fontSize: 11, marginTop: 4 },
 
-  header: {
-    paddingHorizontal: 18,
-    paddingBottom: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  headerSub: { fontSize: 13 },
-  headerTitle: { fontSize: 22, fontWeight: "700" },
-  headerIcon: { padding: 6, position: "relative" },
-  dot: { width: 8, height: 8, borderRadius: 4, position: "absolute", top: 4, right: 4 },
+  sectionContainer: { paddingHorizontal: 20, marginBottom: 24 },
+  actionCard: { padding: 24, borderRadius: 28 },
+  actionTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  actionDesc: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginVertical: 10, lineHeight: 20 },
+  actionBtn: { backgroundColor: '#fff', alignSelf: 'flex-start', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  actionBtnText: { color: '#4F46E5', fontWeight: '800', fontSize: 14 },
 
-  grid: {
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
+  cardContainer: { padding: 24, borderRadius: 28, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
+  cardTitle: { fontSize: 19, fontWeight: '800' },
+  cardSub: { fontSize: 13, marginTop: 2 },
+  innerTitle: { fontSize: 14, fontWeight: '700', marginBottom: 20, marginTop: 10 },
+  
+  miniActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  
+  chartWrapper: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 120, paddingHorizontal: 5 },
+  chartCol: { alignItems: 'center', width: '14%' },
+  chartBarContainer: { height: 100, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  chartBar: { width: 16, borderRadius: 8 },
+  chartLabel: { fontSize: 11, marginTop: 10, fontWeight: '700' },
 
-  summaryCard: {
-    width: "48%",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-    elevation: 2,
-  },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  value: { fontSize: 24, fontWeight: "700" },
-  label: { fontSize: 13 },
+  sectionHeaderExpanded: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  listItem: { flexDirection: 'row', padding: 20, borderRadius: 24, marginBottom: 12, alignItems: 'center', elevation: 2 },
+  listName: { fontSize: 16, fontWeight: '700' },
+  listSub: { fontSize: 13, marginTop: 4 },
+  listStatus: { fontSize: 14, fontWeight: '700' },
 
-  row: {
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
-  largeCard: {
-    width: "48%",
-    padding: 16,
-    borderRadius: 16,
-    elevation: 2,
-  },
-  largeCardTitle: { fontSize: 14, marginTop: 8 },
-  largeCardValue: { fontSize: 22, fontWeight: "700", marginTop: 4 },
+  reportItem: { flexDirection: 'row', padding: 20, borderRadius: 24, marginBottom: 12, borderLeftWidth: 6, alignItems: 'center', elevation: 2 },
+  badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
+  badgeText: { fontSize: 11, fontWeight: '800' },
 
-  sectionTitle: { marginLeft: 16, fontSize: 18, fontWeight: "700", marginBottom: 12 },
-
-  quickGrid: {
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 24,
-  },
-  quickAction: {
-    width: "47%",
-    borderRadius: 16,
-    padding: 18,
-    alignItems: "center",
-    elevation: 1,
-  },
-  quickText: { marginTop: 8, fontSize: 14, fontWeight: "600" },
-
-  sectionHeader: {
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  seeAll: { fontSize: 14, fontWeight: "600" },
-
-  activityItem: {
-    borderRadius: 16,
-    padding: 14,
-    flexDirection: "row",
-    marginBottom: 12,
-    elevation: 1,
-  },
-  activityIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  activityMessage: { fontSize: 14, fontWeight: "500" },
-  activityTime: { fontSize: 12 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalContent: { borderTopLeftRadius: 40, borderTopRightRadius: 40, padding: 28, minHeight: 420 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 25 },
+  modalTitle: { fontSize: 24, fontWeight: '800' },
+  input: { borderWidth: 1.5, borderRadius: 18, padding: 18, fontSize: 16, marginBottom: 24 },
+  linkBox: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.04)', padding: 18, borderRadius: 18, alignItems: 'center', gap: 12, marginBottom: 24 },
+  linkText: { flex: 1, fontSize: 13, fontWeight: '500' },
+  submitBtn: { padding: 18, borderRadius: 20, alignItems: 'center' },
+  submitBtnText: { color: '#fff', fontWeight: '800', fontSize: 17 }
 });

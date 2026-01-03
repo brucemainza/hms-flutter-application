@@ -19,7 +19,7 @@ import * as SecureStore from "expo-secure-store";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeaderBack from "../components/HeaderBack";
-import { loginRequest } from "./lib/api";
+import { loginRequest, getProfile } from "./lib/api";
 
 export default function Login() {
   const router = useRouter();
@@ -83,7 +83,7 @@ export default function Login() {
     // Basic validation
     if (!email || !password) {
       console.log("❌ Validation failed: Missing credentials");
-      Alert.alert("Error", "Please enter both email and password");
+      Alert.alert("Error: Missing Information", "Please enter both your email address and password to continue.");
       return;
     }
 
@@ -103,6 +103,22 @@ export default function Login() {
         refreshTokenLength: response.refresh?.length || 0,
       });
 
+      // Fetch user profile to get role information
+      const profileRes = await getProfile();
+      const userRole = profileRes.data?.role;
+      console.log("🎯 User role from profile:", userRole);
+      console.log("Full profile data:", profileRes.data);
+
+      // Role MUST be defined before routing
+      if (userRole === undefined || userRole === null || userRole === "") {
+        console.log("❌ Role is undefined - cannot determine user type");
+        Alert.alert("Error", "Unable to determine user role. Please try logging in again.");
+        await SecureStore.deleteItemAsync("accessToken");
+        await SecureStore.deleteItemAsync("refreshToken");
+        setIsLoading(false);
+        return;
+      }
+
       // Handle remember me functionality (store email only, never password)
       try {
         if (rememberMe) {
@@ -117,10 +133,23 @@ export default function Login() {
         console.log("⚠️ Error handling remember me:", e);
       }
 
-      console.log("🏠 Navigating to Home screen...");
-      router.replace("/(tenant)/Home");
+      // Route based on user role - only student and superAdmin are valid
+      if (userRole === "SuperAdmin") {
+        console.log("🏠 Navigating to Super Admin Home...");
+        router.replace("/(super_admin)/Home");
+      } else if (userRole === "student") {
+        console.log("🏠 Navigating to Tenant Home...");
+        router.replace("/(tenant)/Home");
+      } else {
+        console.log("❌ Unknown role:", userRole);
+        Alert.alert("Error", `Unknown user role: ${userRole}`);
+        await SecureStore.deleteItemAsync("accessToken");
+        await SecureStore.deleteItemAsync("refreshToken");
+        setIsLoading(false);
+        return;
+      }
 
-    } catch (error) {
+      } catch (error) {
       console.log("❌ LOGIN FAILED");
       console.log("Error object:", error);
       console.log("Error message:", error.message);
@@ -128,13 +157,23 @@ export default function Login() {
       console.log("Error status:", error.response?.status);
 
       let errorMessage = "Login failed. Please try again.";
-      
+      const data = error.response?.data;
       if (error.response?.status === 401) {
         errorMessage = "Invalid email or password";
-      } else if (error.response?.data?.detail) {
-        errorMessage = error.response.data.detail;
-      } else if (error.response?.data?.error) {
-        errorMessage = error.response.data.error;
+      } else if (data && typeof data === "object") {
+        const firstKey = Object.keys(data)[0];
+        const firstVal = data[firstKey];
+        if (Array.isArray(firstVal) && firstVal.length) {
+          errorMessage = `${firstKey}: ${firstVal[0]}`;
+        } else if (typeof firstVal === "string") {
+          errorMessage = `${firstKey}: ${firstVal}`;
+        } else if (data.detail) {
+          errorMessage = data.detail;
+        } else if (data.error) {
+          errorMessage = data.error;
+        }
+      } else if (typeof data === "string") {
+        errorMessage = data;
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -200,7 +239,7 @@ export default function Login() {
         },
         eyeIcon: {
           position: "absolute",
-          right: 5,
+          right: 10,
           padding: 3,
           top: 10,
         },
@@ -263,13 +302,18 @@ export default function Login() {
           </View>
 
           <View style={styles.rememberRow}>
-            <TouchableOpacity
-              style={styles.customCheckbox}
-              onPress={() => setRememberMe(!rememberMe)}
-            >
-              {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
+            <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+              <TouchableOpacity
+                style={styles.customCheckbox}
+                onPress={() => setRememberMe(!rememberMe)}
+              >
+                {rememberMe && <MaterialIcons name="check" size={14} color="#fff" />}
+              </TouchableOpacity>
+              <Text style={styles.rememberText}>Remember me</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/PasswordReset")}>
+              <Text style={[styles.rememberText, { color: colors.primary, fontWeight: "600" }]}>Forgot Password?</Text>
             </TouchableOpacity>
-            <Text style={styles.rememberText}>Remember me</Text>
           </View>
 
           <TouchableOpacity
@@ -291,24 +335,6 @@ export default function Login() {
               onPress={() => router.push("/Usertype")}
             >
               Sign up
-            </Text>
-          </Text>
-
-          <Text style={styles.landlordText}>
-            <Text
-              style={styles.landlordLink}
-              onPress={() => router.push("/(super_admin)/Home")}
-            >
-              landlord login
-            </Text>
-          </Text>
-
-          <Text style={styles.landlordText}>
-            <Text
-              style={styles.landlordLink}
-              onPress={() => router.push("/PasswordReset")} //not yet implemented
-            >
-              Forgot Password?
             </Text>
           </Text>
         </View>

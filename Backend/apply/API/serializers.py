@@ -1,7 +1,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 from ..models import Application
-from onboard.models import Bedspace, Room
+# MVP NOTE: Room & Bedspace models are commented out
+# from onboard.models import Bedspace, Room
 from ..models import Application, Contract, ContractTemplate
 from onboard.models import User
 
@@ -51,28 +52,30 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Block is required")
         return value
     
-    def validate(self, data):
-        user = self.context['request'].user
-        # prevent user applying if they already have an assigned bedspace
-        if Bedspace.objects.filter(occupant=user).exists():
-            raise serializers.ValidationError({"detail": "You already have an assigned bedspace"})
-        return data
+#    def validate(self, data):
+#        user = self.context['request'].user
+#        # prevent user applying if they already have an assigned bedspace
+#        if Bedspace.objects.filter(occupant=user).exists():
+#            raise serializers.ValidationError({"detail": "You already have an assigned bedspace"})
+#        return data
     
     def create(self, validated_data):
         # 'applicant' is already in validated_data from perform_create
         return Application.objects.create(**validated_data)
     
 
-class BedspaceInfoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Bedspace
-        fields = ("id", "bed_number", "is_occupied")
+# MVP NOTE: BedspaceInfoSerializer commented out - Bedspace model not available
+# class BedspaceInfoSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Bedspace
+#         fields = ("id", "bed_number", "is_occupied")
 
 class ApplicationDetailSerializer(serializers.ModelSerializer):
     applicant = ApplicantProfileSerializer(read_only=True)
     block = serializers.StringRelatedField()
     block_id = serializers.IntegerField(source='block.id', read_only=True)
-    room_assigned_id = serializers.IntegerField(read_only=True)
+    # MVP NOTE: room_assigned_id removed - Room model not available
+    # room_assigned_id = serializers.IntegerField(read_only=True)
     applicant_id = serializers.IntegerField(source='applicant.id', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     has_contract = serializers.SerializerMethodField()
@@ -83,7 +86,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
             "id", "applicant", "applicant_id", "block", "block_id",
             "message", "status", "status_display", "accept_deadline",
             "created_at", "processed_at", "processed_by", "has_contract",
-            "room_assigned_id",
+            # "room_assigned_id",  # MVP: Removed - Room model not available
         )
         read_only_fields = fields
 
@@ -100,7 +103,8 @@ class ContractSerializer(serializers.ModelSerializer):
     application_id = serializers.IntegerField(read_only=True)
     signed_document = serializers.FileField(required=False, allow_null=True)
     immutable = serializers.BooleanField(read_only=True)
-    room_id = serializers.IntegerField(source='room.id',read_only=True)
+    # MVP NOTE: room_id removed - Room model not available
+    # room_id = serializers.IntegerField(source='room.id',read_only=True)
 
     class Meta:
         model = Contract
@@ -109,9 +113,10 @@ class ContractSerializer(serializers.ModelSerializer):
             "applicant_name", "start_date", "end_date", "stay_duration_months",
             "signature_image", "signed_at", "signed_by_applicant",
             "signed_document", "immutable", "payment_made", "payment_deadline",
-            "room_id","created_at", "updated_at",
+            # "room_id",  # MVP: Removed - Room model not available
+            "created_at", "updated_at",
         )
-        read_only_fields = ("id", "application_id", "signed_at", "signed_by_applicant", "immutable","payment_made","payment_deadline","signed_document", "room_id", "created_at", "updated_at")
+        read_only_fields = ("id", "application_id", "signed_at", "signed_by_applicant", "immutable","payment_made","payment_deadline","signed_document", "created_at", "updated_at")
     
     def validate(self, data):
         # ensure only landlord can set application and template for this application

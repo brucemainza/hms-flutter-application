@@ -54,6 +54,12 @@ client.interceptors.response.use(
     const originalRequest = error?.config;
     if (!originalRequest) return Promise.reject(error);
 
+    // Don't try to refresh token on login/auth requests
+    const isAuthRequest = originalRequest.url?.includes("/api/token/");
+    if (isAuthRequest) {
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
@@ -102,9 +108,52 @@ export async function clearAuthTokens() {
   await SecureStore.deleteItemAsync("refreshToken");
 }
 
+// Complete token and auth data wipe - clears ALL token-related data
+export async function completeAuthWipe() {
+  console.log("🔥 STARTING COMPLETE AUTH WIPE...");
+  
+  // 1. Clear SecureStore
+  const secureStoreKeys = [
+    "accessToken",
+    "refreshToken",
+    "userProfile",
+    "userId",
+    "userName",
+  ];
+  
+  for (const key of secureStoreKeys) {
+    try {
+      await SecureStore.deleteItemAsync(key);
+      console.log(`  ✓ SecureStore: Deleted ${key}`);
+    } catch (e) {
+      console.log(`  ℹ️ SecureStore: ${key} not found`);
+    }
+  }
+  
+  // 2. Reset axios client defaults and remove any cached authorization headers
+  client.defaults.headers.common["Authorization"] = "";
+  console.log(`  ✓ Axios: Cleared Authorization header`);
+  
+  // 3. Reset request/response interceptor state
+  isRefreshing = false;
+  failedQueue = [];
+  console.log(`  ✓ Interceptors: Reset refresh state`);
+  
+  console.log("✅ COMPLETE AUTH WIPE FINISHED");
+  return true;
+}
+
 // Auth endpoints
-export async function loginRequest(username, password) {
-  const res = await client.post(`/api/token/`, { username, password });
+export async function loginRequest(identifier, password) {
+  // Support backends that expect either `email` or `username`
+  const payload = { password };
+  if (identifier && typeof identifier === "string" && identifier.includes("@")) {
+    payload.email = identifier;
+  } else {
+    payload.username = identifier;
+  }
+
+  const res = await client.post(`/api/token/`, payload);
   const { access, refresh } = res.data;
   await setAuthTokens({ access, refresh });
   return res.data;
@@ -128,7 +177,7 @@ export async function logoutRequest() {
 }
 
 // Register Landlord function - enhanced to match registerTenant
-export async function registerLandlord(payload = {}, profileImageUri = null) {
+export async function registerLandlord(payload = {}, profileImageUri = null, signatureUri = null) {
   try {
     console.log("=== REGISTER LANDLORD ===");
     console.log("Original payload:", payload);
@@ -175,6 +224,23 @@ export async function registerLandlord(payload = {}, profileImageUri = null) {
         type: type,
       });
       console.log(`Added profile_picture: ${filename}`);
+    }
+
+    // Append signature image if exists (backend expects landlord_signature)
+    if (signatureUri) {
+      console.log("Adding landlord signature...");
+      // Ensure filename has a valid extension; default to png
+      const rawName = signatureUri.split('/').pop() || 'signature.png';
+      const hasExt = /\.[a-zA-Z0-9]+$/.test(rawName);
+      const filename = hasExt ? rawName : `${rawName}.png`;
+      const type = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+
+      fd.append("landlord_signature", {
+        uri: signatureUri,
+        name: filename,
+        type: type,
+      });
+      console.log(`Added landlord_signature: ${filename} (${type})`);
     }
 
     console.log("Sending FormData request...");
@@ -367,7 +433,8 @@ export function getProfile() {
 }
 export function updateProfile(formData) {
   // expects FormData when uploading files
-  return client.put("/api/profile/", formData, { headers: { "Content-Type": "multipart/form-data" } });
+  // Let axios/react-native set the correct multipart boundary automatically
+  return client.patch("/api/profile/", formData);
 }
 
 // Password management
@@ -388,8 +455,13 @@ export function getHostelBlocks(filters = {}) {
   return client.get("/api/hostel_blocks/", { params: filters });
 }
 
-export function createHostelBlock(payload) {
-  return client.post("/api/hostel_blocks/", payload);
+export function createHostelBlock(formData) {
+  // formData is a FormData object with files; use multipart/form-data
+  return client.post("/api/hostel_blocks/create/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 }
 
 export function getHostelBlock(blockId) {
@@ -490,6 +562,19 @@ export function finalizeContract(contractId) {
 
 export function payContract(contractId, payload) {
   return client.post(`/apply/contracts/${contractId}/pay/`, payload);
+}
+
+// Wishlist endpoints
+export function getWishlist() {
+  return client.get('/api/wishlist/');
+}
+
+export function addToWishlist(blockId) {
+  return client.post('/api/wishlist/add/', { block_id: blockId });
+}
+
+export function removeFromWishlist(blockId) {
+  return client.post('/api/wishlist/remove/', { block_id: blockId });
 }
 
 export default client;

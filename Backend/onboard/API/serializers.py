@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from ..models import User, HostelBlock, Room, Bedspace, PasswordResetCode
+from ..models import User, HostelBlock, PasswordResetCode
+# MVP NOTE: Room & Bedspace models are commented out
+# from ..models import Room, Bedspace
 from django.contrib.auth.models import Permission, Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth import authenticate
@@ -17,10 +19,10 @@ def assign_landlord_permissions(user):
         perms = Permission.objects.filter(content_type=hostelblock_ct)
         user.user_permissions.add(*perms)
 
-    # Room permissions
-        room_ct = ContentType.objects.get_for_model(Room)
-        perms = Permission.objects.filter(content_type=room_ct)
-        user.user_permissions.add(*perms)
+    # MVP NOTE: Room permissions disabled - model commented out
+    #    room_ct = ContentType.objects.get_for_model(Room)
+    #    perms = Permission.objects.filter(content_type=room_ct)
+    #    user.user_permissions.add(*perms)
 
     # User view permission
         user_ct = ContentType.objects.get_for_model(User)
@@ -45,8 +47,10 @@ class UserSignupSerializer(serializers.ModelSerializer):
     confirm_password = serializers.CharField(write_only=True, required=False)
     class Meta:
         model = User
-        fields = ['name','username', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
+        fields = ['name', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
                   'address', 'nrc_number', 'university', 'study_program', 'studentid', 'profile_picture', 'role', 'landlord_signature',
+                  'mobile_network', 'mobile_money_number', 'account_name','account_holder_name',
+                    'bank_name', 'bank_account_number',
                   'password', 'password2', 'confirm_password'
                   ]
     
@@ -62,7 +66,7 @@ class UserSignupSerializer(serializers.ModelSerializer):
         d.setdefault("profile_picture", d.get("profile_image"))
         d.setdefault("studentid", d.get("student_id_image"))
         return super().to_internal_value(d)
-    
+
     def validate(self, attrs):
         pw = attrs.get("password")
         pw2 = attrs.get("password2") or attrs.get("confirm_password")
@@ -80,18 +84,23 @@ class UserSignupSerializer(serializers.ModelSerializer):
             if not attrs.get("phone"):
                 raise serializers.ValidationError({"phone": "Phone number is required for landlord registration."})
         validate_password(pw)
-        return attrs
+
+        return super().validate(attrs)
     
     def create(self, validated):
         validated.pop("password2", None)
         validated.pop("confirm_password", None)
         password = validated.pop("password")
-        if not validated.get("username"):
-            base = (validated.get("email") or "user").split("@")[0]
-            validated["username"] = base
+
         user = super().create(validated)
         user.set_password(password)
         user.save()
+
+        # assign landlord perms
+        role = validated.get("role")
+        if role in ("SuperAdmin", "landlord"):
+            assign_landlord_permissions(user)
+
         return user
     
 #PasswordSetupSerializer removed - Signup uses password + password2 in UserSignupSerializer.
@@ -181,12 +190,14 @@ class HostelBlockSerializer(serializers.ModelSerializer):
     class Meta:
         model = HostelBlock
         fields = [
-            "id", "name", "location", "room_count", "gender_policy",
+            "id", "name", "location", "room_count", 
+            "total_bedspaces", "available_bedspaces", "bedspace_price", # New MVP fields
+            "gender_policy",
             "landlord", "hostel_images", "hostel_features", "hostel_feature_tags",
             "caretaker_name", "caretaker_phone", "proof_of_ownership", "hostel_terms",
-            "rules", "created_at", "updated_at"
+            "rules"
         ]
-        read_only_fields = ['id', 'landlord', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'landlord']
 
     def validate_name(self, value):
         if HostelBlock.objects.filter(name=value).exists():
@@ -211,29 +222,39 @@ class HostelBlockSerializer(serializers.ModelSerializer):
             if not isinstance(t, str) or ' ' in t.strip():
                 raise serializers.ValidationError("Each feature tag must be a single word string (e.g., wifi, solar).")
         return value
+    
+    def create(self, validated_data):
+        #Auto-set available_bedspaces to total_bedspaces on creation
+        if 'available_bedspaces' not in validated_data:
+            validated_data['available_bedspaces'] = validated_data.get('total_bedspaces', 0)
+        return super().create(validated_data)
 
-class RoomSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Room
-        fields = '__all__'
+# =============================================================================
+# MVP NOTE: Room and Bedspace serializers commented out - using simple block-level tracking
+# =============================================================================
+# class RoomSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Room
+#         fields = '__all__'
 
-    def validate(self, data):
-        block = data.get('block')  # or 'hostel_block' depending on your field name
-        room_number = data.get('room_number')
-        if Room.objects.filter(block=block, room_number=room_number).exists():
-            raise serializers.ValidationError("A room with this number already exists in this hostel block.")
-        return data
+#     def validate(self, data):
+#         block = data.get('block')  # or 'hostel_block' depending on your field name
+#         room_number = data.get('room_number')
+#         if Room.objects.filter(block=block, room_number=room_number).exists():
+#             raise serializers.ValidationError("A room with this number already exists in this hostel block.")
+#         return data
 
-class BedspaceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Bedspace
-        fields = '__all__'
-        read_only_fields = ('occupant',)
+# class BedspaceSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Bedspace
+#         fields = '__all__'
+#         read_only_fields = ('occupant',)
 
-    def validate(self, data):
-        # occupant will be set from requst.user in view; allow passing user via context
-        occupant = data.get('occupant') or (self.context['request'].user if self.context.get('request') else None)
-        if not occupant or not getattr(occupant, 'gender', None):
-            raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
-        return data
+#     def validate(self, data):
+#         # occupant will be set from requst.user in view; allow passing user via context
+#         occupant = data.get('occupant') or (self.context['request'].user if self.context.get('request') else None)
+#         if not occupant or not getattr(occupant, 'gender', None):
+#             raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
+#         return data
+# =============================================================================
 

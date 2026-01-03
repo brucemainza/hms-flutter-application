@@ -1,19 +1,26 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Image, Alert } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
+import { getHostelBlock, getHostelBlocks, addToWishlist, removeFromWishlist } from "../lib/api";
 
 const { width } = Dimensions.get('window');
 
 export default function SearchView() {
   const router = useRouter();
+  const { id, min_price, available_bedspaces } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  
-  const images = [1, 2, 3, 4]; // 4 images as shown in pagination dots
+  const [images, setImages] = useState([]);
+  const [hostel, setHostel] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingToWishlist, setSavingToWishlist] = useState(false);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -22,6 +29,82 @@ export default function SearchView() {
   const prevImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
+
+  const toggleWishlist = async () => {
+    if (!hostel?.id) return;
+    
+    setSavingToWishlist(true);
+    try {
+      if (isSaved) {
+        // Remove from wishlist
+        await removeFromWishlist(hostel.id);
+        setIsSaved(false);
+        Alert.alert('Removed', 'Hostel removed from your favorites');
+      } else {
+        // Add to wishlist
+        await addToWishlist(hostel.id);
+        setIsSaved(true);
+        Alert.alert('Saved', 'Hostel added to your favorites');
+      }
+    } catch (e) {
+      Alert.alert('Error', isSaved ? 'Failed to remove from favorites' : 'Failed to save hostel');
+      console.error(e);
+    } finally {
+      setSavingToWishlist(false);
+    }
+  };
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        let blockId = id ? parseInt(id, 10) : null;
+
+        // If no id provided, fall back to first block
+        if (!blockId) {
+          const listRes = await getHostelBlocks();
+          const first = Array.isArray(listRes?.data) ? listRes.data[0] : null;
+          if (!first) {
+            setError("No hostels available.");
+            setLoading(false);
+            return;
+          }
+          blockId = first.id;
+          setStats(first);
+        } else {
+          // Use passed-through params if available to avoid refetch
+          if (min_price !== undefined || available_bedspaces !== undefined) {
+            setStats({
+              id: blockId,
+              min_price: min_price ? parseFloat(min_price) : null,
+              available_bedspaces: available_bedspaces ? parseInt(available_bedspaces, 10) : 0,
+            });
+          } else {
+            // Otherwise fetch aggregated stats for the block from list endpoint
+            const listRes = await getHostelBlocks();
+            const found = Array.isArray(listRes?.data) ? listRes.data.find((b) => b.id === blockId) : null;
+            if (found) setStats(found);
+          }
+        }
+
+        // Fetch detailed block info
+        const detailRes = await getHostelBlock(blockId);
+        const data = detailRes?.data || null;
+        setHostel(data);
+        const imgs = Array.isArray(data?.hostel_images) ? data.hostel_images : [];
+        setImages(imgs);
+        // Set saved state from backend - always sync with actual wishlist status
+        setIsSaved(!!data?.is_in_wishlist);
+      } catch (e) {
+        setError("Failed to load hostel details.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [id, min_price, available_bedspaces]);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
@@ -35,6 +118,16 @@ export default function SearchView() {
         </TouchableOpacity>
       </View>
 
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.primary} />
+          <Text style={{ marginTop: 12, color: colors.textDark }}>{error}</Text>
+        </View>
+      ) : (
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Image Carousel */}
         <View style={[styles.imageContainer, { backgroundColor: colors.inputBackground }]}>
@@ -43,7 +136,11 @@ export default function SearchView() {
           </TouchableOpacity>
           
           <View style={styles.imagePlaceholder}>
-            <Ionicons name="images-outline" size={48} color={colors.textMuted} />
+            {images && images.length > 0 ? (
+              <Image source={{ uri: images[currentImageIndex] }} style={{ width: '100%', height: '100%', borderRadius: 20 }} resizeMode="cover" />
+            ) : (
+              <Ionicons name="images-outline" size={48} color={colors.textMuted} />
+            )}
           </View>
           
           <TouchableOpacity style={[styles.navArrow, styles.rightArrow]} onPress={nextImage}>
@@ -53,7 +150,7 @@ export default function SearchView() {
 
         {/* Pagination Dots */}
         <View style={styles.pagination}>
-          {images.map((_, index) => (
+          {(images && images.length > 0 ? images : [1,2,3,4]).map((_, index) => (
             <View
               key={index}
               style={[
@@ -69,31 +166,31 @@ export default function SearchView() {
           {/* Name and Price Row */}
           <View style={styles.namePriceRow}>
             <View style={styles.nameSection}>
-              <Text style={[styles.name, { color: colors.textDark }]}>Kalingalinga Bh</Text>
+              <Text style={[styles.name, { color: colors.textDark }]}>{hostel?.name || 'Hostel'}</Text>
               <View style={styles.ratingRow}>
                 <View style={styles.stars}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Ionicons
                       key={star}
-                      name={star <= 4 ? "star" : "star-outline"}
+                      name={star <= 0 ? "star" : "star-outline"}
                       size={16}
                       color="#FFD700"
                     />
                   ))}
                 </View>
                 <Text style={[styles.ratingText, { color: colors.textDark }]}>
-                  4.0 <Text style={[styles.reviewsLink, { color: colors.primary }]}>(20 reviews)</Text>
+                  0.0 <Text style={[styles.reviewsLink, { color: colors.primary }]}>(0 reviews)</Text>
                 </Text>
               </View>
             </View>
-            <Text style={[styles.price, { color: colors.textDark }]}>K1,000</Text>
+            <Text style={[styles.price, { color: colors.textDark }]}>{stats?.min_price ? `K ${stats.min_price}` : 'N/A'}</Text>
           </View>
 
           {/* Location */}
           <View style={styles.locationRow}>
             <View style={styles.locationInfo}>
               <Ionicons name="location-outline" size={16} color={colors.textMuted} />
-              <Text style={[styles.locationText, { color: colors.textMuted }]}>20 mins from campus</Text>
+              <Text style={[styles.locationText, { color: colors.textMuted }]}>{hostel?.location || 'Unknown location'}</Text>
             </View>
             <TouchableOpacity>
               <Text style={[styles.mapLink, { color: colors.primary }]}>View Map</Text>
@@ -102,31 +199,35 @@ export default function SearchView() {
 
           {/* Feature Tags */}
           <View style={styles.tagsContainer}>
-            <View style={[styles.tag, { backgroundColor: colors.inputBackground }]}>
-              <Text style={[styles.tagText, { color: colors.textDark }]}>Wifi</Text>
-            </View>
-            <View style={[styles.tag, { backgroundColor: colors.inputBackground }]}>
-              <Text style={[styles.tagText, { color: colors.textDark }]}>Solar</Text>
-            </View>
+            {(Array.isArray(hostel?.hostel_feature_tags) ? hostel.hostel_feature_tags : [])
+              .slice(0, 6)
+              .map((tag, i) => (
+                <View key={i} style={[styles.tag, { backgroundColor: colors.inputBackground }]}>
+                  <Text style={[styles.tagText, { color: colors.textDark }]}>{tag}</Text>
+                </View>
+              ))}
           </View>
 
           {/* Bedspaces */}
           <View style={styles.bedspacesRow}>
             <Ionicons name="bed-outline" size={16} color={colors.textMuted} />
-            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>6 bedspaces available</Text>
+            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>{stats?.available_bedspaces ?? 0} bedspaces available</Text>
       </View>
 
           {/* Amenities List */}
           <View style={styles.amenitiesContainer}>
             <Text style={[styles.amenitiesTitle, { color: colors.textDark }]}>Key Features:</Text>
             <View style={styles.amenitiesList}>
-              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• 24 hr Water Supply</Text>
-              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• Hired Weekday Cleaner</Text>
-              <Text style={[styles.amenityItem, { color: colors.textDark }]}>• 4 people per room</Text>
+              {hostel?.hostel_features ? (
+                <Text style={[styles.amenityItem, { color: colors.textDark }]}>{hostel.hostel_features}</Text>
+              ) : (
+                <Text style={[styles.amenityItem, { color: colors.textMuted }]}>No features listed</Text>
+              )}
             </View>
           </View>
         </View>
       </ScrollView>
+      )}
 
       {/* Bottom Action Buttons */}
       <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
@@ -136,8 +237,16 @@ export default function SearchView() {
         >
           <Text style={styles.applyButtonText}>Apply</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.saveButton, { backgroundColor: colors.primary }]}>
-          <Ionicons name="bookmark-outline" size={24} color="#fff" />
+        <TouchableOpacity 
+          style={[styles.saveButton, { backgroundColor: isSaved ? colors.primary : colors.inputBackground }]}
+          onPress={toggleWishlist}
+          disabled={savingToWishlist}
+        >
+          <Ionicons 
+            name={isSaved ? "bookmark" : "bookmark-outline"} 
+            size={24} 
+            color={isSaved ? "#fff" : colors.textDark} 
+          />
       </TouchableOpacity>
       </View>
     </View>
@@ -171,7 +280,7 @@ const styles = StyleSheet.create({
     height: 250,
     marginHorizontal: 16,
     marginBottom: 8,
-    borderRadius: 12,
+    borderRadius: 25,
     position: "relative",
   },
   navArrow: {

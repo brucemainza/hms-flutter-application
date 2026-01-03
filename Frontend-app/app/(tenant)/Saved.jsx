@@ -1,59 +1,20 @@
 // app/Saved.jsx
-import React, { useState, useMemo } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard } from "react-native";
+import React, { useState, useMemo, useEffect } from "react";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard, ActivityIndicator, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
+import { getWishlist, removeFromWishlist } from "../lib/api";
 import BottomNav from "../../components/BottomNav";
-
-const savedHostels = [
-  {
-    id: "1",
-    name: "Kalingalinga BH",
-    price: "K 1,000",
-    beds: 6,
-    availableBeds: 2,
-    rating: 4.0,
-    reviews: 20,
-    distance: "20 mins",
-    savedDate: "2 days ago",
-    bedspaceStatus: "limited", // available, limited, full
-    image: null,
-  },
-  {
-    id: "2",
-    name: "Zangalume BH",
-    price: "K 1,200",
-    beds: 6,
-    availableBeds: 0,
-    rating: 4.5,
-    reviews: 36,
-    distance: "15 mins",
-    savedDate: "1 week ago",
-    bedspaceStatus: "full", // available, limited, full
-    image: null,
-  },
-  {
-    id: "3",
-    name: "Kalundu Bh",
-    price: "K 1,900",
-    beds: 2,
-    availableBeds: 2,
-    rating: 5.0,
-    reviews: 54,
-    distance: "10 mins",
-    savedDate: "3 days ago",
-    bedspaceStatus: "available", // available, limited, full
-    image: null,
-  },
-];
 
 export default function Saved() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const [savedItems, setSavedItems] = useState(savedHostels);
+  const [savedItems, setSavedItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // filter UI state
   const [filterVisible, setFilterVisible] = useState(false);
@@ -63,6 +24,39 @@ export default function Saved() {
   const [minBeds, setMinBeds] = useState("");
 
   const availableServices = ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"];
+
+  // Fetch saved hostels from backend
+  useEffect(() => {
+    async function fetchSavedHostels() {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await getWishlist();
+        const hostels = Array.isArray(res?.data) ? res.data : [];
+        // Transform backend data to match UI expectations
+        const transformed = hostels.map(h => ({
+          id: h.id.toString(),
+          name: h.name,
+          price: h.min_price ? `K ${h.min_price}` : "N/A",
+          beds: h.room_count || 0,
+          availableBeds: h.available_bedspaces || 0,
+          rating: 0,
+          reviews: 0,
+          distance: h.location || "Unknown",
+          savedDate: "Recently",
+          bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
+          image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
+        }));
+        setSavedItems(transformed);
+      } catch (e) {
+        console.error("Failed to load wishlist:", e);
+        setError("Failed to load saved hostels");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchSavedHostels();
+  }, []);
 
   const toggleService = (svc) => {
     setSelectedServices((prev) => (prev.includes(svc) ? prev.filter((s) => s !== svc) : [...prev, svc]));
@@ -105,17 +99,27 @@ export default function Saved() {
     });
   }, [savedItems, availabilityFilter, selectedServices, locationQuery, minBeds]);
 
-  const removeSaved = (id) => {
-    setSavedItems(savedItems.filter((item) => item.id !== id));
+  const removeSaved = async (id) => {
+    try {
+      await removeFromWishlist(parseInt(id, 10));
+      setSavedItems(savedItems.filter((item) => item.id !== id));
+    } catch (e) {
+      console.error("Failed to remove from wishlist:", e);
+      alert("Failed to remove from favorites");
+    }
   };
 
   const renderHostelCard = ({ item }) => (
     <TouchableOpacity
       style={[styles.hostelCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => router.push("/Searchview")}
+      onPress={() => router.push({ pathname: "/(tenant)/Searchview", params: { id: item.id } })}
     >
       <View style={[styles.hostelImage, { backgroundColor: colors.inputBackground }]}>
-        <Ionicons name="images-outline" size={32} color={colors.textMuted} />
+        {item.image ? (
+          <Image source={{ uri: item.image }} style={styles.coverImage} resizeMode="cover" />
+        ) : (
+          <Ionicons name="images-outline" size={32} color={colors.textMuted} />
+        )}
       </View>
 
       <View style={styles.hostelInfo}>
@@ -186,7 +190,7 @@ export default function Saved() {
 
         <TouchableOpacity
           style={[styles.viewButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/Searchview")}
+          onPress={() => router.push({ pathname: "/(tenant)/Searchview", params: { id: item.id } })}
         >
           <Text style={styles.viewButtonText}>View Details</Text>
         </TouchableOpacity>
@@ -209,7 +213,16 @@ export default function Saved() {
         </TouchableOpacity>
       </View>
 
-      {savedItems.length === 0 ? (
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.primary} />
+          <Text style={{ marginTop: 12, color: colors.textDark }}>{error}</Text>
+        </View>
+      ) : savedItems.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Ionicons name="bookmark-outline" size={64} color={colors.textMuted} />
           <Text style={[styles.emptyTitle, { color: colors.textDark }]}>No Saved Hostels</Text>
@@ -366,6 +379,11 @@ const styles = StyleSheet.create({
     height: 180,
     justifyContent: "center",
     alignItems: "center",
+    overflow: 'hidden',
+  },
+  coverImage: {
+    width: '100%',
+    height: '100%',
   },
   hostelInfo: {
     padding: 16,

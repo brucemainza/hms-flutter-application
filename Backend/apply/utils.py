@@ -7,104 +7,78 @@ from typing import Optional, TYPE_CHECKING
 if TYPE_CHECKING:
     from .models import Contract
 
-def render_contract_html(contract, show_landlord_signature: bool = True) -> str:
+def render_contract_html(contract, show_landlord_signature=True, show_applicant_signature=True):
     """
-    Build contract HTML with block rules and conditional landlord signature.
+    Render contract HTML for MVP - no room assignment shown.
+    Room placement handled manually by caretaker.
+    """
+    applicant = contract.applicant
+    block = contract.hostel_block
+    landlord = block.landlord if block else None
     
-    Args:
-        contract: Contract instance
-        show_landlord_signature: If False, hides landlord signature (for preview)
-
-    Returns:
-        str: Rendered HTML string
-    """
-    application = contract.application
-    block = application.block if application else None
-    landlord = block.landlord if block else None 
-    room = contract.room
-
-    template_string = """
-    <!DOCTYPE html>
+    landlord_signature_url = ""
+    applicant_signature_url = ""
+    
+    # Get landlord signature from User model
+    if landlord and show_landlord_signature and getattr(landlord, "landlord_signature", None):
+        try:
+            landlord_signature_url = landlord.landlord_signature.url
+        except (ValueError, AttributeError):
+            landlord_signature_url = ""
+    
+    if show_applicant_signature and contract.applicant_signature:
+        try:
+            applicant_signature_url = contract.applicant_signature.url
+        except (ValueError, AttributeError):
+            applicant_signature_url = ""
+    
+    html = f"""
     <html>
-    <head>
-        <meta charset="UTF-8">
-        <title>Housing Contract</title>
-        <style>
-            body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
-            h1 { text-align: center; color: #333; border-bottom: 3px solid #333; padding-bottom: 10px; }
-            h2 { color: #555; margin-top: 30px; }
-            .section { margin: 20px 0; }
-            .rules { background: #f9f9f9; padding: 15px; border-left: 4px solid #333; white-space: pre-wrap; }
-            .signatures { margin-top: 50px; }
-            .signature-box { width: 45%; display: inline-block; text-align: center; padding: 20px; border: 1px solid #ddd; margin: 10px; }
-            .signature-box img { max-width: 250px; max-height: 100px; border: 1px solid #ccc; margin: 10px 0; }
-            .signature-box p { margin: 5px 0; }
-            .placeholder { color: #999; font-style: italic; padding: 20px; }
-        </style>
-    </head>
+    <head><title>Accommodation Contract</title></head>
     <body>
-        <h1>Student Housing Contract</h1>
+        <h1>Accommodation Contract</h1>
         
-        <div class="section">
-            <h2>1. Parties to the Agreement</h2>
-            <p><strong>Landlord:</strong> {{ landlord_name }}</p>
-            <p><strong>Hostel Block:</strong> {{ block_name }}</p>
-            <p><strong>Address:</strong> {{ block_address }}</p>
-            <p><strong>Tenant (Applicant):</strong> {{ applicant_name }}</p>
-            <p><strong>Email:</strong> {{ applicant_email }}</p>
+        <h2>Hostel Information</h2>
+        <p><strong>Hostel Name:</strong> {block.name if block else 'N/A'}</p>
+        <p><strong>Location:</strong> {block.location if block else 'N/A'}</p>
+        <p><strong>Rent Amount:</strong> K{contract.rent_amount}</p>
+        <p><em>Note: Room assignment will be provided by the caretaker upon arrival.</em></p>
+        
+        <h2>Tenant Information</h2>
+        <p><strong>Name:</strong> {applicant.name}</p>
+        <p><strong>Email:</strong> {applicant.email}</p>
+        <p><strong>Phone:</strong> {applicant.phone or 'N/A'}</p>
+        <p><strong>NRC Number:</strong> {applicant.nrc_number or 'N/A'}</p>
+        
+        <h2>Contract Period</h2>
+        <p><strong>Start Date:</strong> {contract.effective_start_date or 'TBD'}</p>
+        <p><strong>End Date:</strong> {contract.effective_end_date or 'TBD'}</p>
+        
+        <h2>Caretaker Contact</h2>
+        <p><strong>Name:</strong> {block.caretaker_name or 'N/A'}</p>
+        <p><strong>Phone:</strong> {block.caretaker_phone or 'N/A'}</p>
+        
+        <h2>Terms and Conditions</h2>
+        <p>{block.hostel_terms or 'No specific terms provided.'}</p>
+        
+        <h2>Rules</h2>
+        <p>{block.rules or 'No specific rules provided.'}</p>
+        
+        <h2>Signatures</h2>
+        <div>
+            <p><strong>Landlord:</strong></p>
+            {'<img src="' + landlord_signature_url + '" height="80" />' if landlord_signature_url else '<p>Pending</p>'}
         </div>
-
-        <div class="section">
-            <h2>2. Terms of Occupancy</h2>
-            <p><strong>Start Date:</strong> {{ start_date }}</p>
-            <p><strong>End Date:</strong> {{ end_date }}</p>
-            <p><strong>Duration:</strong> {{ stay_duration_months }} months</p>
-            <p><strong>Room Assigned:</strong> {{ room_number }}</p>
-            <p><strong>Payment Deadline:</strong> {{ payment_deadline }}</p>
+        <div>
+            <p><strong>Tenant:</strong></p>
+            {'<img src="' + applicant_signature_url + '" height="80" />' if applicant_signature_url else '<p>Pending</p>'}
         </div>
-
-        {% if rules %}
-        <div class="section">
-            <h2>3. Hostel Rules and Regulations</h2>
-            <div class="rules">{{ rules }}</div>
-        </div>
-        {% endif %}
-
-        <div class="section">
-            <h2>4. Agreement</h2>
-            <p>The Tenant agrees to occupy the assigned bedspace in the specified hostel block 
-            for the duration stated above. The Tenant shall comply with all hostel rules and regulations 
-            as set forth in Section 3 of this contract.</p>
-            
-            <p>Both parties acknowledge that this is a legally binding agreement.</p>
-        </div>
-
-        <div class="signatures">
-            <div class="signature-box">
-                <p><strong>Landlord Signature:</strong></p>
-                {% if show_landlord_signature and landlord_signature_url %}
-                    <img src="{{ landlord_signature_url }}" alt="Landlord Signature"/>
-                    <p>{{ landlord_name }}</p>
-                    <p>Date: {{ contract_date }}</p>
-                {% else %}
-                    <p class="placeholder">[Signature will appear after contract submission]</p>
-                {% endif %}
-            </div>
-            
-            <div class="signature-box">
-                <p><strong>Applicant Signature:</strong></p>
-                {% if applicant_signature_url %}
-                    <img src="{{ applicant_signature_url }}" alt="Applicant Signature"/>
-                    <p>{{ applicant_name }}</p>
-                    <p>Date: {{ signed_at }}</p>
-                {% else %}
-                    <p class="placeholder">[Please sign above]</p>
-                {% endif %}
-            </div>
-        </div>
+        
+        <p><em>Contract generated on {timezone.now().strftime("%Y-%m-%d %H:%M")}</em></p>
     </body>
     </html>
     """
+    return html
     # Get the landlord signature field
     landlord_signature_url = ""
     # landlord signature lives on the User model now

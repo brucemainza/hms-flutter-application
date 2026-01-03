@@ -1,6 +1,15 @@
 // app/(super_admin)/Applications.jsx
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  FlatList, 
+  TouchableOpacity, 
+  ActivityIndicator, 
+  Alert,
+  RefreshControl
+} from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,8 +23,10 @@ export default function Applications() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
 
   useEffect(() => {
@@ -24,163 +35,140 @@ export default function Applications() {
 
   const fetchApplications = async () => {
     try {
-      setLoading(true);
       const res = await getLandlordApplications();
       setApplications(res.data);
     } catch (e) {
-      console.error(e);
-      Alert.alert("Failed to load applications");
+      Alert.alert("Error", "Failed to load applications");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  const handleReview = async (appId, status) => {
-    try {
-      await reviewApplication(appId, { status });
-      await fetchApplications();
-    } catch (e) {
-      Alert.alert("Failed to review application");
+  const filteredApplications = applications.filter(app => {
+    if (activeFilter === "All") return true;
+    return app.status.toLowerCase() === activeFilter.toLowerCase();
+  });
+
+  const getStatusStyle = (status) => {
+    switch (status.toLowerCase()) {
+      case 'approved': return { bg: '#10b98115', text: '#10b981' };
+      case 'rejected': return { bg: '#ef444415', text: '#ef4444' };
+      default: return { bg: '#f59e0b15', text: '#f59e0b' };
     }
   };
 
-  const filteredApplications = activeFilter === "All" 
-    ? applications 
-    : applications.filter(app => app.status === activeFilter.toLowerCase());
+  const renderApplicationCard = ({ item }) => {
+    const statusStyle = getStatusStyle(item.status);
+    
+    return (
+      <TouchableOpacity 
+        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+        onPress={() => router.push(`/(super_admin)/ApplicationDetails?id=${item.id}`)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.tenantInfo}>
+            <Text style={[styles.tenantName, { color: colors.textDark }]}>{item.tenant_name}</Text>
+            <Text style={[styles.hostelName, { color: colors.textMuted }]}>{item.hostel_name}</Text>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
+            <Text style={[styles.statusText, { color: statusStyle.text }]}>{item.status}</Text>
+          </View>
+        </View>
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "pending":
-        return "#f59e0b";
-      case "approved":
-        return "#10b981";
-      case "rejected":
-        return "#ef4444";
-      default:
-        return colors.textMuted;
-    }
+        <View style={styles.detailsGrid}>
+          <View style={styles.detailItem}>
+            <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
+              <Ionicons name="calendar-outline" size={16} color={colors.primary} />
+            </View>
+            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.applied_date || 'Oct 12, 2023'}</Text>
+          </View>
+
+          <View style={styles.detailItem}>
+            <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
+              <Ionicons name="call-outline" size={16} color={colors.primary} />
+            </View>
+            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.tenant_phone || 'N/A'}</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity 
+          style={[styles.viewButton, { backgroundColor: colors.primary }]}
+          onPress={() => router.push(`/(super_admin)/ApplicationDetails?id=${item.id}`)}
+        >
+          <Text style={styles.viewButtonText}>Review Application</Text>
+          <Ionicons name="arrow-forward" size={16} color="#fff" />
+        </TouchableOpacity>
+      </TouchableOpacity>
+    );
   };
-
-  const renderApplicationCard = ({ item }) => (
-    <TouchableOpacity
-      style={[styles.applicationCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => router.push({
-        pathname: "/(super_admin)/ApplicationDetails",
-        params: { applicationId: item.id }
-      })}
-    >
-      <View style={styles.applicationHeader}>
-        <View style={styles.applicationInfo}>
-          <Text style={[styles.tenantName, { color: colors.textDark }]}>{item.tenant_name}</Text>
-          <Text style={[styles.hostelInfo, { color: colors.textMuted }]}>
-            {item.hostelName} • {item.roomNumber} • {item.bedNumber}
-          </Text>
-        </View>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + "20" }]}>
-          <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-            {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.applicationDetails}>
-        <View style={styles.detailRow}>
-          <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
-          <Text style={[styles.detailText, { color: colors.textMuted }]}>
-            Applied: {item.appliedDate}
-          </Text>
-        </View>
-        <View style={styles.detailRow}>
-          <Ionicons name="cash-outline" size={16} color={colors.textMuted} />
-          <Text style={[styles.detailText, { color: colors.textMuted }]}>
-            Monthly Rent: {item.monthlyRent}
-          </Text>
-        </View>
-      </View>
-
-      {item.status === "pending" && (
-        <View style={styles.actionButtons}>
-          <TouchableOpacity
-            style={[styles.approveButton, { backgroundColor: "#10b981" }]}
-            onPress={(e) => {
-              e.stopPropagation();
-              handleReview(item.id, "approved");
-            }}
-          >
-            <Ionicons name="checkmark" size={18} color="#fff" />
-            <Text style={styles.buttonText}>Approve</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.rejectButton, { backgroundColor: "#ef4444" }]}
-            onPress={(e) => {
-              e.stopPropagation();
-              handleReview(item.id, "rejected");
-            }}
-          >
-            <Ionicons name="close" size={18} color="#fff" />
-            <Text style={styles.buttonText}>Reject</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </TouchableOpacity>
-  );
-
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: colors.textDark }]}>Applications</Text>
-          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {filteredApplications.length} {filteredApplications.length === 1 ? "application" : "applications"}
-          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>Management</Text>
+          <Text style={[styles.headerTitle, { color: colors.textDark }]}>Applications</Text>
         </View>
+        <TouchableOpacity 
+          style={[styles.refreshBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          onPress={fetchApplications}
+        >
+          <Ionicons name="reload" size={20} color={colors.primary} />
+        </TouchableOpacity>
       </View>
 
-      {/* Filter Tabs */}
-      <ScrollView 
-        horizontal 
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterContainer}
-        contentContainerStyle={styles.filterContent}
-      >
-        {filterTabs.map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[
-              styles.filterTab,
-              activeFilter === tab && { backgroundColor: colors.primary },
-              { borderColor: colors.border },
-            ]}
-            onPress={() => setActiveFilter(tab)}
-          >
-            <Text
+      {/* Modern Filter Tabs */}
+      <View style={styles.filterWrapper}>
+        <FlatList
+          horizontal
+          data={filterTabs}
+          keyExtractor={(item) => item}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterList}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              onPress={() => setActiveFilter(item)}
               style={[
-                styles.filterTabText,
-                { color: activeFilter === tab ? "#fff" : colors.textDark },
+                styles.filterTab,
+                { backgroundColor: activeFilter === item ? colors.primary : colors.card, borderColor: colors.border }
               ]}
             >
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+              <Text style={[
+                styles.filterTabText,
+                { color: activeFilter === item ? "#fff" : colors.textMuted }
+              ]}>
+                {item}
+              </Text>
+            </TouchableOpacity>
+          )}
+        />
+      </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
-        showsVerticalScrollIndicator={false}
-      >
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
         <FlatList
           data={filteredApplications}
-          keyExtractor={(item) => item.id}
           renderItem={renderApplicationCard}
-          scrollEnabled={false}
-          contentContainerStyle={styles.listContainer}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={fetchApplications} tintColor={colors.primary} />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="document-text-outline" size={60} color={colors.border} />
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No {activeFilter.toLowerCase()} applications</Text>
+            </View>
+          }
         />
-      </ScrollView>
+      )}
 
       <LandlordBottomNav />
     </View>
@@ -188,116 +176,67 @@ export default function Applications() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 20,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  subtitle: {
-    fontSize: 14,
-    marginTop: 4,
-  },
-  filterContainer: {
-    maxHeight: 50,
-    marginBottom: 8,
-  },
-  filterContent: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
+  headerSubtitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+  headerTitle: { fontSize: 28, fontWeight: '800' },
+  refreshBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  
+  filterWrapper: { marginBottom: 15 },
+  filterList: { paddingHorizontal: 20, gap: 10 },
   filterTab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
     borderRadius: 20,
     borderWidth: 1,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
   },
-  filterTabText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  listContainer: {
-    padding: 16,
-  },
-  applicationCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-  },
-  applicationHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 12,
-  },
-  applicationInfo: {
-    flex: 1,
-  },
-  tenantName: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  hostelInfo: {
-    fontSize: 14,
-  },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  applicationDetails: {
-    marginBottom: 12,
-    gap: 8,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  detailText: {
-    fontSize: 14,
-    marginLeft: 6,
-  },
-  actionButtons: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 8,
-  },
-  approveButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 6,
-  },
-  rejectButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 6,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-});
+  filterTabText: { fontSize: 14, fontWeight: '700' },
 
+  listContent: { paddingHorizontal: 20, paddingBottom: 120 },
+  card: {
+    padding: 20,
+    borderRadius: 24,
+    borderWidth: 1,
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
+  tenantInfo: { flex: 1 },
+  tenantName: { fontSize: 18, fontWeight: '800', marginBottom: 2 },
+  hostelName: { fontSize: 13, fontWeight: '600' },
+  statusBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
+  statusText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+
+  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 15, marginBottom: 20 },
+  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconBox: { width: 32, height: 32, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  detailText: { fontSize: 14, fontWeight: '600' },
+
+  viewButton: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    padding: 14, 
+    borderRadius: 16, 
+    gap: 8 
+  },
+  viewButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyContainer: { alignItems: 'center', marginTop: 80 },
+  emptyText: { marginTop: 16, fontSize: 15, fontWeight: '600' },
+});
