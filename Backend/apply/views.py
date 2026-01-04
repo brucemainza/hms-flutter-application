@@ -396,3 +396,65 @@ class ContractPaymentView(generics.GenericAPIView):
             return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
         
         return Response({"detail": "Payment recorded successfully."}, status=status.HTTP_200_OK)
+    
+class NotificationListView(generics.ListAPIView):
+    """
+    List all notifications for the authenticated user.
+    Query params:
+        - unread_only=true: Filter to unread notifications only
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = NotificationSerializer
+
+    def get_queryset(self):
+        qs = Notification.objects.filter(recipient=self.request.user)
+        if self.request.query_params.get('unread_only') == 'true':
+            qs = qs.filter(is_read=False)
+        return qs.order_by('-created_at')
+    
+class NotificationMarkReadView(generics.GenericAPIView):
+    """
+    Mark notification(s) as read.
+    POST body:
+        - notification_ids: list of notification IDs to mark as read
+        - OR mark_all: true to mark all notifications as read
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        notification_ids = request.data.get('notification_ids', [])
+        mark_all = request.data.get('mark_all', False)
+
+        if mark_all:
+            count = Notification.objects.filter(
+                recipient=request.user,
+                is_read=False
+            ).update(is_read=True)
+            return Response({'detail': f'{count} notifications marked as read.'})
+        
+        if not notification_ids:
+            return Response(
+                {'detail': 'Provide notification_ids or select mark_all=true.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        count = Notification.objects.filter(
+            recipient=request.user,
+            id__in=notification_ids,
+            is_read=False
+        ).update(is_read=True)
+
+        return Response({'detail': f'{count} notifications marked as read.'})
+    
+class NotificationCountView(generics.GenericAPIView):
+    """
+    Get count of unread notifications for the authenticated user.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        count = Notification.objects.filter(
+            recipient=request.user,
+            is_read=False
+        ).count()
+        return Response({'unread_count': count})

@@ -20,4 +20,9 @@ urlpatterns = [
     path("contracts/<int:pk>/finalize/", ContractFinalizeView.as_view(), name="contract_finalize"),
     path("contracts/<int:pk>/fill/", ContractFillView.as_view(), name="contract_fill"),
     path("contracts/<int:pk>/pay/", ContractPaymentView.as_view(), name="contract_payment"),
+
+    # Notifications
+    path('api/notifications/', NotificationListView.as_view(), name='notification_list'),
+    path('api/notifications/mark-read/', NotificationMarkReadView.as_view(), name='notification_mark_read'),
+    path('api/notification/count/', NotificationCountView.as_view(), name='notification_count'),
 ]

@@ -3,7 +3,7 @@ from rest_framework import serializers
 from ..models import Application
 # MVP NOTE: Room & Bedspace models are commented out
 # from onboard.models import Bedspace, Room
-from ..models import Application, Contract, ContractTemplate
+from ..models import Application, Contract, ContractTemplate, Notification
 from onboard.models import User
 
 class ApplicantProfileSerializer(serializers.ModelSerializer):
@@ -150,4 +150,15 @@ class ContractFillSerializer(serializers.ModelSerializer):
         if contract.immutable:
             raise serializers.ValidationError("Cannot modify an immutable contract.")
         return data
-    
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = [
+            'id',
+            'notification_type', 'title', 'message',
+            'related_application', 'related_hostel',
+            'is_read', 'created_at',
+        ]
+        read_only_fields = ['id', 'notification_type', 'title', 'message',
+                            'related_application', 'related_hostel', 'created_at']
