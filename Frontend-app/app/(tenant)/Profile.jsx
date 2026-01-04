@@ -1,6 +1,6 @@
 // app/Profile.jsx
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal, RefreshControl } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +28,7 @@ export default function Profile() {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Fetch profile data on mount and when screen is focused
   useFocusEffect(
@@ -50,6 +51,11 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchProfileData().finally(() => setRefreshing(false));
   };
 
   const handleLogout = async () => {
@@ -282,6 +288,9 @@ export default function Profile() {
         style={styles.scrollView}
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
       >
         {/* Profile Header Card */}
         {!loading && profileData && (

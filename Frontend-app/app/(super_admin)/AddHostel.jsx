@@ -54,9 +54,9 @@ export default function AddHostel() {
   const [formData, setFormData] = useState({
     name: "",
     location: "",
-    price: "",
+    bedspace_price: "",
     room_count: "",
-    bedspace_count: "",
+    total_bedspaces: "",
     gender_policy: "",
     caretaker_name: "",
     caretaker_phone: "",
@@ -75,6 +75,12 @@ export default function AddHostel() {
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handlePhoneChange = (text) => {
+    // Only allow digits and limit to 10
+    const digits = text.replace(/\D/g, '').slice(0, 10);
+    handleInputChange('caretaker_phone', digits);
   };
 
   const pickImage = async () => {
@@ -134,7 +140,7 @@ export default function AddHostel() {
   };
 
   const handleSubmit = async () => {
-    if (!formData.name || !formData.location || !formData.room_count || !formData.bedspace_count || hostel_images.length === 0) {
+    if (!formData.name || !formData.location || !formData.room_count || !formData.total_bedspaces || !formData.bedspace_price || hostel_images.length === 0) {
       return Alert.alert("Missing Info", "Please fill in all required fields and add at least one image.");
     }
 
@@ -143,11 +149,14 @@ export default function AddHostel() {
       // Construct FormData for multipart file upload
       const fd = new FormData();
 
-      // Add string fields (excluding price as requested)
+      // Add string fields with correct database field names
       fd.append("name", formData.name);
       fd.append("location", formData.location);
       fd.append("room_count", parseInt(formData.room_count, 10));
-      fd.append("bedspace_count", parseInt(formData.bedspace_count, 10));
+      fd.append("total_bedspaces", parseInt(formData.total_bedspaces, 10));
+      // Available bedspaces initially equals total bedspaces for new hostels
+      fd.append("available_bedspaces", parseInt(formData.total_bedspaces, 10));
+      fd.append("bedspace_price", parseFloat(formData.bedspace_price));
       if (formData.gender_policy) fd.append("gender_policy", GENDER_MAPPING[formData.gender_policy]);
       if (formData.hostel_features) fd.append("hostel_features", formData.hostel_features);
       if (formData.caretaker_name) fd.append("caretaker_name", formData.caretaker_name);
@@ -244,14 +253,14 @@ export default function AddHostel() {
 
             <View style={styles.row}>
               <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={[styles.label, { color: colors.textDark }]}>Monthly Rent (K)</Text>
+                <Text style={[styles.label, { color: colors.textDark }]}>Bedspace Price (K)</Text>
                 <TextInput
                   style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textDark }]}
                   placeholder="1500"
                   keyboardType="numeric"
                   placeholderTextColor={colors.textMuted}
-                  value={formData.price}
-                  onChangeText={(t) => handleInputChange('price', t)}
+                  value={formData.bedspace_price}
+                  onChangeText={(t) => handleInputChange('bedspace_price', t)}
                 />
               </View>
               
@@ -268,19 +277,17 @@ export default function AddHostel() {
               </View>
             </View>
 
+            <Text style={[styles.label, { color: colors.textDark }]}>Total Bedspaces</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textDark }]}
+              placeholder="20"
+              keyboardType="numeric"
+              placeholderTextColor={colors.textMuted}
+              value={formData.total_bedspaces}
+              onChangeText={(t) => handleInputChange('total_bedspaces', t)}
+            />
+
             <View style={styles.row}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={[styles.label, { color: colors.textDark }]}>Bedspace Count</Text>
-                <TextInput
-                  style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textDark }]}
-                  placeholder="20"
-                  keyboardType="numeric"
-                  placeholderTextColor={colors.textMuted}
-                  value={formData.bedspace_count}
-                  onChangeText={(t) => handleInputChange('bedspace_count', t)}
-                />
-              </View>
-              
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: colors.textDark }]}>Gender Policy</Text>
                 <TouchableOpacity
@@ -315,7 +322,7 @@ export default function AddHostel() {
           {/* 2. Visuals & Media */}
           <SectionCard title="Visuals" icon="images-outline" colors={colors}>
             <Text style={[styles.helperText, { color: colors.textMuted }]}>
-              Add up to 6 high-quality images.
+              Add up to 6 high-quality images (min of 5 images).
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
               <TouchableOpacity 
@@ -336,7 +343,7 @@ export default function AddHostel() {
                       setHostelImages(newImages);
                     }}
                   >
-                    <Ionicons name="close-circle" size={22} color="#ef4444" />
+                    <Ionicons name="close" size={20} color="#fff" />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -395,8 +402,11 @@ export default function AddHostel() {
                  <TextInput
                     style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textDark }]}
                     keyboardType="phone-pad"
+                    placeholder="0971234567"
+                    placeholderTextColor={colors.textMuted}
                     value={formData.caretaker_phone}
-                    onChangeText={(t) => handleInputChange('caretaker_phone', t)}
+                    onChangeText={handlePhoneChange}
+                    maxLength={10}
                  />
                </View>
              </View>
@@ -540,7 +550,7 @@ const styles = StyleSheet.create({
   
   dropdown: {
     position: 'absolute',
-    top: 220,
+    top: 330,
     right: 0,
     width: '48%',
     borderWidth: 1,
@@ -562,11 +572,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
+    marginTop: 10,
   },
   addMediaText: { fontSize: 10, fontWeight: '700', marginTop: 4 },
-  imageWrapper: { position: 'relative', marginRight: 10 },
-  imageThumbnail: { width: 80, height: 80, borderRadius: 16 },
-  removeImageBtn: { position: 'absolute', top: -5, right: -5, backgroundColor: '#fff', borderRadius: 12 },
+  imageWrapper: { position: 'relative', marginRight: 10, marginTop: 10 },
+  imageThumbnail: { width: 100, height: 80, borderRadius: 12 },
+  removeImageBtn: { position: 'absolute', top: -8, right: -8, backgroundColor: '#265a96ff', borderRadius: 20, width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
 
   // Tags
   tagInputWrapper: { flexDirection: 'row', gap: 8, marginBottom: 12 },

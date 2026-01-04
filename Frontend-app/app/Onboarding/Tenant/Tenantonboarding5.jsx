@@ -177,16 +177,6 @@ export default function Tenantonboarding5() {
           </View>
         ) : null}
 
-        <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
-          <View style={styles.infoHeader}>
-            <Text style={[styles.infoTitle, { color: colors.textDark }]}>Account Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params: { ...params, fromReview: "true" } })}>
-              <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Username: {params.username || ""}</Text>
-        </View>
-
         <TouchableOpacity
           style={[styles.confirm, { backgroundColor: colors.primary }]}
           onPress={handleConfirm}

@@ -40,6 +40,7 @@ export default function LandlordOnboarding4() {
         email: params.email || "",
         phone: params.phone || "",
         gender: params.gender || "",
+        role: "SuperAdmin",
         
         // Identification
         id_type: params.idType || "",
