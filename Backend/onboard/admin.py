@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import User, HostelBlock
 # MVP NOTE: Room & Bedspace models are commented out in models.py
 # from .models import Bedspace, Room
@@ -7,19 +8,26 @@ from .forms import UserSignupForm
 
 # Register your models here.
 class UserAdmin(BaseUserAdmin):
-    add_form = UserSignupForm
+    add_form = UserCreationForm
+    form = UserChangeForm
+    model = User
+
+    # Change view fieldsets (must NOT include password1/password2)
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
-        ('Personal info', {'fields': ('name', 'dob', 'gender', 'phone', 'emergencyCont', 'address', 'university', 'studentid', 'profile_picture', 'role')}),
+        ('Personal info', {'fields': ('name', 'phone', 'nrc_number', 'profile_picture', 'landlord_signature')}),
         ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Payment', {'fields': ('mobile_network','mobile_money_number','account_name','bank_name','bank_account_number','account_holder_name')}),
     )
+
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'name', 'password1', 'password2', 'role', 'is_active', 'is_staff', 'is_superuser')}
-        ),
+            'fields': ('email', 'password1', 'password2', 'name', 'phone', 'nrc_number', 'role'),
+        }),
     )
-    list_display = ('email', 'name', 'role', 'is_staff', 'is_superuser')
+
+    list_display = ('email', 'name', 'is_staff')
     search_fields = ('email', 'name')
     ordering = ('email',)
 @admin.register(HostelBlock)

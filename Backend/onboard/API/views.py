@@ -347,8 +347,8 @@ class DamageReportView(generics.GenericAPIView):
 class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    # Allow anyone to GET (read-only), but restrict modifications to Landlords
-    permission_classes = [IsLandlordOrReadOnly]
+    # Allow anyone to GET (read-only), but restrict modifications to landlords who own the block or admins
+    permission_classes = [IsOwnerOrAdmin]
 
     def retrieve(self, request, *args, **kwargs):
         """Override to include is_in_wishlist field"""

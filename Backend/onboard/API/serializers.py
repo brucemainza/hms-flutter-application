@@ -291,17 +291,25 @@ class HostelBlockSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'landlord']
 
     def validate_name(self, value):
-        if HostelBlock.objects.filter(name=value).exists():
+        # Allow keeping the same name on update; otherwise ensure uniqueness
+        qs = HostelBlock.objects.filter(name=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
             raise serializers.ValidationError("A hostel block with this name already exists.")
         return value
+    
     def validate_hostel_images(self, value):
         # value expected as list (JSONField)
         if value is None:
             return value
         if not isinstance(value, list):
             raise serializers.ValidationError("Hostel images must be a list of image URLs/files.")
-        if len(value) < 5:
-            raise serializers.ValidationError("At least 5 images are required for the hostel block.")
+        # Enforce minimum only on create; allow partial updates where images may be added incrementally
+        if self.instance is None:
+            if len(value) < 5:
+                raise serializers.ValidationError("At least 5 images are required for the hostel block.")
+        # Always enforce maximum
         if len(value) > 20:
             raise serializers.ValidationError("A maximum of 20 images are allowed for the hostel block.")
         return value

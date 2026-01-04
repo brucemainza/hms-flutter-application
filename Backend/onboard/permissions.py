@@ -20,3 +20,15 @@ class IsLandlordOrReadOnly(BasePermission):
         if request.method in SAFE_METHODS:
             return True
         return request.user and request.user.is_authenticated and request.user.groups.filter(name='Landlord').exists()
+    
+class IsOwnerOrAdmin(BasePermission):
+    """
+    Object-level permission to only allow owners of an object or admins to edit it.
+    """
+    def has_permission(self, request, view):
+        return request.user and request.user.is_authenticated
+    
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS:
+            return True
+        return getattr(obj, 'landlord', None) == request.user or request.user.is_staff or request.user.is_superuser
