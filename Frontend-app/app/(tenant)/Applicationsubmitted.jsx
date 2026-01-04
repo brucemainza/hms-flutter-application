@@ -36,11 +36,30 @@ export default function ApplicationSubmitted() {
         application_type: "individual",
       };
 
-      await createApplication(payload);
+      const response = await createApplication(payload);
+      console.log("Application response:", response.status, response.data);
       setSuccess(true);
     } catch (err) {
       console.error("Application submission error:", err);
-      const errorMessage = err.response?.data?.detail || err.response?.data?.message || "Failed to submit application. Please try again.";
+      console.error("Error status:", err.response?.status);
+      console.error("Error data:", err.response?.data);
+      
+      let errorMessage = "Failed to submit application. Please try again.";
+      
+      // Handle specific error cases
+      if (err.response?.status === 400) {
+        const errorData = err.response?.data;
+        if (errorData?.non_field_errors?.[0]) {
+          errorMessage = errorData.non_field_errors[0];
+        } else if (errorData?.detail) {
+          errorMessage = errorData.detail;
+        } else if (errorData?.message) {
+          errorMessage = errorData.message;
+        }
+      } else {
+        errorMessage = err.response?.data?.detail || err.response?.data?.message || errorMessage;
+      }
+      
       setError(errorMessage);
     } finally {
       setSubmitting(false);
@@ -85,10 +104,16 @@ export default function ApplicationSubmitted() {
           </>
         ) : error ? (
           <>
-            <Text style={[styles.title, { color: colors.textDark }]}>Submission Failed</Text>
+            <Text style={[styles.title, { color: colors.textDark }]}>
+              {error.includes("already applied") ? "Application Status" : "Submission Failed"}
+            </Text>
             
-            <View style={[styles.iconPlaceholder, { backgroundColor: "#ef444420" }]}>
-              <Ionicons name="close-circle-outline" size={80} color="#ef4444" />
+            <View style={[styles.iconPlaceholder, { backgroundColor: error.includes("already applied") ? "#f5a50b20" : "#ef444420" }]}>
+              <Ionicons 
+                name={error.includes("already applied") ? "information-circle-outline" : "close-circle-outline"} 
+                size={80} 
+                color={error.includes("already applied") ? "#f5a50b" : "#ef4444"} 
+              />
             </View>
 
             <Text style={[styles.description, { color: colors.textMuted }]}>
@@ -96,10 +121,12 @@ export default function ApplicationSubmitted() {
             </Text>
 
             <TouchableOpacity 
-              style={[styles.continueButton, { backgroundColor: colors.primary, marginBottom: 12 }]}
-              onPress={handleRetry}
+              style={[styles.continueButton, { backgroundColor: colors.primary }]}
+              onPress={handleContinueExploring}
             >
-              <Text style={styles.continueButtonText}>Retry</Text>
+              <Text style={styles.continueButtonText}>
+                {error.includes("already applied") ? "View My Applications" : "Retry"}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity 

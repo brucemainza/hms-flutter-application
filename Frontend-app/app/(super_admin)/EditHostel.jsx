@@ -240,12 +240,12 @@ export default function EditHostel() {
       
       const filteredRules = rules.filter(r => r.trim() !== "");
       if (filteredRules.length > 0) {
-        payload.rules = filteredRules;
+        payload.rules = JSON.stringify(filteredRules);
       }
       
       const filteredTerms = hostel_terms.filter(t => t.trim() !== "");
       if (filteredTerms.length > 0) {
-        payload.hostel_terms = filteredTerms;
+        payload.hostel_terms = JSON.stringify(filteredTerms);
       }
 
       // Handle images - API likely stores as array of URLs

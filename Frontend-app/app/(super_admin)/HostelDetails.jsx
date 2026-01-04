@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,9 @@ import {
   Image,
   ImageBackground,
   Alert,
+  RefreshControl,
 } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,37 +31,57 @@ export default function HostelDetails() {
   const [images, setImages] = useState([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [occupants, setOccupants] = useState([]);
   const [loadingOccupants, setLoadingOccupants] = useState(false);
 
-  useEffect(() => {
-    async function fetchDetail() {
-      if (!id) {
-        setError("Hostel id is missing");
-        setLoading(false);
-        return;
-      }
-      try {
-        setLoading(true);
-        setError(null);
-        const blockId = parseInt(id, 10);
-        const res = await getHostelBlock(blockId);
-        const data = res?.data || null;
-        setHostel(data);
-        setImages(Array.isArray(data?.hostel_images) ? data.hostel_images : []);
-        setCurrentImageIndex(0);
-
-        // Fetch occupants
-        fetchOccupants(blockId);
-      } catch (e) {
-        setError("Failed to load hostel details");
-      } finally {
-        setLoading(false);
-      }
+  const fetchHostelData = useCallback(async () => {
+    if (!id) {
+      setError("Hostel id is missing");
+      setLoading(false);
+      return;
     }
-    fetchDetail();
+    try {
+      setLoading(true);
+      setError(null);
+      const blockId = parseInt(id, 10);
+      const res = await getHostelBlock(blockId);
+      const data = res?.data || null;
+      setHostel(data);
+      setImages(Array.isArray(data?.hostel_images) ? data.hostel_images : []);
+      setCurrentImageIndex(0);
+
+      // Fetch occupants
+      fetchOccupants(blockId);
+    } catch (e) {
+      setError("Failed to load hostel details");
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchHostelData();
+  }, [fetchHostelData]);
+
+  // Refresh when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchHostelData();
+    }, [fetchHostelData])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await fetchHostelData();
+    } catch (e) {
+      console.error('Error refreshing hostel:', e);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [fetchHostelData]);
 
   const fetchOccupants = async (blockId) => {
     try {
@@ -75,6 +96,20 @@ export default function HostelDetails() {
   };
 
 
+
+  const parseList = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'string') {
+      try {
+        const parsed = JSON.parse(data);
+        return Array.isArray(parsed) ? parsed : [data];
+      } catch {
+        return [data];
+      }
+    }
+    return [];
+  };
 
   const nextImage = () => {
     if (!images.length) return;
@@ -121,7 +156,7 @@ export default function HostelDetails() {
           <Text style={{ color: colors.textDark }}>Hostel not found.</Text>
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
           {/* Hero Image Section */}
           <View style={[styles.heroContainer, { backgroundColor: colors.inputBackground }]}>
             <TouchableOpacity style={[styles.navArrow, styles.leftArrow]} onPress={prevImage}>
@@ -239,7 +274,12 @@ export default function HostelDetails() {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Rules</Text>
               <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[styles.paragraph, { color: colors.textDark }]}>{hostel.rules}</Text>
+                {parseList(hostel.rules).map((rule, idx) => (
+                  <View key={idx} style={styles.listItem}>
+                    <Text style={[styles.listNumber, { color: colors.textMuted }]}>{idx + 1}.</Text>
+                    <Text style={[styles.listText, { color: colors.textDark }]}>{rule}</Text>
+                  </View>
+                ))}
               </View>
             </View>
           )}
@@ -249,7 +289,12 @@ export default function HostelDetails() {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Terms & Conditions</Text>
               <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[styles.paragraph, { color: colors.textDark }]}>{hostel.hostel_terms}</Text>
+                {parseList(hostel.hostel_terms).map((term, idx) => (
+                  <View key={idx} style={styles.listItem}>
+                    <Text style={[styles.listNumber, { color: colors.textMuted }]}>{idx + 1}.</Text>
+                    <Text style={[styles.listText, { color: colors.textDark }]}>{term}</Text>
+                  </View>
+                ))}
               </View>
             </View>
           )}
@@ -425,6 +470,21 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   paragraph: { fontSize: 14, lineHeight: 20 },
+  listItem: {
+    flexDirection: 'row',
+    marginBottom: 10,
+    gap: 8,
+  },
+  listNumber: {
+    fontSize: 14,
+    fontWeight: '600',
+    minWidth: 25,
+  },
+  listText: {
+    fontSize: 14,
+    lineHeight: 20,
+    flex: 1,
+  },
   
   tagsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
   tag: { 

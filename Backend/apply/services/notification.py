@@ -67,10 +67,10 @@ def notify_landlord_new_application(application):
     return send_notification(
         recipient=landlord,
         notification_type='application_received',
-        title = f"New Application: {application.block.hostel.name}",
-        message=f"{application.applicant.name or application.applicant.email} has applied for accomodation at {application.block.hostel.name}.",
+        title = f"New Application: {application.block.name}",
+        message=f"{application.applicant.name or application.applicant.email} has applied for accomodation at {application.block.name}.",
         related_application=application,
-        related_hostel=application.block.hostel,
+        related_hostel=application.block,
         send_email=False
     )
 

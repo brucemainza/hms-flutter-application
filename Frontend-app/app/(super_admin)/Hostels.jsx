@@ -1,5 +1,5 @@
 // app/(super_admin)/Hostels.jsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { 
   View, 
   Text, 
@@ -12,7 +12,7 @@ import {
   ImageBackground,
   Dimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,27 +31,34 @@ export default function Hostels() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    fetchHostels();
-  }, []);
-
-  const fetchHostels = async () => {
+  const fetchHostels = useCallback(async () => {
     try {
       const res = await getMyHostelBlocks();
-      console.log("My Hostel data:", JSON.stringify(res.data, null, 2)); // Debug: Check response structure
       setHostels(res.data.results || res.data);
     } catch (e) {
+      console.error('Error loading hostels:', e);
       Alert.alert("Error", "Failed to load hostels");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
-  const onRefresh = () => {
+  useEffect(() => {
+    fetchHostels();
+  }, [fetchHostels]);
+
+  // Refresh when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchHostels();
+    }, [fetchHostels])
+  );
+
+  const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchHostels();
-  };
+  }, [fetchHostels]);
 
   const renderHostelCard = ({ item }) => {
     console.log("Rendering hostel:", item.name, "bedspace_price:", item.bedspace_price, "price:", item.price);

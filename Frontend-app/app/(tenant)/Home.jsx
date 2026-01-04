@@ -258,7 +258,7 @@ export default function Home() {
         <View style={styles.headerRight}>
              <TouchableOpacity 
                    style={[styles.notificationButton, { backgroundColor: colors.card }]}
-                   onPress={() => console.log("Notifications pressed")}
+                   onPress={() => router.push("/(tenant)/Notifications")}
                     >
                    <Ionicons name="notifications-outline" size={24} color={colors.primary} />
                    <View style={[styles.redDot, { borderColor: colors.background }]} />
@@ -414,8 +414,6 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   greeting: { fontSize: 14, fontWeight: "500" },
   userName: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
-  notificationButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', elevation: 2 },
-  // Match Search screen shadow styling
   notificationButton: { 
     width: 44, 
     height: 44, 

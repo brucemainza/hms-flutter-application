@@ -533,7 +533,11 @@ export function deleteBedspace(bedspaceId) {
 
 // Applications
 export function createApplication(payload) {
-  return client.post("/apply/apply/", payload);
+  return client.post("/apply/apply/", payload).then(res => {
+    // Ensure we return data even if status is 201, 202, etc.
+    console.log("Create application response status:", res.status);
+    return res;
+  });
 }
 
 export function getMyApplications(filters = {}) {
@@ -546,6 +550,22 @@ export function getLandlordApplications(filters = {}) {
 
 export function reviewApplication(applicationId, payload) {
   return client.post(`/apply/application/${applicationId}/review/`, payload);
+}
+
+// Notifications
+export function getNotifications(unreadOnly = false) {
+  return client.get("/api/notifications/", { params: { unread_only: unreadOnly } });
+}
+
+export function getNotificationCount() {
+  return client.get("/api/notification/count/");
+}
+
+export function markNotificationsRead(notificationIds = [], markAll = false) {
+  return client.post("/api/notifications/mark-read/", {
+    notification_ids: notificationIds,
+    mark_all: markAll,
+  });
 }
 
 // Contracts
