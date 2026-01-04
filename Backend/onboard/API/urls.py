@@ -6,8 +6,10 @@ from rest_framework_simplejwt.views import (
 )
 
 urlpatterns = [
-    # Public list
+    # Public list (for students/visitors to browse all hostels)
     path('api/hostel_blocks/', HostelBlockListView.as_view(), name='api_hostel_blocks'),
+    # Landlord-only list (for landlords to see their own hostels)
+    path('api/my_hostel_blocks/', LandlordHostelBlockListView.as_view(), name='api_my_hostel_blocks'),
     # MVP NOTE: Room and Bedspace routes commented out - using simple block-level tracking
     # path('api/hostel_blocks/<int:block_id>/rooms/', RoomListView.as_view(), name='api_rooms'),
     # path('api/rooms/<int:room_id>/bedspaces/', BedspaceListView.as_view(), name='api_bedspaces'),

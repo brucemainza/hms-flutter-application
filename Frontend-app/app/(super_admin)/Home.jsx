@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getHostelBlocks, getLandlordApplications, getProfile } from "../lib/api";
+import { getMyHostelBlocks, getLandlordApplications, getProfile } from "../lib/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");
@@ -62,7 +62,7 @@ export default function LandlordHome() {
     setError("");
     try {
       const [hostelRes, appsRes, profileRes] = await Promise.all([
-        getHostelBlocks().catch(() => ({ data: [] })),
+        getMyHostelBlocks().catch(() => ({ data: [] })),
         getLandlordApplications().catch(() => ({ data: [] })),
         getProfile().catch(() => null),
       ]);

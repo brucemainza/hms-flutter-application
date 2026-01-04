@@ -34,6 +34,10 @@ class ApplicationCreateView(generics.CreateAPIView):
     serializer_class = ApplicationCreateSerializer
     queryset = Application.objects.all()
 
+    def perform_create(self, serializer):
+        """Set the authenticated user as the applicant"""
+        serializer.save(applicant=self.request.user)
+
 class UserApplicationListView(generics.ListAPIView):
     """List applications made by the authenticated user."""
     permission_classes = [IsAuthenticated]

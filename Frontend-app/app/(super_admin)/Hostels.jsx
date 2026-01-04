@@ -8,14 +8,19 @@ import {
   TouchableOpacity, 
   ActivityIndicator, 
   Alert, 
-  RefreshControl 
+  RefreshControl,
+  ImageBackground,
+  Dimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getHostelBlocks, deleteHostelBlock } from "../../app/lib/api";
+import { getMyHostelBlocks, deleteHostelBlock } from "../../app/lib/api";
+
+const { width } = Dimensions.get("window");
 
 export default function Hostels() {
   const router = useRouter();
@@ -32,8 +37,9 @@ export default function Hostels() {
 
   const fetchHostels = async () => {
     try {
-      const res = await getHostelBlocks();
-      setHostels(res.data);
+      const res = await getMyHostelBlocks();
+      console.log("My Hostel data:", JSON.stringify(res.data, null, 2)); // Debug: Check response structure
+      setHostels(res.data.results || res.data);
     } catch (e) {
       Alert.alert("Error", "Failed to load hostels");
     } finally {
@@ -48,63 +54,86 @@ export default function Hostels() {
   };
 
   const renderHostelCard = ({ item }) => {
+    console.log("Rendering hostel:", item.name, "bedspace_price:", item.bedspace_price, "price:", item.price);
     const totalBedspaces = item.total_bedspaces || item.bedspace_count || 0;
     const occupiedBedspaces = totalBedspaces - (item.available_bedspaces || 0);
     const occupancyRate = totalBedspaces > 0 ? (occupiedBedspaces / totalBedspaces) : 0;
+    const firstImage = Array.isArray(item.hostel_images) && item.hostel_images.length > 0 
+      ? item.hostel_images[0] 
+      : null;
     
+    const cardContent = (
+      <LinearGradient 
+        colors={["rgba(0,0,0,0.4)", "rgba(0,0,0,0.92)"]} 
+        style={styles.cardGradient}
+      >
+        {/* Status Badge */}
+        <View style={[styles.statusBadge, { backgroundColor: colors.primary + '20' }]}>
+          <Text style={[styles.statusText, { color: colors.primary }]}>Active</Text>
+        </View>
+
+        {/* Bottom Content */}
+        <View style={styles.cardBottomContent}>
+          {/* Hostel Name & Location */}
+          <View style={styles.cardTitleSection}>
+            <View style={styles.cardTitleLeft}>
+              <Text style={styles.hostelName}>{item.name}</Text>
+              <View style={styles.locationRow}>
+                <Ionicons name="location-sharp" size={13} color="#ddd" />
+                <Text style={styles.hostelLocation}>{item.location || "No location set"}</Text>
+              </View>
+            </View>
+            <View style={styles.occupancyBadge}>
+              <Ionicons name="people" size={14} color="#fff" />
+              <Text style={styles.occupancyText}>{occupiedBedspaces}</Text>
+            </View>
+          </View>
+
+          {/* Stats Grid */}
+          <View style={styles.statsGrid}>
+            <View style={styles.statCard}>
+              <Ionicons name="grid-outline" size={18} color="#fff" />
+              <Text style={styles.statValue}>{item.room_count || 0}</Text>
+              <Text style={styles.statLabel}>Rooms</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Ionicons name="bed-outline" size={18} color="#fff" />
+              <Text style={styles.statValue}>{totalBedspaces}</Text>
+              <Text style={styles.statLabel}>Total</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Ionicons name="checkmark-circle-outline" size={18} color="#10b981" />
+              <Text style={styles.statValue}>{item.available_bedspaces || 0}</Text>
+              <Text style={styles.statLabel}>Available</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Ionicons name="cash-outline" size={18} color="#fbbf24" />
+              <Text style={styles.statValue}>K {item.bedspace_price || item.price || "0"}</Text>
+              <Text style={styles.statLabel}>Price</Text>
+            </View>
+          </View>
+        </View>
+      </LinearGradient>
+    );
+
     return (
       <TouchableOpacity 
-        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+        activeOpacity={0.9}
         onPress={() => router.push(`/(super_admin)/HostelDetails?id=${item.id}`)}
-        activeOpacity={0.7}
       >
-        {/* Card Header */}
-        <View style={styles.cardHeader}>
-          <View style={styles.cardInfo}>
-            <Text style={[styles.hostelName, { color: colors.textDark }]}>{item.name}</Text>
-            <View style={styles.locationContainer}>
-              <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-              <Text style={[styles.locationText, { color: colors.textMuted }]}>{item.location || "No location set"}</Text>
-            </View>
+        {firstImage ? (
+          <ImageBackground
+            source={{ uri: firstImage }}
+            style={[styles.card, { overflow: 'hidden' }]}
+            imageStyle={{ borderRadius: 24 }}
+          >
+            {cardContent}
+          </ImageBackground>
+        ) : (
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            {cardContent}
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: colors.primary + '15' }]}>
-            <Text style={[styles.statusText, { color: colors.primary }]}>Active</Text>
-          </View>
-        </View>
-
-        {/* Stats Row */}
-        <View style={styles.statsRow}>
-          <View style={styles.statItem}>
-            <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
-              <Ionicons name="door-outline" size={18} color={colors.primary} />
-            </View>
-            <View>
-              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.room_count || 0}</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Rooms</Text>
-            </View>
-          </View>
-
-          <View style={styles.statItem}>
-            <View style={[styles.iconBox, { backgroundColor: '#10b98115' }]}>
-              <Ionicons name="people-outline" size={18} color="#10b981" />
-            </View>
-            <View>
-              <Text style={[styles.statValue, { color: colors.textDark }]}>{item.available_bedspaces || 0}</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Available</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Occupancy Progress Bar */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressLabelRow}>
-            <Text style={[styles.progressLabel, { color: colors.textMuted }]}>Occupancy Rate</Text>
-            <Text style={[styles.progressPercent, { color: colors.primary }]}>{Math.round(occupancyRate * 100)}%</Text>
-          </View>
-          <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
-            <View style={[styles.progressBarFill, { backgroundColor: colors.primary, width: `${occupancyRate * 100}%` }]} />
-          </View>
-        </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -166,36 +195,102 @@ const styles = StyleSheet.create({
   
   listContent: { paddingHorizontal: 20, paddingBottom: 120 },
   card: {
-    padding: 20,
+    height: 290,
     borderRadius: 24,
-    borderWidth: 1,
     marginBottom: 16,
-    elevation: 2,
+    overflow: 'hidden',
+    elevation: 8,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  cardInfo: { flex: 1 },
-  hostelName: { fontSize: 18, fontWeight: '800', marginBottom: 4 },
-  locationContainer: { flexDirection: 'row', alignItems: 'center' },
-  locationText: { fontSize: 13, marginLeft: 4 },
-  statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
-  statusText: { fontSize: 11, fontWeight: '800' },
+  cardGradient: {
+    flex: 1,
+    padding: 14,
+    justifyContent: 'space-between',
+  },
+  statusBadge: { 
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12, 
+    paddingVertical: 6, 
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  statusText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   
-  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
-  statItem: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBox: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  statValue: { fontSize: 16, fontWeight: '700' },
-  statLabel: { fontSize: 11, fontWeight: '500' },
+  cardBottomContent: {
+    gap: 6,
+  },
+  cardTitleSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitleLeft: {
+    flex: 1,
+    gap: 4,
+  },
+  hostelName: { 
+    fontSize: 22, 
+    fontWeight: '800', 
+    color: '#fff',
+    marginBottom: 2,
+  },
+  locationRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 4,
+  },
+  hostelLocation: { 
+    fontSize: 13, 
+    color: '#ddd',
+  },
+  occupancyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 4,
+  },
+  occupancyText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#fff',
+  },
 
-  progressContainer: { marginTop: 4 },
-  progressLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  progressLabel: { fontSize: 12, fontWeight: '600' },
-  progressPercent: { fontSize: 12, fontWeight: '800' },
-  progressBarBg: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressBarFill: { height: '100%', borderRadius: 4 },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  statCard: {
+    width: '48%',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    backdropFilter: 'blur(10px)',
+    borderRadius: 10,
+    padding: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  statValue: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#fff',
+    marginTop: 3,
+  },
+  statLabel: {
+    fontSize: 9,
+    color: '#ddd',
+    marginTop: 2,
+    fontWeight: '600',
+  },
 
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyContainer: { alignItems: 'center', marginTop: 100 },

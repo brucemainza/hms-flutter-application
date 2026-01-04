@@ -1,22 +1,23 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../contexts/ThemeContext";
 import HeaderBack from "components/HeaderBack";
 
 export default function ApplicationType() {
   const router = useRouter();
+  const { id } = useLocalSearchParams();
   const { colors } = useTheme();
 
   const handleApplyAlone = () => {
-    // Navigate to individual application flow
-    router.push("/Applicationsubmitted");
+    // Navigate to individual application flow with hostel ID
+    router.push({ pathname: "/Applicationsubmitted", params: { hostelId: id } });
   };
 
   const handleApplyGroup = () => {
-    // Navigate to group application flow
-    router.push("/Groupsearch");
+    // Navigate to group application flow with hostel ID
+    router.push({ pathname: "/Groupsearch", params: { hostelId: id } });
   };
 
   return (

@@ -79,7 +79,7 @@ export default function Search() {
           id: block.id,
           name: block.name || "Unknown Hostel",
           price: block.min_price ? `K ${block.min_price}` : "N/A",
-          beds: block.room_count || 0,
+          beds: block.total_bedspaces || 0,
           availableBeds: availableBeds,
           rating: 0, // Not available from backend
           reviews: 0, // Not available from backend

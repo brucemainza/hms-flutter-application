@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
 import QuickSettingsModal from "../../components/QuickSettingsModal";
-import { getProfile, logoutRequest, getHostelBlocks, getLandlordApplications } from "../lib/api";
+import { getProfile, logoutRequest, getMyHostelBlocks, getLandlordApplications } from "../lib/api";
 
 export default function Profile() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function Profile() {
     try {
       const [profileRes, hostelRes, appsRes] = await Promise.all([
         getProfile().catch(() => null),
-        getHostelBlocks({ limit: 100 }).catch(() => ({ data: [] })),
+        getMyHostelBlocks({ limit: 100 }).catch(() => ({ data: [] })),
         getLandlordApplications().catch(() => ({ data: [] })),
       ]);
 

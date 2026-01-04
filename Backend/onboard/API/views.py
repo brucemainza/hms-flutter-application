@@ -194,9 +194,55 @@ class HostelBlockListView(generics.ListAPIView):
                 "occupied_bedspaces": max(0, total_beds - available_count),
                 "has_vacancy": available_count > 0,
                 "min_price": min_price,
+                "bedspace_price": min_price,  # Add bedspace_price for consistency
                 "wishlist_count": wishlist_count,
                 "is_in_wishlist": is_in_wishlist,
                     "hostel_images": getattr(block, "hostel_images", []),
+            })
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class LandlordHostelBlockListView(generics.ListAPIView):
+    """
+    List only the hostel blocks owned by the authenticated landlord.
+    Requires authentication - landlord can only see their own properties.
+    """
+    serializer_class = HostelBlockSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ['name', 'location']
+    search_fields = ['name', 'location']
+
+    def get_queryset(self):
+        # Only return hostel blocks owned by the current user (landlord)
+        return HostelBlock.objects.filter(landlord=self.request.user).order_by('name')
+
+    def get(self, request, *args, **kwargs):
+        """
+        Return list of hostel blocks owned by the authenticated landlord with:
+          - id, name, location, room_count
+          - available_bedspaces, total_bedspaces, occupied_bedspaces
+          - bedspace_price
+          - hostel_images, hostel_feature_tags
+        """
+        blocks = self.get_queryset()
+        data = []
+        for block in blocks:
+            available_count = block.available_bedspaces
+            total_beds = block.total_bedspaces
+            min_price = block.bedspace_price
+
+            data.append({
+                "id": block.id,
+                "name": getattr(block, "name", None),
+                "location": getattr(block, "location", None),
+                "room_count": getattr(block, "room_count", None),
+                "total_bedspaces": total_beds,
+                "available_bedspaces": available_count,
+                "occupied_bedspaces": max(0, total_beds - available_count),
+                "bedspace_price": min_price,
+                "hostel_images": getattr(block, "hostel_images", []),
+                "hostel_feature_tags": getattr(block, "hostel_feature_tags", []),
             })
         return Response(data, status=status.HTTP_200_OK)
 
@@ -402,6 +448,15 @@ class LandlordRegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        
+        # Add user to Landlord group
+        from django.contrib.auth.models import Group
+        try:
+            landlord_group, created = Group.objects.get_or_create(name='Landlord')
+            user.groups.add(landlord_group)
+        except Exception as e:
+            print(f"Error adding user to Landlord group: {e}")
+        
         refresh = RefreshToken.for_user(user)
         return Response(
             {"detail": "Landlord registered successfully",

@@ -463,6 +463,11 @@ export function getHostelBlocks(filters = {}) {
   return client.get("/api/hostel_blocks/", { params: filters });
 }
 
+export function getMyHostelBlocks(filters = {}) {
+  // For authenticated landlords - returns only their own hostels
+  return client.get("/api/my_hostel_blocks/", { params: filters });
+}
+
 export function createHostelBlock(formData) {
   // formData is a FormData object with files; use multipart/form-data
   return client.post("/api/hostel_blocks/create/", formData, {
