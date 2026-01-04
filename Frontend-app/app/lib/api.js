@@ -432,14 +432,22 @@ export function getProfile() {
   return client.get("/api/profile/");
 }
 export function updateProfile(formData) {
-  // expects FormData when uploading files
-  // Let axios/react-native set the correct multipart boundary automatically
-  return client.patch("/api/profile/", formData);
+  // When sending FormData with files, we need to remove the Content-Type header
+  // so axios will automatically set it to multipart/form-data with the correct boundary
+  return client.patch("/api/profile/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 }
 
 // Password management
-export function changePassword(oldPassword, newPassword) {
-  return client.post("/api/auth/password-change/", { old_password: oldPassword, new_password: newPassword });
+export function changePassword(passwordData) {
+  return client.post("/api/auth/password-change/", passwordData);
+}
+
+export function deleteAccount() {
+  return client.delete("/api/auth/delete-account/");
 }
 
 export function resetPasswordRequest(email) {

@@ -50,8 +50,15 @@ export default function Saved() {
         }));
         setSavedItems(transformed);
       } catch (e) {
-        console.error("Failed to load wishlist:", e);
-        setError("Failed to load saved hostels");
+        // Handle 404 gracefully - no hostels in system yet
+        if (e.response?.status === 404) {
+          console.log("No hostels in system yet");
+          setSavedItems([]);
+          setError(null);
+        } else {
+          console.error("Failed to load wishlist:", e);
+          setError("Failed to load saved hostels");
+        }
       } finally {
         setLoading(false);
       }

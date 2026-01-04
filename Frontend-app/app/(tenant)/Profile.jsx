@@ -93,8 +93,8 @@ export default function Profile() {
       case "smsAlerts":
         setSmsAlerts(value);
         break;
-      case "dataSync":
-        setDataSync(value);
+      case "isDarkMode":
+        toggleTheme();
         break;
     }
   };
@@ -310,7 +310,7 @@ export default function Profile() {
                 </TouchableOpacity>
               ) : (
                 <Text style={styles.avatarInitial}>
-                  {((profileData?.name || profileData?.first_name || "U")[0] + (profileData?.last_name || "")[0]).toUpperCase()}
+                  {(profileData?.name || profileData?.first_name || "U").charAt(0).toUpperCase()}
                 </Text>
               )}
             </View>
@@ -375,7 +375,7 @@ export default function Profile() {
 
           <TouchableOpacity
             style={[styles.accountButton, { backgroundColor: colors.card }]}
-            onPress={() => console.log("Delete account")}
+            onPress={() => router.push("/DeleteAccount")}
             activeOpacity={0.7}
           >
             <Ionicons name="trash-outline" size={20} color="#ef4444" />
@@ -413,7 +413,7 @@ export default function Profile() {
           notificationsEnabled,
           emailUpdates,
           smsAlerts,
-          dataSync,
+          isDarkMode,
         }}
         onSettingChange={handleQuickSettingChange}
       />

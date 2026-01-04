@@ -88,6 +88,34 @@ class ChangePasswordView(APIView):
         user.save()
         return Response({"detail": "Password changed successfully."}, status=status.HTTP_200_OK)
 
+
+class DeleteAccountView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, *args, **kwargs):
+        user = request.user
+        
+        # Check if user has any active applications (ACCEPTED or PAID status)
+        from apply.models import Application
+        active_applications = Application.objects.filter(
+            applicant=user,
+            status__in=['ACCEPTED', 'PAID']
+        ).exists()
+        
+        if active_applications:
+            return Response(
+                {"detail": "You cannot delete your account while you are occupied in a hostel block."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Delete the user account
+        user.delete()
+        
+        return Response(
+            {"detail": "Account deleted successfully."},
+            status=status.HTTP_200_OK
+        )
+
     
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
@@ -307,10 +335,28 @@ class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 # This is so that users can view their own profile andcalso update it.
 class UserProfileView(generics.RetrieveUpdateAPIView):
-    serializer_class = UserSignupSerializer
+    serializer_class = UserProfileUpdateSerializer
     permission_classes = [IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+    
     def get_object(self):
         return self.request.user
+    
+    def retrieve(self, request, *args, **kwargs):
+        """Override retrieve to include applications data"""
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        data = serializer.data
+        
+        # Add applications for occupancy checking
+        from apply.models import Application
+        from apply.API.serializers import ApplicationDetailSerializer
+        
+        applications = Application.objects.filter(applicant=instance)
+        app_serializer = ApplicationDetailSerializer(applications, many=True)
+        data['applications'] = app_serializer.data
+        
+        return Response(data)
 
 class TenantRegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny,)

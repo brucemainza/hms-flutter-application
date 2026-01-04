@@ -256,16 +256,19 @@ export default function Home() {
           <Text style={[styles.userName, { color: colors.textDark }]}>{profileData?.name || "Guest"}</Text>
         </View>
         <View style={styles.headerRight}>
-            <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Notifications")}>
-              <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
-                <View style={[styles.redDot, { borderColor: colors.background }]} />
-            </TouchableOpacity>
+             <TouchableOpacity 
+                   style={[styles.notificationButton, { backgroundColor: colors.card }]}
+                   onPress={() => console.log("Notifications pressed")}
+                    >
+                   <Ionicons name="notifications-outline" size={24} color={colors.primary} />
+                   <View style={[styles.redDot, { borderColor: colors.background }]} />
+              </TouchableOpacity>
             <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Profile")}>
                 {profileData?.profile_picture ? (
                   <Image source={{ uri: profileData.profile_picture }} style={styles.profileImage} />
                 ) : (
                   <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.profileInitial}>{(profileData?.username || "U")[0].toUpperCase()}</Text>
+                      <Text style={styles.profileInitial}>{(profileData?.name || profileData?.first_name || "U").charAt(0).toUpperCase()}</Text>
                   </View>
                 )}
             </TouchableOpacity>

@@ -102,7 +102,98 @@ class UserSignupSerializer(serializers.ModelSerializer):
             assign_landlord_permissions(user)
 
         return user
+
+class UserProfileUpdateSerializer(serializers.ModelSerializer):
+    """
+    Serializer for updating user profile information (excludes password fields).
+    Used for PATCH/PUT requests to the profile endpoint.
+    Properly handles partial updates and image deletion.
+    """
+    # Make file fields optional and allow null
+    profile_picture = serializers.ImageField(required=False, allow_null=True)
+    studentid = serializers.ImageField(required=False, allow_null=True)
     
+    class Meta:
+        model = User
+        fields = ['name', 'gender', 'dob', 'email', 'phone', 'emergencyCont', 'emergencyName',
+                  'address', 'nrc_number', 'university', 'study_program', 'studentid', 'profile_picture',
+                  'mobile_network', 'mobile_money_number', 'account_name','account_holder_name',
+                  'bank_name', 'bank_account_number', 'role'
+                  ]
+        # All fields are optional for partial updates
+        extra_kwargs = {field: {'required': False} for field in fields}
+    
+    def to_internal_value(self, data):
+        """Map frontend field names to backend field names and handle deletion flags"""
+        # Don't convert to dict - keep as-is to preserve file objects
+        d = data if hasattr(data, 'get') else dict(data)
+        
+        # Store deletion flags for later use in update()
+        self._profile_picture_delete = d.get("profile_picture_delete") == "true"
+        self._studentid_delete = d.get("studentid_delete") == "true"
+        
+        # Create a new dict for mapping while preserving actual files
+        mapped_data = {}
+        
+        # Copy all fields, applying field name mappings
+        for key, value in d.items():
+            # Skip deletion flags
+            if key in ("profile_picture_delete", "studentid_delete"):
+                continue
+            
+            # Apply field name mappings
+            if key == "residence":
+                mapped_data["address"] = value
+            elif key == "emergency_contact_name":
+                mapped_data["emergencyName"] = value
+            elif key == "emergency_contact_phone":
+                mapped_data["emergencyCont"] = value
+            elif key == "nrc":
+                mapped_data["nrc_number"] = value
+            elif key == "institution":
+                mapped_data["university"] = value
+            elif key == "program":
+                mapped_data["study_program"] = value
+            elif key == "profile_image":
+                mapped_data["profile_picture"] = value
+            elif key == "student_id_image":
+                mapped_data["studentid"] = value
+            else:
+                mapped_data[key] = value
+        
+        return super().to_internal_value(mapped_data)
+    
+    def update(self, instance, validated_data):
+        """
+        Custom update to handle image deletion and preserve existing images.
+        """
+        # Handle profile picture deletion
+        if self._profile_picture_delete:
+            if instance.profile_picture:
+                instance.profile_picture.delete(save=False)
+            instance.profile_picture = None
+            validated_data.pop("profile_picture", None)
+        else:
+            # If profile_picture is None in validated_data (field was empty), remove it to preserve existing
+            if validated_data.get("profile_picture") is None:
+                validated_data.pop("profile_picture", None)
+        
+        # Handle student ID deletion
+        if self._studentid_delete:
+            if instance.studentid:
+                instance.studentid.delete(save=False)
+            instance.studentid = None
+            validated_data.pop("studentid", None)
+        else:
+            # If studentid is None in validated_data (field was empty), remove it to preserve existing
+            if validated_data.get("studentid") is None:
+                validated_data.pop("studentid", None)
+        
+        # Update all other fields
+        return super().update(instance, validated_data)
+
+
+
 #PasswordSetupSerializer removed - Signup uses password + password2 in UserSignupSerializer.
 # If Dr.Muke will later need a password-reset-confirm endpoint, reintroduce a minimal serializer that
 # validates password and confirm_password and Django's password reser token
