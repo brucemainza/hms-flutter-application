@@ -7,7 +7,10 @@ import OnboardingUserType from "./pages/OnboardingUserType";
 import OnboardingForTenantsForm from "./pages/OnboardingForTenants/OnboardingForTenantsForm";
 import OnboardingForLandlordsForm from "./pages/OnboardingForLandlords/OnboardingForLandlordsForm";
 import LandlordDashboard from "./pages/LandlordDashboard/LandlordDashboard";
-import HostelsPage from "./pages/Hostels/HostelsPage"; // <-- NEW IMPORT
+import HostelsPage from "./pages/Hostels/HostelsPage";
+// --- NEW TENANT IMPORTS ---
+import TenantDashboard from "./pages/TenantDashboard/TenantDashboard";
+import HostelDetails from "./pages/TenantDashboard/HostelDetails"; // NEW IMPORT
 
 // This function manages the theme logic
 const useDynamicTheme = () => {
@@ -92,6 +95,20 @@ export default function App() {
           />
           <Route path="/landlord/hostels/add" element={<HostelsPage />} />
           <Route path="/landlord/hostels/manage" element={<HostelsPage />} />
+          {/* 🔑 NEW TENANT ROUTES */}
+          <Route path="/tenant/dashboard" element={<TenantDashboard />} />
+          {/* Dynamic route for Hostel Details */}
+          <Route path="/tenant/hostels/:hostelId" element={<HostelDetails />} />
+          {/* Placeholder for the Application Type screen */}
+          <Route
+            path="/tenant/hostels/:hostelId/apply"
+            element={<HostelDetails />}
+          />{" "}
+          {/* Temporarily redirecting to details */}
+          {/* Placeholder for other tenant pages */}
+          <Route path="/tenant/applications" element={<TenantDashboard />} />
+          <Route path="/tenant/wishlist" element={<TenantDashboard />} />
+          <Route path="/tenant/profile" element={<TenantDashboard />} />
         </Routes>
       </BrowserRouter>
     </>

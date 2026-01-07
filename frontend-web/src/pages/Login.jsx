@@ -1,3 +1,5 @@
+// src/pages/Login.jsx
+
 import React, { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
@@ -9,12 +11,17 @@ import ConfirmPasswordComponent from "../components/ConfirmPasswordComponent";
 export default function Login() {
   const navigate = useNavigate();
 
-  // Function for the main "Sign Up" or "Get Started" button
-  const handleLogin = () => {
-    // Navigates to the user type selection page
-    navigate("/landlord/dashboard");
+  // --- UPDATED LOGIN HANDLERS ---
+  const handleLogin = (userType) => {
+    if (userType === "landlord") {
+      navigate("/landlord/dashboard");
+    } else if (userType === "tenant") {
+      // Navigate to the new Tenant Dashboard
+      navigate("/tenant/dashboard");
+    }
   };
-  const handleSignIn = () => {
+
+  const handleSignUpRedirect = () => {
     // Navigates to the user type selection page
     navigate("/onboarding");
   };
@@ -23,7 +30,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
 
   return (
-    <div className="flex flex-col  justify-center items-center mx-auto max-w-md px-6 h-screen">
+    <div className="flex flex-col justify-center items-center mx-auto max-w-md px-6 h-screen">
       <div className="flex flex-col justify-center flex-items-center mb-6 text-center px-4">
         <h1 className="text-2xl font-semibold mb-2 ">Welcome back!</h1>
         <p className="text-sm/4 text-muted-foreground">
@@ -33,9 +40,7 @@ export default function Login() {
       <div className="mx-3 my-2 w-full">
         <InputComponent
           label="Email Address"
-          // name="fullName" // Matches key in parent formData
-          // value={formData.fullName}
-          // onChange={handleChange}
+          type="email"
           placeholder="janedoe@gmail.com"
         />
       </div>
@@ -69,20 +74,31 @@ export default function Login() {
           Forgot password?
         </a>
       </div>
+
+      {/* --- TENANT BUTTON (Primary for testing new flow) --- */}
       <Button
         type="button"
-        className="w-full h-12 text-md"
-        href="/landlord/dashboard"
-        onClick={handleLogin}
+        className="w-full h-12 text-md mb-3"
+        onClick={() => handleLogin("tenant")} // Call handler with 'tenant'
       >
-        Sign In
+        Sign In as Tenant (Test)
       </Button>
+
+      {/* --- LANDLORD BUTTON (Secondary/Current) --- */}
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full h-10 text-md"
+        onClick={() => handleLogin("landlord")} // Call handler with 'landlord'
+      >
+        Sign In as Landlord
+      </Button>
+
       <p className="text-sm/4 text-muted-foreground mt-2">
         Don't have an account?{" "}
         <a
-          href=""
-          className="text-primary underline hover:no-underline"
-          onClick={handleSignIn}
+          onClick={handleSignUpRedirect}
+          className="text-primary underline hover:no-underline cursor-pointer"
         >
           Sign up
         </a>
