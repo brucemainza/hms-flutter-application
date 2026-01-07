@@ -36,7 +36,15 @@ export default function Applications() {
   const fetchApplications = async () => {
     try {
       const res = await getLandlordApplications();
-      setApplications(res.data);
+      // Map backend response to frontend format
+      const mappedData = res.data.map(app => ({
+        ...app,
+        tenant_name: app.applicant?.name || 'Unknown Tenant',
+        tenant_phone: app.applicant?.phone || 'N/A',
+        hostel_name: app.block || 'Unknown Hostel',
+        applied_date: app.created_at ? new Date(app.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'
+      }));
+      setApplications(mappedData);
     } catch (e) {
       Alert.alert("Error", "Failed to load applications");
     } finally {
@@ -82,14 +90,14 @@ export default function Applications() {
             <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
               <Ionicons name="calendar-outline" size={16} color={colors.primary} />
             </View>
-            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.applied_date || 'Oct 12, 2023'}</Text>
+            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.applied_date}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <View style={[styles.iconBox, { backgroundColor: colors.primary + '10' }]}>
               <Ionicons name="call-outline" size={16} color={colors.primary} />
             </View>
-            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.tenant_phone || 'N/A'}</Text>
+            <Text style={[styles.detailText, { color: colors.textDark }]}>{item.tenant_phone}</Text>
           </View>
         </View>
 

@@ -13,6 +13,7 @@ import {
   ScrollView, // Added for Modal
   ActivityIndicator, // Added for loading state
   Image, // Added for hostel images
+  RefreshControl, // Added for pull-to-refresh
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -52,6 +53,7 @@ export default function Search() {
   const [hostels, setHostels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // State for search and filter logic
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,7 +79,7 @@ export default function Search() {
           id: block.id,
           name: block.name || "Unknown Hostel",
           price: block.min_price ? `K ${block.min_price}` : "N/A",
-          beds: block.room_count || 0,
+          beds: block.total_bedspaces || 0,
           availableBeds: availableBeds,
           rating: 0, // Not available from backend
           reviews: 0, // Not available from backend
@@ -93,6 +95,11 @@ export default function Search() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchHostels().finally(() => setRefreshing(false));
   };
 
   // Filter Logic
@@ -238,6 +245,9 @@ export default function Search() {
           keyExtractor={(item) => item.id}
           numColumns={2}
           contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+          }
           renderItem={({ item }) => (
             <TouchableOpacity 
               style={[ // Wrapped card in TouchableOpacity for navigation

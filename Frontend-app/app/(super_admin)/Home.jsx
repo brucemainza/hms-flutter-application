@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getHostelBlocks, getLandlordApplications, getProfile } from "../lib/api";
+import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../lib/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");
@@ -38,6 +38,7 @@ export default function LandlordHome() {
   const [hostels, setHostels] = useState([]);
   const [applications, setApplications] = useState([]);
   const [profileData, setProfileData] = useState(null);
+  const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -61,14 +62,16 @@ export default function LandlordHome() {
     setLoading(true);
     setError("");
     try {
-      const [hostelRes, appsRes, profileRes] = await Promise.all([
-        getHostelBlocks().catch(() => ({ data: [] })),
+      const [hostelRes, appsRes, profileRes, notifRes] = await Promise.all([
+        getMyHostelBlocks().catch(() => ({ data: [] })),
         getLandlordApplications().catch(() => ({ data: [] })),
         getProfile().catch(() => null),
+        getNotificationCount().catch(() => ({ data: { unread_count: 0 } })),
       ]);
       setHostels(hostelRes?.data || []);
       setApplications(appsRes?.data || []);
       setProfileData(profileRes?.data || null);
+      setNotificationCount(notifRes?.data?.unread_count || 0);
     } catch (e) {
       setError("Unable to load data. Please pull to refresh.");
     } finally {
@@ -147,9 +150,13 @@ export default function LandlordHome() {
           <Text style={[styles.userName, { color: colors.textDark }]}>{userDisplayName}</Text>
         </View>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]}>
+          <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={() => router.push("/(super_admin)/Notifications")}>
             <Ionicons name="notifications-sharp" size={24} color={colors.primary} />
-            <View style={[styles.redDot, { borderColor: colors.background }]} />
+            {notificationCount > 0 && (
+              <View style={[styles.redDot, { borderColor: colors.background }]}>
+                <Text style={styles.notifCountText}>{notificationCount > 9 ? '9+' : notificationCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
           <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/(super_admin)/Profile")}>
             {profilePictureUri ? (
@@ -343,7 +350,8 @@ const styles = StyleSheet.create({
   profileAvatar: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   profileInitial: { color: '#fff', fontSize: 18, fontWeight: '700' },
   profileImage: { width: '100%', height: '100%' },
-  redDot: { position: 'absolute', top: 14, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444', borderWidth: 2 },
+  redDot: { position: 'absolute', top: 10, right: 10, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ef4444', borderWidth: 2, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  notifCountText: { color: '#fff', fontSize: 10, fontWeight: '800', lineHeight: 12 },
   
   grid: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 10 },
   statCard: { width: '48%', padding: 20, borderRadius: 24, marginBottom: 15, elevation: 3, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },

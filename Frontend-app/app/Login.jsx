@@ -44,19 +44,7 @@ export default function Login() {
             const parsed = JSON.parse(stored);
             console.log("📱 Loaded remembered credentials:", { email: parsed?.email, hasPassword: !!parsed?.password });
             if (parsed?.email) setEmail(parsed.email);
-            // Do not prefill password for security; sanitize stored data if needed
-            if (parsed?.password) {
-              console.log("🔒 Ignoring stored password (not prefilling).");
-              try {
-                await SecureStore.setItemAsync(
-                  "rememberedCredentials",
-                  JSON.stringify({ email: parsed.email })
-                );
-                console.log("🧹 Sanitized remembered credentials to store email only.");
-              } catch (err) {
-                console.log("⚠️ Failed to sanitize remembered credentials:", err);
-              }
-            }
+            if (parsed?.password) setPassword(parsed.password);
             setRememberMe(true);
           } catch (e) {
             console.log("⚠️ Failed to parse remembered credentials:", e);
@@ -119,12 +107,12 @@ export default function Login() {
         return;
       }
 
-      // Handle remember me functionality (store email only, never password)
+      // Handle remember me functionality
       try {
         if (rememberMe) {
-          const payload = JSON.stringify({ email });
+          const payload = JSON.stringify({ email, password });
           await SecureStore.setItemAsync("rememberedCredentials", payload);
-          console.log("💾 Saved email for remember me (password not stored)");
+          console.log("💾 Saved credentials for remember me");
         } else {
           await SecureStore.deleteItemAsync("rememberedCredentials");
           console.log("🗑️ Removed remembered credentials");

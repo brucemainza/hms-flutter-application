@@ -256,16 +256,19 @@ export default function Home() {
           <Text style={[styles.userName, { color: colors.textDark }]}>{profileData?.name || "Guest"}</Text>
         </View>
         <View style={styles.headerRight}>
-            <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Notifications")}>
-              <Ionicons name="notifications-outline" size={24} color={colors.textDark} />
-                <View style={[styles.redDot, { borderColor: colors.background }]} />
-            </TouchableOpacity>
+             <TouchableOpacity 
+                   style={[styles.notificationButton, { backgroundColor: colors.card }]}
+                   onPress={() => router.push("/(tenant)/Notifications")}
+                    >
+                   <Ionicons name="notifications-outline" size={24} color={colors.primary} />
+                   <View style={[styles.redDot, { borderColor: colors.background }]} />
+              </TouchableOpacity>
             <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Profile")}>
                 {profileData?.profile_picture ? (
                   <Image source={{ uri: profileData.profile_picture }} style={styles.profileImage} />
                 ) : (
                   <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.profileInitial}>{(profileData?.username || "U")[0].toUpperCase()}</Text>
+                      <Text style={styles.profileInitial}>{(profileData?.name || profileData?.first_name || "U").charAt(0).toUpperCase()}</Text>
                   </View>
                 )}
             </TouchableOpacity>
@@ -276,13 +279,7 @@ export default function Home() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
         
@@ -417,8 +414,6 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   greeting: { fontSize: 14, fontWeight: "500" },
   userName: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
-  notificationButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', elevation: 2 },
-  // Match Search screen shadow styling
   notificationButton: { 
     width: 44, 
     height: 44, 

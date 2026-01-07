@@ -1,6 +1,6 @@
 // app/Profile.jsx
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal, RefreshControl } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +28,7 @@ export default function Profile() {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Fetch profile data on mount and when screen is focused
   useFocusEffect(
@@ -50,6 +51,11 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchProfileData().finally(() => setRefreshing(false));
   };
 
   const handleLogout = async () => {
@@ -87,8 +93,8 @@ export default function Profile() {
       case "smsAlerts":
         setSmsAlerts(value);
         break;
-      case "dataSync":
-        setDataSync(value);
+      case "isDarkMode":
+        toggleTheme();
         break;
     }
   };
@@ -282,6 +288,9 @@ export default function Profile() {
         style={styles.scrollView}
         contentContainerStyle={{ paddingBottom: 100 + insets.bottom, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
       >
         {/* Profile Header Card */}
         {!loading && profileData && (
@@ -301,7 +310,7 @@ export default function Profile() {
                 </TouchableOpacity>
               ) : (
                 <Text style={styles.avatarInitial}>
-                  {((profileData?.name || profileData?.first_name || "U")[0] + (profileData?.last_name || "")[0]).toUpperCase()}
+                  {(profileData?.name || profileData?.first_name || "U").charAt(0).toUpperCase()}
                 </Text>
               )}
             </View>
@@ -366,7 +375,7 @@ export default function Profile() {
 
           <TouchableOpacity
             style={[styles.accountButton, { backgroundColor: colors.card }]}
-            onPress={() => console.log("Delete account")}
+            onPress={() => router.push("/DeleteAccount")}
             activeOpacity={0.7}
           >
             <Ionicons name="trash-outline" size={20} color="#ef4444" />
@@ -404,7 +413,7 @@ export default function Profile() {
           notificationsEnabled,
           emailUpdates,
           smsAlerts,
-          dataSync,
+          isDarkMode,
         }}
         onSettingChange={handleQuickSettingChange}
       />

@@ -15,6 +15,7 @@ export default function Saved() {
   const [savedItems, setSavedItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // filter UI state
   const [filterVisible, setFilterVisible] = useState(false);
@@ -49,8 +50,15 @@ export default function Saved() {
         }));
         setSavedItems(transformed);
       } catch (e) {
-        console.error("Failed to load wishlist:", e);
-        setError("Failed to load saved hostels");
+        // Handle 404 gracefully - no hostels in system yet
+        if (e.response?.status === 404) {
+          console.log("No hostels in system yet");
+          setSavedItems([]);
+          setError(null);
+        } else {
+          console.error("Failed to load wishlist:", e);
+          setError("Failed to load saved hostels");
+        }
       } finally {
         setLoading(false);
       }
@@ -246,6 +254,9 @@ export default function Saved() {
             { paddingBottom: 100 + insets.bottom },
           ]}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+          }
         />
       )}
 

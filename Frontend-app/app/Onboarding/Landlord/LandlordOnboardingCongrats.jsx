@@ -1,15 +1,8 @@
 // app/Onboarding/Landlord/LandlordOnboardingCongrats.jsx
 import React, { useMemo, useEffect, useRef } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTheme } from "../../../contexts/ThemeContext";
-
-// Define the properties for the three confetti pieces
-const confettiPieces = [
-    { x: -20, y: -40, delay: 0, rotation: '20deg', color: 'red' },
-    { x: 0, y: -55, delay: 100, rotation: '0deg', color: 'yellow' },
-    { x: 25, y: -45, delay: 200, rotation: '-15deg', color: 'blue' },
-];
 
 export default function LandlordOnboardingCongrats() {
   const router = useRouter();
@@ -17,79 +10,69 @@ export default function LandlordOnboardingCongrats() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  // Animated values for the continuous popper bounce/shake (loop)
-  const popperScale = useRef(new Animated.Value(1)).current;
-  const popperRotateAnim = useRef(new Animated.Value(0)).current;
+  // Animated values for GIF entrance
+  const gifOpacity = useRef(new Animated.Value(0)).current;
+  const gifScale = useRef(new Animated.Value(0.5)).current;
+  
+  // Animated values for text entrance
+  const titleOpacity = useRef(new Animated.Value(0)).current;
+  const titleTranslateY = useRef(new Animated.Value(20)).current;
+  const subtitleOpacity = useRef(new Animated.Value(0)).current;
+  const buttonScale = useRef(new Animated.Value(0.8)).current;
+  const buttonOpacity = useRef(new Animated.Value(0)).current;
 
-  // Animated values for the one-time confetti burst (run once)
-  const confettiAnims = useRef(confettiPieces.map(() => ({
-    translateY: new Animated.Value(0),
-    translateX: new Animated.Value(0),
-    opacity: new Animated.Value(1),
-    scale: new Animated.Value(0.5),
-  }))).current;
-
-  // --- 1. Popper Continuous Loop Animation ---
+  // Entrance Animation Sequence
   useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(popperScale, { toValue: 1.15, duration: 400, useNativeDriver: true }),
-          Animated.timing(popperRotateAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
-        ]),
-        Animated.parallel([
-          Animated.timing(popperScale, { toValue: 1.0, duration: 400, useNativeDriver: true }),
-          Animated.timing(popperRotateAnim, { toValue: 0, duration: 400, useNativeDriver: true }),
-        ]),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [popperScale, popperRotateAnim]);
-
-  const popperRotation = popperRotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "12deg"],
-  });
-
-  // --- 2. Confetti Burst Animation (Runs Once) ---
-  useEffect(() => {
-    const burstDuration = 800;
-    const burstAnimations = confettiPieces.map((piece, index) => {
-      const anims = confettiAnims[index];
-      
-      return Animated.parallel([
-        // Fly outward (Translate)
-        Animated.timing(anims.translateX, { 
-            toValue: piece.x, 
-            duration: burstDuration, 
-            delay: piece.delay, 
-            useNativeDriver: true 
+    Animated.sequence([
+      // First: GIF appears with bounce
+      Animated.parallel([
+        Animated.timing(gifOpacity, { 
+          toValue: 1, 
+          duration: 600, 
+          useNativeDriver: true 
         }),
-        Animated.timing(anims.translateY, { 
-            toValue: piece.y, 
-            duration: burstDuration, 
-            delay: piece.delay, 
-            useNativeDriver: true 
+        Animated.spring(gifScale, { 
+          toValue: 1, 
+          friction: 4,
+          tension: 40,
+          useNativeDriver: true 
         }),
-        // Grow and Fade (Scale and Opacity)
-        Animated.timing(anims.scale, { 
-            toValue: 1.5, 
-            duration: burstDuration, 
-            delay: piece.delay, 
-            useNativeDriver: true 
+      ]),
+      // Then: Title fades in and slides up
+      Animated.parallel([
+        Animated.timing(titleOpacity, { 
+          toValue: 1, 
+          duration: 500, 
+          useNativeDriver: true 
         }),
-        Animated.timing(anims.opacity, { 
-            toValue: 0, 
-            duration: burstDuration + 200, // Fade slightly slower
-            delay: piece.delay, 
-            useNativeDriver: true 
+        Animated.timing(titleTranslateY, { 
+          toValue: 0, 
+          duration: 500, 
+          useNativeDriver: true 
         }),
-      ]);
-    });
-
-    Animated.parallel(burstAnimations).start();
-  }, [confettiAnims]);
+      ]),
+      // Then: Subtitle fades in
+      Animated.timing(subtitleOpacity, { 
+        toValue: 1, 
+        duration: 500, 
+        useNativeDriver: true 
+      }),
+      // Finally: Button pops in
+      Animated.parallel([
+        Animated.spring(buttonScale, { 
+          toValue: 1, 
+          friction: 5,
+          tension: 50,
+          useNativeDriver: true 
+        }),
+        Animated.timing(buttonOpacity, { 
+          toValue: 1, 
+          duration: 400, 
+          useNativeDriver: true 
+        }),
+      ]),
+    ]).start();
+  }, [gifOpacity, gifScale, titleOpacity, titleTranslateY, subtitleOpacity, buttonScale, buttonOpacity]);
 
   const displayName = params?.name || params?.username || "Landlord";
 
@@ -97,66 +80,63 @@ export default function LandlordOnboardingCongrats() {
     <View style={styles.page}>
       <View style={styles.centeredContent}>
         
-        {/* Confetti Pieces (Simulated 3D Burst) */}
-        {confettiPieces.map((piece, index) => {
-          const anims = confettiAnims[index];
-          
-          const rotation = piece.rotation; // Static rotation for the particle shape
-          
-          return (
-            <Animated.Text
-              key={index}
-              style={[
-                styles.confetti,
-                { 
-                    color: piece.color,
-                    // Initial position is centered, then transforms apply
-                    transform: [
-                        { translateX: anims.translateX },
-                        { translateY: anims.translateY },
-                        { scale: anims.scale },
-                        { rotate: rotation },
-                    ],
-                    opacity: anims.opacity,
-                },
-              ]}
-            >
-              * {/* Using a star/dot character as a confetti shape */}
-            </Animated.Text>
-          );
-        })}
-
-        {/* The Main Party Popper Emoji (Continuous Loop) */}
-        <Animated.Text
-          accessibilityRole="image"
+        {/* Celebratory Animated Image */}
+        <Animated.View
           style={[
-            styles.emoji,
+            styles.gifContainer,
             {
-              color: colors.primary,
-              // Apply the continuous popper animation transforms
-              transform: [{ scale: popperScale }, { rotate: popperRotation }],
+              opacity: gifOpacity,
+              transform: [{ scale: gifScale }],
             },
           ]}
         >
-           ✅
+          <Image
+            source={require("../../../assets/congrats.png")}
+            style={styles.gif}
+            resizeMode="contain"
+          />
+        </Animated.View>
+
+        {/* Animated Title */}
+        <Animated.Text 
+          style={[
+            styles.title, 
+            { 
+              color: colors.textDark,
+              opacity: titleOpacity,
+              transform: [{ translateY: titleTranslateY }]
+            }
+          ]}
+        >
+          Welcome, {displayName}! 🎉
         </Animated.Text>
 
-        <Text style={[styles.title, { color: colors.textDark }]}>Welcome, {displayName}!</Text>
+        {/* Animated Subtitles */}
+        <Animated.View style={{ opacity: subtitleOpacity }}>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+            Your account has been successfully created.
+          </Text>
 
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          Your account has been successfully created.
-        </Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted, marginTop: 8 }]}>
+            You can now manage your hostels, view applications and track payments from your dashboard.
+          </Text>
+        </Animated.View>
 
-        <Text style={[styles.subtitle, { color: colors.textMuted, marginTop: 8 }]}>
-          You can now manage your hostels, view applications and track payments from your dashboard.
-        </Text>
-
-        <TouchableOpacity
-          style={[styles.cta, { backgroundColor: colors.primary }]}
-          onPress={() => router.replace("/(super_admin)/Home")}
+        {/* Animated Button */}
+        <Animated.View 
+          style={{ 
+            width: '100%',
+            opacity: buttonOpacity,
+            transform: [{ scale: buttonScale }]
+          }}
         >
-          <Text style={styles.ctaText}>Proceed</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.cta, { backgroundColor: colors.primary }]}
+            onPress={() => router.replace("/(super_admin)/Home")}
+          >
+            <Text style={styles.ctaText}>Proceed</Text>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
     </View>
   );
@@ -174,40 +154,43 @@ function createStyles(colors) {
       alignItems: "center",
       paddingHorizontal: 24,
     },
-    // Main emoji style
-    emoji: {
-      fontSize: 72,
-      marginBottom: 12,
-      zIndex: 1, // Ensure it sits above the background
+    gifContainer: {
+      marginBottom: 24,
+      zIndex: 2,
     },
-    // Confetti piece style
-    confetti: {
-        fontSize: 30, // Larger size for better visibility
-        position: 'absolute', // Absolute positioning relative to centeredContent
-        top: '45%', // Position near the emoji center
-        zIndex: 0, // Sit behind the main emoji
+    gif: {
+      width: 180,
+      height: 180,
     },
     title: {
-      fontSize: 22,
+      fontSize: 24,
       fontWeight: "700",
-      marginTop: 6,
+      marginTop: 12,
+      textAlign: "center",
     },
     subtitle: {
-      fontSize: 14,
+      fontSize: 15,
       textAlign: "center",
-      marginTop: 6,
+      marginTop: 8,
+      lineHeight: 22,
     },
     cta: {
-      marginTop: 18,
-      paddingVertical: 12,
+      marginTop: 28,
+      paddingVertical: 14,
       paddingHorizontal: 48,
-      borderRadius: 8,
+      borderRadius: 12,
       width: "100%",
       alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      elevation: 5,
     },
     ctaText: {
       color: "#fff",
       fontWeight: "700",
+      fontSize: 16,
     },
   });
 }

@@ -3,7 +3,7 @@ from rest_framework import serializers
 from ..models import Application
 # MVP NOTE: Room & Bedspace models are commented out
 # from onboard.models import Bedspace, Room
-from ..models import Application, Contract, ContractTemplate
+from ..models import Application, Contract, ContractTemplate, Notification
 from onboard.models import User
 
 class ApplicantProfileSerializer(serializers.ModelSerializer):
@@ -52,12 +52,18 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Block is required")
         return value
     
-#    def validate(self, data):
-#        user = self.context['request'].user
-#        # prevent user applying if they already have an assigned bedspace
-#        if Bedspace.objects.filter(occupant=user).exists():
-#            raise serializers.ValidationError({"detail": "You already have an assigned bedspace"})
-#        return data
+    def validate(self, data):
+        """Check if user already has an application for this block"""
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        block = data.get('block')
+        
+        if user and block:
+            # Check if application already exists
+            if Application.objects.filter(applicant=user, block=block).exists():
+                raise serializers.ValidationError("You have already applied to this hostel block.")
+        
+        return data
     
     def create(self, validated_data):
         # 'applicant' is already in validated_data from perform_create
@@ -84,7 +90,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
         model = Application 
         fields = (
             "id", "applicant", "applicant_id", "block", "block_id",
-            "message", "status", "status_display", "accept_deadline",
+            "status", "status_display", "accept_deadline",
             "created_at", "processed_at", "processed_by", "has_contract",
             # "room_assigned_id",  # MVP: Removed - Room model not available
         )
@@ -150,4 +156,15 @@ class ContractFillSerializer(serializers.ModelSerializer):
         if contract.immutable:
             raise serializers.ValidationError("Cannot modify an immutable contract.")
         return data
-    
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = [
+            'id',
+            'notification_type', 'title', 'message',
+            'related_application', 'related_hostel',
+            'is_read', 'created_at',
+        ]
+        read_only_fields = ['id', 'notification_type', 'title', 'message',
+                            'related_application', 'related_hostel', 'created_at']

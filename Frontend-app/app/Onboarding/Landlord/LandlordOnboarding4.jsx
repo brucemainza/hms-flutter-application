@@ -40,6 +40,7 @@ export default function LandlordOnboarding4() {
         email: params.email || "",
         phone: params.phone || "",
         gender: params.gender || "",
+        role: "SuperAdmin",
         
         // Identification
         id_type: params.idType || "",
@@ -158,7 +159,7 @@ export default function LandlordOnboarding4() {
             </Text>
           )}
           
-          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone: <Text style={{ color: colors.textDark }}>{maskPhoneNumber(params.phone || "")}</Text></Text>
+          <Text style={[styles.infoLine, { color: colors.textMuted }]}>Phone: <Text style={{ color: colors.textDark }}>{params.phone || ""}</Text></Text>
           <Text style={[styles.infoLine, { color: colors.textMuted }]}>Email: <Text style={{ color: colors.textDark }}>{params.email || ""}</Text></Text>
         </View>
 

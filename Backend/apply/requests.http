@@ -1,0 +1,10 @@
+curl -X POST "http://localhost:8000/api/token/" \
+    -H "Content-Type: application/json" \
+    -d '{
+        "email": "jane@landlord.com",
+        "password": "SecurePass123!"
+    }'
+
+curl -X GET "http://localhost:8000/api/notifications/" \
+    -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY3NDkyNjY1LCJpYXQiOjE3Njc0OTIzNjYsImp0aSI6IjI1NmVjNDFhMjBkYzQ0YmQ4NTYwZjQ5ZWJhM2Q1ZjM4IiwidXNlcl9pZCI6Mywicm9sZSI6IlN1cGVyQWRtaW4iLCJlbWFpbCI6ImphbmVAbGFuZGxvcmQuY29tIn0.iXeqQtyi9KHgmeRkx2nTixDgH9fJrDOHZzsztfdHfC8" \
+    -H "Content-Type: application/json"

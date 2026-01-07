@@ -88,6 +88,34 @@ class ChangePasswordView(APIView):
         user.save()
         return Response({"detail": "Password changed successfully."}, status=status.HTTP_200_OK)
 
+
+class DeleteAccountView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, *args, **kwargs):
+        user = request.user
+        
+        # Check if user has any active applications (ACCEPTED or PAID status)
+        from apply.models import Application
+        active_applications = Application.objects.filter(
+            applicant=user,
+            status__in=['ACCEPTED', 'PAID']
+        ).exists()
+        
+        if active_applications:
+            return Response(
+                {"detail": "You cannot delete your account while you are occupied in a hostel block."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Delete the user account
+        user.delete()
+        
+        return Response(
+            {"detail": "Account deleted successfully."},
+            status=status.HTTP_200_OK
+        )
+
     
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
@@ -166,9 +194,55 @@ class HostelBlockListView(generics.ListAPIView):
                 "occupied_bedspaces": max(0, total_beds - available_count),
                 "has_vacancy": available_count > 0,
                 "min_price": min_price,
+                "bedspace_price": min_price,  # Add bedspace_price for consistency
                 "wishlist_count": wishlist_count,
                 "is_in_wishlist": is_in_wishlist,
                     "hostel_images": getattr(block, "hostel_images", []),
+            })
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class LandlordHostelBlockListView(generics.ListAPIView):
+    """
+    List only the hostel blocks owned by the authenticated landlord.
+    Requires authentication - landlord can only see their own properties.
+    """
+    serializer_class = HostelBlockSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ['name', 'location']
+    search_fields = ['name', 'location']
+
+    def get_queryset(self):
+        # Only return hostel blocks owned by the current user (landlord)
+        return HostelBlock.objects.filter(landlord=self.request.user).order_by('name')
+
+    def get(self, request, *args, **kwargs):
+        """
+        Return list of hostel blocks owned by the authenticated landlord with:
+          - id, name, location, room_count
+          - available_bedspaces, total_bedspaces, occupied_bedspaces
+          - bedspace_price
+          - hostel_images, hostel_feature_tags
+        """
+        blocks = self.get_queryset()
+        data = []
+        for block in blocks:
+            available_count = block.available_bedspaces
+            total_beds = block.total_bedspaces
+            min_price = block.bedspace_price
+
+            data.append({
+                "id": block.id,
+                "name": getattr(block, "name", None),
+                "location": getattr(block, "location", None),
+                "room_count": getattr(block, "room_count", None),
+                "total_bedspaces": total_beds,
+                "available_bedspaces": available_count,
+                "occupied_bedspaces": max(0, total_beds - available_count),
+                "bedspace_price": min_price,
+                "hostel_images": getattr(block, "hostel_images", []),
+                "hostel_feature_tags": getattr(block, "hostel_feature_tags", []),
             })
         return Response(data, status=status.HTTP_200_OK)
 
@@ -273,8 +347,8 @@ class DamageReportView(generics.GenericAPIView):
 class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = HostelBlock.objects.all()
     serializer_class = HostelBlockSerializer
-    # Allow anyone to GET (read-only), but restrict modifications to Landlords
-    permission_classes = [IsLandlordOrReadOnly]
+    # Allow anyone to GET (read-only), but restrict modifications to landlords who own the block or admins
+    permission_classes = [IsOwnerOrAdmin]
 
     def retrieve(self, request, *args, **kwargs):
         """Override to include is_in_wishlist field"""
@@ -307,10 +381,28 @@ class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 # This is so that users can view their own profile andcalso update it.
 class UserProfileView(generics.RetrieveUpdateAPIView):
-    serializer_class = UserSignupSerializer
+    serializer_class = UserProfileUpdateSerializer
     permission_classes = [IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+    
     def get_object(self):
         return self.request.user
+    
+    def retrieve(self, request, *args, **kwargs):
+        """Override retrieve to include applications data"""
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        data = serializer.data
+        
+        # Add applications for occupancy checking
+        from apply.models import Application
+        from apply.API.serializers import ApplicationDetailSerializer
+        
+        applications = Application.objects.filter(applicant=instance)
+        app_serializer = ApplicationDetailSerializer(applications, many=True)
+        data['applications'] = app_serializer.data
+        
+        return Response(data)
 
 class TenantRegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny,)
@@ -356,6 +448,15 @@ class LandlordRegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        
+        # Add user to Landlord group
+        from django.contrib.auth.models import Group
+        try:
+            landlord_group, created = Group.objects.get_or_create(name='Landlord')
+            user.groups.add(landlord_group)
+        except Exception as e:
+            print(f"Error adding user to Landlord group: {e}")
+        
         refresh = RefreshToken.for_user(user)
         return Response(
             {"detail": "Landlord registered successfully",

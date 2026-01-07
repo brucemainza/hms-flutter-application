@@ -183,7 +183,11 @@ export default function SearchView() {
                 </Text>
               </View>
             </View>
-            <Text style={[styles.price, { color: colors.textDark }]}>{stats?.min_price ? `K ${stats.min_price}` : 'N/A'}</Text>
+            <View style={styles.priceSection}>
+              <Text style={[styles.price, { color: colors.textDark }]}>{hostel?.bedspace_price ? `K ${hostel.bedspace_price}` : 'N/A'}</Text>
+              <Text style={[styles.priceSubtext, { color: colors.textMuted }]}>min price</Text>
+              <Text style={[styles.priceHelper, { color: colors.textMuted }]}>(may vary for other bedspaces)</Text>
+            </View>
           </View>
 
           {/* Location */}
@@ -212,7 +216,19 @@ export default function SearchView() {
           <View style={styles.bedspacesRow}>
             <Ionicons name="bed-outline" size={16} color={colors.textMuted} />
             <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>{stats?.available_bedspaces ?? 0} bedspaces available</Text>
-      </View>
+          </View>
+
+          {/* Total Bedspaces */}
+          <View style={styles.bedspacesRow}>
+            <Ionicons name="layers-outline" size={16} color={colors.textMuted} />
+            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>{hostel?.total_bedspaces ?? 0} total bedspaces</Text>
+          </View>
+
+          {/* Number of Rooms */}
+          <View style={[styles.bedspacesRow, { marginBottom: 20 }]}>
+            <Ionicons name="home-outline" size={16} color={colors.textMuted} />
+            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>{hostel?.room_count ?? 0} rooms</Text>
+          </View>
 
           {/* Amenities List */}
           <View style={styles.amenitiesContainer}>
@@ -233,7 +249,7 @@ export default function SearchView() {
       <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity 
           style={[styles.applyButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/Applicationtype")}
+          onPress={() => router.push({ pathname: "/Applicationtype", params: { id: hostel?.id } })}
         >
           <Text style={styles.applyButtonText}>Apply</Text>
         </TouchableOpacity>
@@ -324,6 +340,9 @@ const styles = StyleSheet.create({
   nameSection: {
     flex: 1,
   },
+  priceSection: {
+    alignItems: "flex-end",
+  },
   name: {
     fontSize: 24,
     fontWeight: "bold",
@@ -346,6 +365,15 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 24,
     fontWeight: "bold",
+  },
+  priceSubtext: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  priceHelper: {
+    fontSize: 11,
+    marginTop: 1,
+    fontStyle: "italic",
   },
   locationRow: {
     flexDirection: "row",

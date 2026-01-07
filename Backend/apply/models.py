@@ -390,3 +390,67 @@ def create_contract_for_offered_application(sender, instance, created, **kwargs)
                 template=template,
                 applicant_name=instance.applicant.name or instance.applicant.email
             )
+
+@receiver(post_save, sender=Application)
+def send_application_notifications(sender, instance, created, **kwargs):
+    """
+    Send notifications based on application status changes.
+    """
+    from apply.services.notification import (
+        notify_landlord_new_application,
+        notify_applicant_offered,
+        notify_landlord_accepted,
+        notify_applicant_rejected,
+    )
+
+    # New application created -> notify landlord
+    if created and instance.status == STATUS_PENDING:
+        notify_landlord_new_application(instance)
+
+    # Application offered -> notify applicant
+    elif instance.status == STATUS_OFFERED:
+        notify_applicant_offered(instance)
+
+    # Application accepted -> notify landlord
+    elif instance.status == STATUS_ACCEPTED:
+        notify_landlord_accepted(instance)
+
+    # Application rejected -> notify applicant
+    elif instance.status == STATUS_REJECTED:
+        notify_applicant_rejected(instance)
+
+class Notification(models.Model):
+    """
+    Notification model to track notifications sent to users (Landlords, tenants)
+    regarding application and contract status changes.
+    """
+    NOTIFICATION_TYPES = [
+        ('application_received', 'New Application Received'),
+        ('application_offered', 'Application Offered'),
+        ('application_accepted', 'Application Accepted'),
+        ('application_rejected', 'Application Rejected'),
+        ('application_expired', 'Application Expired'),
+        ('contract_signed', 'Contract Signed'),
+        ('payment_received', 'Payment Received'),
+        ('payment_overdue', 'Payment Overdue'),
+    ]
+    recipient = models.ForeignKey('onboard.User', on_delete=models.CASCADE, related_name='notifications')
+    notification_type = models.CharField(max_length=50, choices=NOTIFICATION_TYPES)
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+
+    related_application = models.ForeignKey('apply.Application', null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
+    related_hostel = models.ForeignKey('onboard.HostelBlock', null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
+
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['recipient', 'is_read']), # For filtering unread notifications
+            models.Index(fields=['created_at']), # For ordering by creation time
+        ]
+
+    def __str__(self):
+        return f"{self.notification_type} to {self.recipient.email} at {self.created_at}"

@@ -1,14 +1,70 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
+import { createApplication } from "../lib/api";
 
 export default function ApplicationSubmitted() {
   const router = useRouter();
+  const { hostelId } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+
+  const [submitting, setSubmitting] = useState(true);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    submitApplication();
+  }, []);
+
+  const submitApplication = async () => {
+    if (!hostelId) {
+      setError("No hostel selected. Please try again.");
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const payload = {
+        block: parseInt(hostelId, 10),
+        application_type: "individual",
+      };
+
+      const response = await createApplication(payload);
+      console.log("Application response:", response.status, response.data);
+      setSuccess(true);
+    } catch (err) {
+      console.error("Application submission error:", err);
+      console.error("Error status:", err.response?.status);
+      console.error("Error data:", err.response?.data);
+      
+      let errorMessage = "Failed to submit application. Please try again.";
+      
+      // Handle specific error cases
+      if (err.response?.status === 400) {
+        const errorData = err.response?.data;
+        if (errorData?.non_field_errors?.[0]) {
+          errorMessage = errorData.non_field_errors[0];
+        } else if (errorData?.detail) {
+          errorMessage = errorData.detail;
+        } else if (errorData?.message) {
+          errorMessage = errorData.message;
+        }
+      } else {
+        errorMessage = err.response?.data?.detail || err.response?.data?.message || errorMessage;
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleContinueExploring = () => {
     // Navigate back to search page or main screen
@@ -18,6 +74,10 @@ export default function ApplicationSubmitted() {
   const handleClose = () => {
     // Navigate back to previous screen or main screen
     router.push("/Search");
+  };
+
+  const handleRetry = () => {
+    submitApplication();
   };
 
   return (
@@ -34,26 +94,68 @@ export default function ApplicationSubmitted() {
 
       {/* Main Content */}
       <View style={styles.content}>
-        {/* Title */}
-        <Text style={[styles.title, { color: colors.textDark }]}>Application Submitted!</Text>
+        {submitting ? (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} style={{ marginBottom: 20 }} />
+            <Text style={[styles.title, { color: colors.textDark }]}>Submitting Application...</Text>
+            <Text style={[styles.description, { color: colors.textMuted }]}>
+              Please wait while we send your application to the landlord.
+            </Text>
+          </>
+        ) : error ? (
+          <>
+            <Text style={[styles.title, { color: colors.textDark }]}>
+              {error.includes("already applied") ? "Application Status" : "Submission Failed"}
+            </Text>
+            
+            <View style={[styles.iconPlaceholder, { backgroundColor: error.includes("already applied") ? "#f5a50b20" : "#ef444420" }]}>
+              <Ionicons 
+                name={error.includes("already applied") ? "information-circle-outline" : "close-circle-outline"} 
+                size={80} 
+                color={error.includes("already applied") ? "#f5a50b" : "#ef4444"} 
+              />
+            </View>
 
-        {/* Icon Placeholder */}
-        <View style={styles.iconPlaceholder}>
-          <Ionicons name="checkmark-circle-outline" size={80} color={colors.textMuted} />
-        </View>
+            <Text style={[styles.description, { color: colors.textMuted }]}>
+              {error}
+            </Text>
 
-        {/* Description Text */}
-        <Text style={[styles.description, { color: colors.textMuted }]}>
-          We've sent your application to the hostel Landlord. You'll be notified once your status is updated. Meanwhile, feel free to continue exploring other options.
-        </Text>
+            <TouchableOpacity 
+              style={[styles.continueButton, { backgroundColor: colors.primary }]}
+              onPress={handleContinueExploring}
+            >
+              <Text style={styles.continueButtonText}>
+                {error.includes("already applied") ? "View My Applications" : "Retry"}
+              </Text>
+            </TouchableOpacity>
 
-        {/* Continue Button */}
-        <TouchableOpacity 
-          style={[styles.continueButton, { backgroundColor: colors.primary }]}
-          onPress={handleContinueExploring}
-        >
-          <Text style={styles.continueButtonText}>Continue Exploring</Text>
-        </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.continueButton, { backgroundColor: colors.inputBackground }]}
+              onPress={handleClose}
+            >
+              <Text style={[styles.continueButtonText, { color: colors.textDark }]}>Go Back</Text>
+            </TouchableOpacity>
+          </>
+        ) : success ? (
+          <>
+            <Text style={[styles.title, { color: colors.textDark }]}>Application Submitted!</Text>
+
+            <View style={[styles.iconPlaceholder, { backgroundColor: "#10b98120" }]}>
+              <Ionicons name="checkmark-circle-outline" size={80} color="#10b981" />
+            </View>
+
+            <Text style={[styles.description, { color: colors.textMuted }]}>
+              We've sent your application to the hostel landlord. You'll be notified once your status is updated. Meanwhile, feel free to continue exploring other options.
+            </Text>
+
+            <TouchableOpacity 
+              style={[styles.continueButton, { backgroundColor: colors.primary }]}
+              onPress={handleContinueExploring}
+            >
+              <Text style={styles.continueButtonText}>Continue Exploring</Text>
+            </TouchableOpacity>
+          </>
+        ) : null}
       </View>
     </SafeAreaView>
   );

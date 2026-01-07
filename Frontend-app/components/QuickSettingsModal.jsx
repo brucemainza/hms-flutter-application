@@ -38,11 +38,11 @@ export default function QuickSettingsModal({ visible, onClose, settings, onSetti
       value: settings?.smsAlerts ?? false,
     },
     {
-      id: "dataSync",
-      title: "Auto Data Sync",
-      icon: "sync-outline",
+      id: "isDarkMode",
+      title: "Dark Mode",
+      icon: isDarkMode ? "moon-outline" : "sunny-outline",
       type: "toggle",
-      value: settings?.dataSync ?? true,
+      value: settings?.isDarkMode ?? false,
     },
   ];
 

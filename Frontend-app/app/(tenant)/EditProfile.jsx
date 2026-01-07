@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getProfile, updateProfile, checkUsernameAvailability } from "../lib/api";
+import { getProfile, updateProfile } from "../lib/api";
 
 export default function EditProfile() {
   const router = useRouter();
@@ -57,25 +57,11 @@ export default function EditProfile() {
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [university, setUniversity] = useState("");
   const [program, setProgram] = useState("");
-  const [username, setUsername] = useState("");
-  
-  // Password fields (optional for editing)
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   // Validation states
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showGenderDropdown, setShowGenderDropdown] = useState(false);
   const [nrcError, setNrcError] = useState("");
-  const [usernameError, setUsernameError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-  
-  // Debounce refs
-  const usernameDebounceRef = useRef(null);
 
   useEffect(() => {
     fetchProfile();
@@ -113,7 +99,6 @@ export default function EditProfile() {
       setEmergencyPhone(data.emergency_contact_phone || data.emergencyCont || "");
       setUniversity(data.university || "");
       setProgram(data.study_program || data.program || "");
-      setUsername(data.username || "");
     } catch (err) {
       console.error("Error fetching profile:", err);
       Alert.alert("Error", "Failed to load profile data");
@@ -224,25 +209,6 @@ export default function EditProfile() {
     }
   };
 
-  const removeStudentId = () => {
-    Alert.alert(
-      "Remove Student ID",
-      "Are you sure you want to remove your student ID image?",
-      [
-        { text: "Cancel", onPress: () => {} },
-        {
-          text: "Remove",
-          onPress: () => {
-            setStudentIdUri(null);
-            setStudentIdAsset(null);
-            setStudentIdRemoved(true);
-          },
-          style: "destructive",
-        },
-      ]
-    );
-  };
-
   const removePicture = () => {
     Alert.alert(
       "Remove Profile Picture",
@@ -276,7 +242,6 @@ export default function EditProfile() {
   };
 
   const handleNameChange = (text) => {
-    // Allow letters and spaces only
     const filtered = text.replace(/[^A-Za-z\s]/g, "");
     setName(filtered);
   };
@@ -314,121 +279,6 @@ export default function EditProfile() {
     const filtered = text.replace(/[^A-Za-z\s]/g, "");
     setProgram(filtered);
   };
-
-  // Password validation (same as onboarding)
-  const checkPasswordStrength = (pwd) => {
-    const checks = {
-      length: pwd.length >= 8,
-      uppercase: /[A-Z]/.test(pwd),
-      lowercase: /[a-z]/.test(pwd),
-      number: /[0-9]/.test(pwd),
-      special: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
-    };
-    const score = Object.values(checks).filter(Boolean).length;
-    let strength = "weak";
-    let strengthColor = "#ef4444";
-    if (score === 5) { strength = "very strong"; strengthColor = "#10b981"; }
-    else if (score === 4) { strength = "strong"; strengthColor = "#22c55e"; }
-    else if (score === 3) { strength = "moderate"; strengthColor = "#f59e0b"; }
-    else if (score === 2) { strength = "weak"; strengthColor = "#ef4444"; }
-    else { strength = "very weak"; strengthColor = "#dc2626"; }
-    return { checks, strength, strengthColor, score };
-  };
-
-  const hasUniqueCharacters = (pwd) => {
-    const uniqueChars = new Set(pwd).size;
-    return uniqueChars >= 4;
-  };
-
-  const validateUsername = async (user) => {
-    if (!user) {
-      setUsernameError("Username is required");
-      return false;
-    }
-
-    if (user.length < 3) {
-      setUsernameError("Username must be at least 3 characters");
-      return false;
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(user)) {
-      setUsernameError("Username can only contain letters, numbers, and underscores");
-      return false;
-    }
-
-    // Skip check if username hasn't changed
-    if (user === profileData?.username) {
-      setUsernameError("");
-      return true;
-    }
-
-    // Call server check if available
-    setIsCheckingUsername(true);
-    try {
-      const res = await checkUsernameAvailability(user);
-      if (res?.data?.available === false) {
-        setUsernameError("Username is already taken");
-        return false;
-      }
-      setUsernameError("");
-      return true;
-    } catch (err) {
-      const takenUsernames = ["admin", "user", "test", "demo"];
-      if (takenUsernames.includes(user.toLowerCase())) {
-        setUsernameError("Username is already taken");
-        return false;
-      }
-      setUsernameError("");
-      return true;
-    } finally {
-      setIsCheckingUsername(false);
-    }
-  };
-
-  const handleUsernameChange = (text) => {
-    const trimmed = text.trim();
-    setUsername(trimmed);
-    setUsernameError("");
-    
-    if (usernameDebounceRef.current) clearTimeout(usernameDebounceRef.current);
-    if (!trimmed) return;
-    
-    usernameDebounceRef.current = setTimeout(() => {
-      validateUsername(trimmed).catch(() => {});
-    }, 500);
-  };
-
-  const handlePasswordChange = (text) => {
-    setPassword(text);
-    if (text && confirmPassword && text !== confirmPassword) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
-    }
-    
-    if (text) {
-      const strength = checkPasswordStrength(text);
-      if (strength.score < 3) {
-        setPasswordError("Password is too weak");
-      } else if (!hasUniqueCharacters(text)) {
-        setPasswordError("Password must contain at least 4 unique characters");
-      } else {
-        setPasswordError("");
-      }
-    } else {
-      setPasswordError("");
-    }
-  };
-
-  const handleConfirmPasswordChange = (text) => {
-    setConfirmPassword(text);
-    if (text && password && text !== password) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
-    }
-  };
-
-  // Validation for form
   const validateForm = async () => {
     let isValid = true;
 
@@ -470,34 +320,6 @@ export default function EditProfile() {
       return false;
     }
 
-    // Username validation
-    if (!username) {
-      Alert.alert("Validation Error", "Username is required");
-      return false;
-    }
-    
-    const usernameValid = await validateUsername(username);
-    if (!usernameValid) {
-      return false;
-    }
-
-    // Password validation (only if provided)
-    if (password) {
-      const strength = checkPasswordStrength(password);
-      if (strength.score < 3) {
-        Alert.alert("Validation Error", "Password is too weak");
-        return false;
-      }
-      if (!hasUniqueCharacters(password)) {
-        Alert.alert("Validation Error", "Password must contain at least 4 unique characters");
-        return false;
-      }
-      if (password !== confirmPassword) {
-        Alert.alert("Validation Error", "Passwords do not match");
-        return false;
-      }
-    }
-
     return true;
   };
 
@@ -531,9 +353,6 @@ export default function EditProfile() {
       formData.append("study_program", program);
       formData.append("program", program);
     }
-    if (username) formData.append("username", username);
-    if (password) formData.append("password", password);
-    if (password) formData.append("password2", confirmPassword);
     
     // Add ID based on type
     if (idType === "nrc" && nrcNumber) {
@@ -544,38 +363,33 @@ export default function EditProfile() {
       formData.append("nrc_number", "");
     }
 
-    // Add profile picture - FIXED: Use proper file object format
-    if (profilePicture) {
-      const filename = profilePicture.uri.split("/").pop();
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : "image/jpeg";
-      
-      // Create the file object properly
+    // Handle profile picture
+    if (pictureRemoved) {
+      // Explicitly mark for removal
+      formData.append("profile_picture_delete", "true");
+    } else if (profilePicture) {
+      // New image selected - append the file asset directly
       formData.append("profile_picture", {
         uri: profilePicture.uri,
-        name: filename,
-        type: type,
+        type: "image/jpeg",
+        name: profilePicture.uri.split("/").pop() || "profile.jpg",
       });
-    } else if (pictureRemoved) {
-      // For Django REST Framework, send null or empty string to remove
-      formData.append("profile_picture", null);
     }
+    // If neither pictureRemoved nor profilePicture, existing image is preserved (not appended)
 
-    // Student ID image - FIXED: Use proper file object format
-    if (studentIdAsset) {
-      const filename = studentIdAsset.uri.split("/").pop();
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : "image/jpeg";
-
+    // Handle student ID image
+    if (studentIdRemoved) {
+      // Explicitly mark for removal
+      formData.append("studentid_delete", "true");
+    } else if (studentIdAsset) {
+      // New image selected - append the file asset directly
       formData.append("studentid", {
         uri: studentIdAsset.uri,
-        name: filename,
-        type: type,
+        type: "image/jpeg",
+        name: studentIdAsset.uri.split("/").pop() || "studentid.jpg",
       });
-    } else if (studentIdRemoved) {
-      // For Django REST Framework, send null or empty string to remove
-      formData.append("studentid", null);
     }
+    // If neither studentIdRemoved nor studentIdAsset, existing image is preserved (not appended)
 
     // Debug: Log FormData contents
     console.log("FormData entries:");
@@ -617,8 +431,6 @@ export default function EditProfile() {
     );
   }
 
-  const passwordStrength = checkPasswordStrength(password);
-
   return (
     <KeyboardAvoidingView 
       style={{ flex: 1 }} 
@@ -652,42 +464,39 @@ export default function EditProfile() {
                   onPress={() => setFullScreenImageVisible(true)}
                 >
                   <Image source={{ uri: profilePictureUri }} style={styles.profileImage} />
-                  <View style={styles.fullScreenIconOverlay}>
-                    <Ionicons name="expand" size={24} color="#fff" />
-                  </View>
                 </TouchableOpacity>
               ) : (
                 <Text style={styles.avatarInitial}>
-                  {((name || "U")[0] + (profileData?.last_name || "")[0]).toUpperCase()}
+                  {(name || "U").charAt(0).toUpperCase()}
                 </Text>
               )}
             </View>
 
             {/* Action Buttons */}
-            <View style={styles.actionButtonsContainer}>
+            <View style={styles.actionButtonsCompact}>
               <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: colors.primary }]}
+                style={[styles.compactButton, { backgroundColor: colors.primary }]}
                 onPress={takePhoto}
+                activeOpacity={0.7}
               >
-                <Ionicons name="camera" size={18} color="#fff" />
-                <Text style={styles.actionButtonText}>Take Photo</Text>
+                <Ionicons name="camera" size={20} color="#fff" />
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: colors.primary }]}
+                style={[styles.compactButton, { backgroundColor: colors.primary }]}
                 onPress={pickImage}
+                activeOpacity={0.7}
               >
-                <Ionicons name="image" size={18} color="#fff" />
-                <Text style={styles.actionButtonText}>Choose Photo</Text>
+                <Ionicons name="image" size={20} color="#fff" />
               </TouchableOpacity>
 
               {profilePictureUri && (
                 <TouchableOpacity
-                  style={[styles.actionButton, { backgroundColor: "#ef4444" }]}
+                  style={[styles.compactButton, { backgroundColor: "#ef4444" }]}
                   onPress={removePicture}
+                  activeOpacity={0.7}
                 >
-                  <Ionicons name="trash" size={18} color="#fff" />
-                  <Text style={styles.actionButtonText}>Remove</Text>
+                  <Ionicons name="trash" size={20} color="#fff" />
                 </TouchableOpacity>
               )}
             </View>
@@ -978,175 +787,15 @@ export default function EditProfile() {
                   </View>
                 )}
               </View>
-              <View style={[styles.actionButtonsContainer, { marginTop: 16 }]}>
-                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]} onPress={takeStudentIdPhoto}>
-                  <Ionicons name="camera" size={18} color="#fff" />
-                  <Text style={styles.actionButtonText}>Take Photo</Text>
+              <View style={styles.actionButtonsCompact}>
+                <TouchableOpacity style={[styles.compactButton, { backgroundColor: colors.primary }]} onPress={takeStudentIdPhoto} activeOpacity={0.7}>
+                  <Ionicons name="camera" size={20} color="#fff" />
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]} onPress={pickStudentId}>
-                  <Ionicons name="image" size={18} color="#fff" />
-                  <Text style={styles.actionButtonText}>Choose Photo</Text>
+                <TouchableOpacity style={[styles.compactButton, { backgroundColor: colors.primary }]} onPress={pickStudentId} activeOpacity={0.7}>
+                  <Ionicons name="image" size={20} color="#fff" />
                 </TouchableOpacity>
-                {studentIdUri && (
-                  <TouchableOpacity style={[styles.actionButton, { backgroundColor: "#ef4444" }]} onPress={removeStudentId}>
-                    <Ionicons name="trash" size={18} color="#fff" />
-                    <Text style={styles.actionButtonText}>Remove</Text>
-                  </TouchableOpacity>
-                )}
               </View>
             </View>
-          </View>
-        </View>
-
-        {/* Account Details */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Account Details</Text>
-          
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: colors.textDark }]}>Username</Text>
-            <View style={[styles.inputContainer, { 
-              backgroundColor: colors.card, 
-              borderColor: usernameError ? "#ef4444" : colors.border 
-            }]}>
-              <Ionicons name="at-outline" size={20} color={colors.textMuted} />
-              <TextInput
-                style={[styles.input, { color: colors.textDark }]}
-                value={username}
-                onChangeText={handleUsernameChange}
-                placeholder="Choose a username"
-                placeholderTextColor={colors.textMuted}
-                autoCapitalize="none"
-              />
-              {isCheckingUsername && (
-                <MaterialIcons name="hourglass-empty" size={20} color={colors.textMuted} />
-              )}
-              {username && !usernameError && !isCheckingUsername && (
-                <MaterialIcons name="check-circle" size={20} color="#10b981" />
-              )}
-            </View>
-            {usernameError ? (
-              <Text style={styles.errorText}>{usernameError}</Text>
-            ) : username && !usernameError && (
-              <Text style={styles.helpText}>Username is available</Text>
-            )}
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: colors.textDark }]}>New Password (optional)</Text>
-            <View style={[styles.inputContainer, { 
-              backgroundColor: colors.card, 
-              borderColor: passwordError ? "#ef4444" : colors.border 
-            }]}>
-              <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} />
-              <TextInput
-                style={[styles.input, { color: colors.textDark }]}
-                value={password}
-                onChangeText={handlePasswordChange}
-                placeholder="Leave blank to keep current"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <MaterialIcons
-                  name={showPassword ? "visibility" : "visibility-off"}
-                  size={22}
-                  color={colors.textMuted}
-                />
-              </TouchableOpacity>
-            </View>
-            {passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
-          </View>
-
-          {/* Password Strength Indicator */}
-          {password && (
-            <View style={styles.strengthContainer}>
-              <View style={styles.strengthBar}>
-                <View
-                  style={[
-                    styles.strengthFill,
-                    {
-                      width: `${(passwordStrength.score / 5) * 100}%`,
-                      backgroundColor: passwordStrength.strengthColor,
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={[styles.strengthText, { color: passwordStrength.strengthColor }]}>
-                {passwordStrength.strength.charAt(0).toUpperCase() + passwordStrength.strength.slice(1)}
-              </Text>
-            </View>
-          )}
-
-          {/* Password Requirements */}
-          {password && (
-            <View style={[styles.requirementsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.requirementsTitle, { color: colors.textDark }]}>Password must contain:</Text>
-              {[
-                { key: 'length', text: 'At least 8 characters' },
-                { key: 'uppercase', text: 'One uppercase letter' },
-                { key: 'lowercase', text: 'One lowercase letter' },
-                { key: 'number', text: 'One number' },
-                { key: 'special', text: 'One special character' },
-              ].map((req) => (
-                <View key={req.key} style={styles.requirementItem}>
-                  <MaterialIcons
-                    name={passwordStrength.checks[req.key] ? "check-circle" : "radio-button-unchecked"}
-                    size={16}
-                    color={passwordStrength.checks[req.key] ? "#10b981" : colors.textMuted}
-                  />
-                  <Text style={[
-                    styles.requirementText,
-                    { color: passwordStrength.checks[req.key] ? "#10b981" : colors.textMuted }
-                  ]}>
-                    {req.text}
-                  </Text>
-                </View>
-              ))}
-              <View style={styles.requirementItem}>
-                <MaterialIcons
-                  name={hasUniqueCharacters(password) ? "check-circle" : "radio-button-unchecked"}
-                  size={16}
-                  color={hasUniqueCharacters(password) ? "#10b981" : colors.textMuted}
-                />
-                <Text style={[
-                  styles.requirementText,
-                  { color: hasUniqueCharacters(password) ? "#10b981" : colors.textMuted }
-                ]}>
-                  At least 4 unique characters
-                </Text>
-              </View>
-            </View>
-          )}
-
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: colors.textDark }]}>Confirm Password</Text>
-            <View style={[styles.inputContainer, { 
-              backgroundColor: colors.card, 
-              borderColor: confirmPasswordError ? "#ef4444" : colors.border 
-            }]}>
-              <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} />
-              <TextInput
-                style={[styles.input, { color: colors.textDark }]}
-                value={confirmPassword}
-                onChangeText={handleConfirmPasswordChange}
-                placeholder="Confirm new password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showConfirmPassword}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                <MaterialIcons
-                  name={showConfirmPassword ? "visibility" : "visibility-off"}
-                  size={22}
-                  color={colors.textMuted}
-                />
-              </TouchableOpacity>
-            </View>
-            {confirmPasswordError && <Text style={styles.errorText}>{confirmPasswordError}</Text>}
-            {confirmPassword && password === confirmPassword && !confirmPasswordError && (
-              <Text style={styles.helpText}>Passwords match</Text>
-            )}
           </View>
         </View>
 
@@ -1278,33 +927,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  fullScreenIconOverlay: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    borderRadius: 60,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  actionButtonsContainer: {
-    width: "100%",
-    gap: 12,
-    marginTop: 20,
-  },
-  actionButton: {
+  actionButtonsCompact: {
     flexDirection: "row",
+    gap: 10,
+    marginTop: 20,
+    justifyContent: "center",
+  },
+  compactButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    gap: 10,
-  },
-  actionButtonText: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "700",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   fullScreenImageContainer: {
     flex: 1,
@@ -1436,43 +1075,23 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     marginTop: 4,
   },
-  strengthContainer: {
-    marginBottom: 12,
-  },
-  strengthBar: {
-    height: 4,
-    backgroundColor: "#e5e7eb",
-    borderRadius: 2,
-    overflow: "hidden",
-    marginBottom: 4,
-  },
-  strengthFill: {
-    height: "100%",
-    borderRadius: 2,
-  },
-  strengthText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  requirementsContainer: {
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-  },
-  requirementsTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-  requirementItem: {
+  actionButtonsCompact: {
     flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
+    gap: 10,
+    marginTop: 20,
+    justifyContent: "center",
   },
-  requirementText: {
-    fontSize: 12,
-    marginLeft: 8,
+  compactButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   saveButton: {
     flexDirection: "row",

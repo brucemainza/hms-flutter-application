@@ -432,14 +432,22 @@ export function getProfile() {
   return client.get("/api/profile/");
 }
 export function updateProfile(formData) {
-  // expects FormData when uploading files
-  // Let axios/react-native set the correct multipart boundary automatically
-  return client.patch("/api/profile/", formData);
+  // When sending FormData with files, we need to remove the Content-Type header
+  // so axios will automatically set it to multipart/form-data with the correct boundary
+  return client.patch("/api/profile/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 }
 
 // Password management
-export function changePassword(oldPassword, newPassword) {
-  return client.post("/api/auth/password-change/", { old_password: oldPassword, new_password: newPassword });
+export function changePassword(passwordData) {
+  return client.post("/api/auth/password-change/", passwordData);
+}
+
+export function deleteAccount() {
+  return client.delete("/api/auth/delete-account/");
 }
 
 export function resetPasswordRequest(email) {
@@ -453,6 +461,11 @@ export function resetPasswordConfirm(uid, token, newPassword) {
 // Hostel Blocks
 export function getHostelBlocks(filters = {}) {
   return client.get("/api/hostel_blocks/", { params: filters });
+}
+
+export function getMyHostelBlocks(filters = {}) {
+  // For authenticated landlords - returns only their own hostels
+  return client.get("/api/my_hostel_blocks/", { params: filters });
 }
 
 export function createHostelBlock(formData) {
@@ -520,7 +533,11 @@ export function deleteBedspace(bedspaceId) {
 
 // Applications
 export function createApplication(payload) {
-  return client.post("/apply/apply/", payload);
+  return client.post("/apply/apply/", payload).then(res => {
+    // Ensure we return data even if status is 201, 202, etc.
+    console.log("Create application response status:", res.status);
+    return res;
+  });
 }
 
 export function getMyApplications(filters = {}) {
@@ -533,6 +550,22 @@ export function getLandlordApplications(filters = {}) {
 
 export function reviewApplication(applicationId, payload) {
   return client.post(`/apply/application/${applicationId}/review/`, payload);
+}
+
+// Notifications
+export function getNotifications(unreadOnly = false) {
+  return client.get("/api/notifications/", { params: { unread_only: unreadOnly } });
+}
+
+export function getNotificationCount() {
+  return client.get("/api/notification/count/");
+}
+
+export function markNotificationsRead(notificationIds = [], markAll = false) {
+  return client.post("/api/notifications/mark-read/", {
+    notification_ids: notificationIds,
+    mark_all: markAll,
+  });
 }
 
 // Contracts
