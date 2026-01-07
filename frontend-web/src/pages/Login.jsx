@@ -12,7 +12,7 @@ export default function Login() {
   // Function for the main "Sign Up" or "Get Started" button
   const handleLogin = () => {
     // Navigates to the user type selection page
-    navigate("/user-type");
+    navigate("/landlord/dashboard");
   };
   const handleSignIn = () => {
     // Navigates to the user type selection page
@@ -72,10 +72,10 @@ export default function Login() {
       <Button
         type="button"
         className="w-full h-12 text-md"
-        href="/OnboardingUserType"
+        href="/landlord/dashboard"
         onClick={handleLogin}
       >
-        Get Started
+        Sign In
       </Button>
       <p className="text-sm/4 text-muted-foreground mt-2">
         Don't have an account?{" "}
