@@ -81,7 +81,7 @@ export default function Login() {
         className="w-full h-12 text-md mb-3"
         onClick={() => handleLogin("tenant")} // Call handler with 'tenant'
       >
-        Sign In as Tenant (Test)
+        Sign In as Tenant
       </Button>
 
       {/* --- LANDLORD BUTTON (Secondary/Current) --- */}

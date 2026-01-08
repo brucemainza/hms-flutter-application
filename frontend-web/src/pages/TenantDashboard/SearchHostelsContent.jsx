@@ -427,7 +427,7 @@ export default function SearchHostelsContent() {
               </div>
             </div>
             <p className="text-sm text-muted-foreground -mt-2">
-              Showing hostels near **{activeFilters.university}**
+              Showing hostels near {activeFilters.university}
             </p>
           </div>
 
