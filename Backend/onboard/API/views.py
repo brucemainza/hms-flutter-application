@@ -509,45 +509,40 @@ class WishlistRemoveView(APIView):
             return Response({"detail": "Not in wishlist"}, status=status.HTTP_404_NOT_FOUND)
 
 
-#class WishlistListView(APIView):
-#    """Get all hostel blocks in user's wishlist"""
-#    permission_classes = [IsAuthenticated]
+class WishlistListView(APIView):
+    """Get all hostel blocks in user's wishlist"""
+    permission_classes = [IsAuthenticated]
 
-#    def get(self, request, *args, **kwargs):
-#        try:
-#            Wishlist = apps.get_model('onboard', 'Wishlist')
-#            wishlist_items = Wishlist.objects.filter(user=request.user).select_related('block')
+    def get(self, request, *args, **kwargs):
+        try:
+            Wishlist = apps.get_model('onboard', 'Wishlist')
+            wishlist_items = Wishlist.objects.filter(user=request.user).select_related('block')
             
-#            blocks = [item.block for item in wishlist_items]
+            blocks = [item.block for item in wishlist_items]
             
             # Build response similar to HostelBlockListView
-#            data = []
-#            for block in blocks:
-#                rooms = Room.objects.filter(block=block).prefetch_related('bedspaces')
-#                available_count = 0
-#                total_beds = 0
-#                prices = []
-#                for r in rooms:
-#                    available_count += r.bedspaces.filter(occupant__isnull=True).count()
-#                    total_beds += r.bedspaces.count()
-#                    if getattr(r, "price_per_month", None) is not None:
-#                        prices.append(r.price_per_month)
-#                min_price = min(prices) if prices else None
+            # MVP NOTE: Using simple block-level bedspace tracking (no Room/Bedspace models)
+            data = []
+            for block in blocks:
+                available_count = block.available_bedspaces
+                total_beds = block.total_bedspaces
+                min_price = block.bedspace_price
 
-#                data.append({
-#                    "id": block.id,
-#                    "name": getattr(block, "name", None),
-#                    "location": getattr(block, "location", None),
-#                    "room_count": getattr(block, "room_count", None),
-#                    "total_bedspaces": total_beds,
-#                    "available_bedspaces": available_count,
-#                    "occupied_bedspaces": max(0, total_beds - available_count),
-#                    "has_vacancy": available_count > 0,
-#                    "min_price": min_price,
-#                    "is_in_wishlist": True,  # Always true for wishlist items
-#                    "hostel_images": getattr(block, "hostel_images", []),
-#                })
+                data.append({
+                    "id": block.id,
+                    "name": getattr(block, "name", None),
+                    "location": getattr(block, "location", None),
+                    "room_count": getattr(block, "room_count", None),
+                    "total_bedspaces": total_beds,
+                    "available_bedspaces": available_count,
+                    "occupied_bedspaces": max(0, total_beds - available_count),
+                    "has_vacancy": available_count > 0,
+                    "min_price": min_price,
+                    "bedspace_price": min_price,
+                    "is_in_wishlist": True,  # Always true for wishlist items
+                    "hostel_images": getattr(block, "hostel_images", []),
+                })
             
-#            return Response(data, status=status.HTTP_200_OK)
-#        except Exception as e:
-#            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)

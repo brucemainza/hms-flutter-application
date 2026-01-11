@@ -185,7 +185,7 @@ export default function SearchView() {
             </View>
             <View style={styles.priceSection}>
               <Text style={[styles.price, { color: colors.textDark }]}>{hostel?.bedspace_price ? `K ${hostel.bedspace_price}` : 'N/A'}</Text>
-              <Text style={[styles.priceSubtext, { color: colors.textMuted }]}>min price</Text>
+              <Text style={[styles.priceSubtext, { color: colors.textMuted }]}>min price - per month</Text>
               <Text style={[styles.priceHelper, { color: colors.textMuted }]}>(may vary for other bedspaces)</Text>
             </View>
           </View>

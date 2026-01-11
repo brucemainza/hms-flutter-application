@@ -93,12 +93,14 @@ class Application(models.Model):
             raise ValidationError("Only the applicant can accept the offer.")
         if self.status != STATUS_OFFERED:
             raise ValidationError("Only offered application can be accepted.")
-        if self.accept_deadline and timezone.now() > self.accept_deadline:
-            with transaction.atomic():
-                self.status = STATUS_EXPIRED
-                self.processed_at = timezone.now()
-                self.save(update_fields=["status", "processed_at"])
-            raise ValidationError("Offer has expired.")
+        if self.accept_deadline:
+            today = timezone.now().date()
+            if today > self.accept_deadline:
+                with transaction.atomic():
+                    self.status = STATUS_EXPIRED
+                    self.processed_at = timezone.now()
+                    self.save(update_fields=["status", "processed_at"])
+                raise ValidationError("Offer has expired.")
         
         with transaction.atomic():
             self.status = STATUS_ACCEPTED
@@ -125,11 +127,13 @@ class Application(models.Model):
         """
         if self.status != STATUS_OFFERED:
             return self
-        if self.accept_deadline and timezone.now() > self.accept_deadline:
-            self.status = STATUS_EXPIRED
-            self.processed_at = timezone.now()
-            self.save(update_fields=["status", "processed_at"])
-            #TODO: notify applicant
+        if self.accept_deadline:
+            today = timezone.now().date()
+            if today > self.accept_deadline:
+                self.status = STATUS_EXPIRED
+                self.processed_at = timezone.now()
+                self.save(update_fields=["status", "processed_at"])
+                #TODO: notify applicant
         return self
     
     def withdraw(self):

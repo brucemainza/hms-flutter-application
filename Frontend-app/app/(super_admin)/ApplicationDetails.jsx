@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
+  TextInput,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,6 +27,10 @@ export default function ApplicationDetails() {
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [showDeadlineModal, setShowDeadlineModal] = useState(false);
+  const [deadlineDate, setDeadlineDate] = useState(
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
+  );
 
   useEffect(() => {
     loadApplicationDetails();
@@ -64,46 +70,97 @@ export default function ApplicationDetails() {
   };
 
   const handleReview = async (action) => {
-    const actionText = action === "offer" ? "Approve" : "Reject";
-    Alert.alert(
-      `${actionText} Application`,
-      `Are you sure you want to ${action === "offer" ? "approve" : "reject"} this application?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: actionText,
-          style: action === "reject" ? "destructive" : "default",
-          onPress: async () => {
-            try {
-              setSubmitting(true);
-              await reviewApplication(application.id, {
-                action: action,
-                notes: `Application ${action === "offer" ? "approved" : "rejected"} by landlord`,
-              });
-              
-              Alert.alert(
-                "Success",
-                `Application has been ${action === "offer" ? "approved" : "rejected"} successfully`,
-                [
-                  {
-                    text: "OK",
-                    onPress: () => router.back(),
-                  },
-                ]
-              );
-            } catch (err) {
-              console.error(`Failed to ${action === "offer" ? "approve" : "reject"} application:`, err);
-              Alert.alert(
-                "Error",
-                err.response?.data?.detail || `Failed to ${action === "offer" ? "approve" : "reject"} application. Please try again.`
-              );
-            } finally {
-              setSubmitting(false);
-            }
+    if (action === "offer") {
+      setShowDeadlineModal(true);
+    } else {
+      Alert.alert(
+        "Reject Application",
+        "Are you sure you want to reject this application?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Reject",
+            style: "destructive",
+            onPress: async () => {
+              await submitReview(action);
+            },
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
+  };
+
+  const handleApproveWithDeadline = async () => {
+    if (!deadlineDate) {
+      Alert.alert("Error", "Please enter a deadline date in YYYY-MM-DD format");
+      return;
+    }
+
+    // Validate the deadline date
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const selectedDate = new Date(deadlineDate);
+    selectedDate.setHours(0, 0, 0, 0);
+    
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const maxDate = new Date(today);
+    maxDate.setDate(maxDate.getDate() + 7);
+
+    if (selectedDate < tomorrow) {
+      Alert.alert(
+        "Invalid Date",
+        "The deadline must be at least tomorrow. You cannot select today or previous dates."
+      );
+      return;
+    }
+
+    if (selectedDate > maxDate) {
+      Alert.alert(
+        "Invalid Date",
+        "The deadline cannot be more than 7 days from today."
+      );
+      return;
+    }
+
+    setShowDeadlineModal(false);
+    await submitReview("offer", deadlineDate);
+  };
+
+  const submitReview = async (action, deadline = null) => {
+    try {
+      setSubmitting(true);
+      const payload = {
+        action: action,
+      };
+
+      if (action === "offer" && deadline) {
+        payload.accept_deadline = deadline;
+      }
+
+      await reviewApplication(application.id, payload);
+
+      Alert.alert(
+        "Success",
+        `Application has been ${action === "offer" ? "approved" : "rejected"} successfully`,
+        [
+          {
+            text: "OK",
+            onPress: () => router.back(),
+          },
+        ]
+      );
+    } catch (err) {
+      console.error(`Failed to ${action === "offer" ? "approve" : "reject"} application:`, err);
+      Alert.alert(
+        "Error",
+        err.response?.data?.detail || `Failed to ${action === "offer" ? "approve" : "reject"} application. Please try again.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const getStatusColor = (status) => {
@@ -387,6 +444,70 @@ export default function ApplicationDetails() {
         )}
       </ScrollView>
 
+      {/* Deadline Modal */}
+      <Modal
+        visible={showDeadlineModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeadlineModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+            <Text style={[styles.modalTitle, { color: colors.textDark }]}>
+              Set Acceptance Deadline
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: colors.textMuted }]}>
+              When should the applicant respond by?
+            </Text>
+
+            <TextInput
+              style={[
+                styles.dateInput,
+                {
+                  borderColor: colors.border,
+                  color: colors.textDark,
+                  backgroundColor: colors.inputBackground,
+                },
+              ]}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={colors.textMuted}
+              value={deadlineDate}
+              onChangeText={setDeadlineDate}
+            />
+
+            <Text style={[styles.dateHint, { color: colors.textMuted }]}>
+              Format: YYYY-MM-DD (e.g., 2026-01-18){"\n"}
+              Deadline must be between tomorrow and 7 days from today
+            </Text>
+
+            <View style={styles.modalButtonContainer}>
+              <TouchableOpacity
+                style={[styles.modalButton, { backgroundColor: colors.inputBackground }]}
+                onPress={() => setShowDeadlineModal(false)}
+              >
+                <Text style={[styles.modalButtonText, { color: colors.textDark }]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, { backgroundColor: "#10b981" }]}
+                onPress={handleApproveWithDeadline}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={[styles.modalButtonText, { color: "#fff", fontWeight: "800" }]}>
+                    Approve
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <LandlordBottomNav />
     </View>
   );
@@ -492,5 +613,59 @@ const styles = StyleSheet.create({
   rejectButtonText: {
     fontSize: 16,
     fontWeight: "800",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    borderRadius: 16,
+    padding: 24,
+    width: "100%",
+    maxWidth: 400,
+    elevation: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 8,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    marginBottom: 20,
+  },
+  dateInput: {
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    marginBottom: 8,
+    fontWeight: "600",
+  },
+  dateHint: {
+    fontSize: 12,
+    marginBottom: 20,
+  },
+  modalButtonContainer: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  modalButtonText: {
+    fontSize: 15,
+    fontWeight: "700",
   },
 });

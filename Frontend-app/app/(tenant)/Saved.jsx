@@ -1,6 +1,6 @@
 // app/Saved.jsx
 import React, { useState, useMemo, useEffect } from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard, ActivityIndicator, Image } from "react-native";
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard, ActivityIndicator, Image, RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,12 +37,12 @@ export default function Saved() {
         // Transform backend data to match UI expectations
         const transformed = hostels.map(h => ({
           id: h.id.toString(),
-          name: h.name,
-          price: h.min_price ? `K ${h.min_price}` : "N/A",
-          beds: h.room_count || 0,
+          name: h.name || "Unknown Hostel",
+          price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+          beds: h.total_bedspaces || h.room_count || 0,
           availableBeds: h.available_bedspaces || 0,
-          rating: 0,
-          reviews: 0,
+          rating: h.rating || 0,
+          reviews: h.review_count || h.reviews || 0,
           distance: h.location || "Unknown",
           savedDate: "Recently",
           bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
@@ -117,6 +117,37 @@ export default function Saved() {
     }
   };
 
+  // Refresh handler to fetch updated saved hostels
+  const onRefresh = async () => {
+    try {
+      setRefreshing(true);
+      const res = await getWishlist();
+      const hostels = Array.isArray(res?.data) ? res.data : [];
+      // Transform backend data to match UI expectations
+      const transformed = hostels.map(h => ({
+        id: h.id.toString(),
+        name: h.name || "Unknown Hostel",
+        price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+        beds: h.total_bedspaces || h.room_count || 0,
+        availableBeds: h.available_bedspaces || 0,
+        rating: h.rating || 0,
+        reviews: h.review_count || h.reviews || 0,
+        distance: h.location || "Unknown",
+        savedDate: "Recently",
+        bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
+        image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
+      }));
+      setSavedItems(transformed);
+    } catch (e) {
+      console.error("Failed to refresh wishlist:", e);
+      if (e.response?.status !== 404) {
+        alert("Failed to refresh saved hostels");
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const renderHostelCard = ({ item }) => (
     <TouchableOpacity
       style={[styles.hostelCard, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -185,7 +216,7 @@ export default function Saved() {
           <View style={styles.detailRow}>
             <Ionicons name="location-outline" size={14} color={colors.textMuted} />
             <Text style={[styles.detailText, { color: colors.textMuted }]}>
-              {item.distance} from campus
+              {item.distance}
             </Text>
           </View>
           <View style={styles.detailRow}>

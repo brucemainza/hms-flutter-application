@@ -82,10 +82,10 @@ def notify_applicant_offered(application):
     return send_notification(
         recipient=applicant,
         notification_type='application_offered',
-        title=f"Offer Received: {application.block.hostel.name}",
-        message=f"Congratulations! You have been offered accommodation at {application.block.hostel.name}. Please accept before {application.accept_deadline}.",
+        title=f"Offer Received: {application.block.name}",
+        message=f"Congratulations! You have been offered accommodation at {application.block.name}. Please accept before {application.accept_deadline}.",
         related_application=application,
-        related_hostel=application.block.hostel,
+        related_hostel=application.block,
         send_email=False
     )
 
@@ -101,9 +101,9 @@ def notify_landlord_accepted(application):
         recipient=landlord,
         notification_type='application_accepted',
         title=f"Offer Accepted: {application.block.name}",
-        message=f"{application.applicant.name or application.applicant.email} has accepted the offer for accommodation at {application.block.hostel.name}.",
+        message=f"{application.applicant.name or application.applicant.email} has accepted the offer for accommodation at {application.block.name}.",
         related_application=application,
-        related_hostel=application.block.hostel,
+        related_hostel=application.block,
         send_email=False,
     )
 
@@ -112,17 +112,17 @@ def notify_applicant_rejected(application, reason=None):
     Notify applicant when their application is rejected.
     """
     applicant = application.applicant
-    rejection_message = f"Unfortunately, your application for accommodation at {application.block.hostel.name} has been rejected."
+    rejection_message = f"Unfortunately, your application for accommodation at {application.block.name} has been rejected."
     if reason:
         rejection_message += f" Reason: {reason}"
     
     return send_notification(
         recipient=applicant,
         notification_type='application_rejected',
-        title=f"Application Rejected: {application.block.hostel.name}",
+        title=f"Application Rejected: {application.block.name}",
         message=rejection_message,
         related_application=application,
-        related_hostel=application.block.hostel,
+        related_hostel=application.block,
         send_email=False,
     )
 
@@ -134,10 +134,10 @@ def notify_applicant_expired(application):
     return send_notification(
         recipient=applicant,
         notification_type='application_expired',
-        title=f"Application Expired: {application.block.hostel.name}",
-        message=f"Your offer for accommodation at {application.block.hostel.name} has expired as of {application.accept_deadline}.",
+        title=f"Application Expired: {application.block.name}",
+        message=f"Your offer for accommodation at {application.block.name} has expired as of {application.accept_deadline}.",
         related_application=application,
-        related_hostel=application.block.hostel,
+        related_hostel=application.block,
         send_email=True,
     )
 
@@ -152,10 +152,10 @@ def notify_contract_signed(contract):
     return send_notification(
         recipient=landlord,
         notification_type='contract_signed',
-        title=f"Contract Signed: {contract.application.block.hostel.name}",
-        message=f"{contract.applicant_name} has signed the contract for {contract.application.block.hostel.name}.",
+        title=f"Contract Signed: {contract.application.block.name}",
+        message=f"{contract.applicant_name} has signed the contract for {contract.application.block.name}.",
         related_application=contract.application,
-        related_hostel=contract.application.block.hostel,
+        related_hostel=contract.application.block,
         send_email=False,
     )
 
@@ -169,10 +169,10 @@ def notify_payment_received(contract):
         send_notification(
             recipient=landlord,
             notification_type='payment_received',
-            title=f"Payment Received: {contract.application.block.hostel.name}",
-            message=f"Payment has been received from {contract.applicant_name} for accommodation at {contract.application.block.hostel.name}.",
+            title=f"Payment Received: {contract.application.block.name}",
+            message=f"Payment has been received from {contract.applicant_name} for accommodation at {contract.application.block.name}.",
             related_application=contract.application,
-            related_hostel=contract.application.block.hostel,
+            related_hostel=contract.application.block,
             send_email=True,
         )
 
@@ -180,10 +180,10 @@ def notify_payment_received(contract):
     return send_notification(
         recipient=contract.application.applicant,
         notification_type='payment_received',
-        title=f"Payment Confirmed: {contract.application.block.hostel.name}",
-        message=f"Your payment for accommodation at {contract.application.block.hostel.name} has been received and confirmed. Contact the caretaker for room assignment.",
+        title=f"Payment Confirmed: {contract.application.block.name}",
+        message=f"Your payment for accommodation at {contract.application.block.name} has been received and confirmed. Contact the caretaker for room assignment.",
         related_application=contract.application,
-        related_hostel=contract.application.block.hostel,
+        related_hostel=contract.application.block,
         send_email=True,
     )
 
@@ -194,9 +194,9 @@ def notify_payment_overdue(contract):
     return send_notification(
         recipient=contract.application.applicant,
         notification_type='payment_reminder',
-        title=f"Payment Reminder: {contract.application.block.hostel.name}",
-        message=f"Your payment deadline for {contract.application.block.hostel.name} is approaching on {contract.payment_deadline.strftime('%B %d, %Y')}.",
+        title=f"Payment Reminder: {contract.application.block.name}",
+        message=f"Your payment deadline for {contract.application.block.name} is approaching on {contract.payment_deadline.strftime('%B %d, %Y')}.",
         related_application=contract.application,
-        related_hostel=contract.application.block.hostel,
+        related_hostel=contract.application.block,
         send_email=True,
     )

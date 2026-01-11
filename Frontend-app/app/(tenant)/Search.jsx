@@ -20,7 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getHostelBlocks } from "../lib/api";
+import { getHostelBlocks, getNotificationCount } from "../lib/api";
 
 // Options for the filter modal
 const filterStatusOptions = [
@@ -54,6 +54,7 @@ export default function Search() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [notificationCount, setNotificationCount] = useState(0);
 
   // State for search and filter logic
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,6 +64,7 @@ export default function Search() {
   // Fetch hostels from backend
   useEffect(() => {
     fetchHostels();
+    fetchNotificationCount();
   }, []);
 
   const fetchHostels = async () => {
@@ -97,9 +99,19 @@ export default function Search() {
     }
   };
 
+  const fetchNotificationCount = async () => {
+    try {
+      const notifRes = await getNotificationCount().catch(() => ({ data: { unread_count: 0 } }));
+      setNotificationCount(notifRes?.data?.unread_count || 0);
+    } catch (e) {
+      console.error("Failed to fetch notification count:", e);
+    }
+  };
+
   const onRefresh = () => {
     setRefreshing(true);
     fetchHostels().finally(() => setRefreshing(false));
+    fetchNotificationCount();
   };
 
   // Filter Logic
@@ -191,10 +203,14 @@ export default function Search() {
         {/* Notification icon styled like Home screen */}
         <TouchableOpacity 
           style={[styles.notificationButton, { backgroundColor: colors.card }]}
-          onPress={() => console.log("Notifications pressed")}
+          onPress={() => router.push("/(tenant)/Notifications")}
         >
           <Ionicons name="notifications-outline" size={24} color={colors.primary} />
-          <View style={[styles.redDot, { borderColor: colors.background }]} />
+          {notificationCount > 0 && (
+            <View style={[styles.redDot, { borderColor: colors.background }]}>
+              <Text style={styles.notifCountText}>{notificationCount > 9 ? '9+' : notificationCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -467,11 +483,20 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: "#ef4444",
-    borderWidth: 1,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  notifCountText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
   },
   centerContainer: {
     flex: 1,

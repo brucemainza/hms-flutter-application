@@ -18,6 +18,7 @@ export default function BottomNav() {
     { name: "Search", path: "/Search", icon: "search" },
     { name: "Saved", path: "/Saved", icon: "bookmark-outline" },
     { name: "Home", path: "/Home", icon: "home-outline" },
+    { name: "Applications", path: "/Applications", icon: "document-text-outline" },
     { name: "Profile", path: "/Profile", icon: "person-outline" },
   ];
 

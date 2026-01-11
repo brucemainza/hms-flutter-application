@@ -103,6 +103,10 @@ export async function setAuthTokens({ access, refresh }) {
   if (refresh) await SecureStore.setItemAsync("refreshToken", refresh);
 }
 
+export async function getAuthToken() {
+  return await SecureStore.getItemAsync("accessToken");
+}
+
 export async function clearAuthTokens() {
   await SecureStore.deleteItemAsync("accessToken");
   await SecureStore.deleteItemAsync("refreshToken");

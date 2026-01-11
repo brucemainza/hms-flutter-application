@@ -50,7 +50,13 @@ export default function ApplicationSubmitted() {
       if (err.response?.status === 400) {
         const errorData = err.response?.data;
         if (errorData?.non_field_errors?.[0]) {
-          errorMessage = errorData.non_field_errors[0];
+          const backendError = errorData.non_field_errors[0];
+          // Make error message more user-friendly
+          if (backendError.toLowerCase().includes("already applied")) {
+            errorMessage = "You've already submitted an application for this hostel. Check your applications to see its status.";
+          } else {
+            errorMessage = backendError;
+          }
         } else if (errorData?.detail) {
           errorMessage = errorData.detail;
         } else if (errorData?.message) {
@@ -69,6 +75,11 @@ export default function ApplicationSubmitted() {
   const handleContinueExploring = () => {
     // Navigate back to search page or main screen
     router.push("/Search");
+  };
+
+  const handleViewApplications = () => {
+    // Navigate to applications screen
+    router.push("/Applications");
   };
 
   const handleClose = () => {
@@ -104,36 +115,36 @@ export default function ApplicationSubmitted() {
           </>
         ) : error ? (
           <>
-            <Text style={[styles.title, { color: colors.textDark }]}>
-              {error.includes("already applied") ? "Application Status" : "Submission Failed"}
-            </Text>
-            
-            <View style={[styles.iconPlaceholder, { backgroundColor: error.includes("already applied") ? "#f5a50b20" : "#ef444420" }]}>
+            <View style={[styles.iconPlaceholder, { backgroundColor: error.toLowerCase().includes("already") ? "#f59e0b20" : "#ef444420" }]}>
               <Ionicons 
-                name={error.includes("already applied") ? "information-circle-outline" : "close-circle-outline"} 
+                name={error.toLowerCase().includes("already") ? "information-circle-outline" : "close-circle-outline"} 
                 size={80} 
-                color={error.includes("already applied") ? "#f5a50b" : "#ef4444"} 
+                color={error.toLowerCase().includes("already") ? "#f59e0b" : "#ef4444"} 
               />
             </View>
 
+            <Text style={[styles.title, { color: colors.textDark }]}>
+              {error.toLowerCase().includes("already") ? "Already Applied" : "Submission Failed"}
+            </Text>
+            
             <Text style={[styles.description, { color: colors.textMuted }]}>
               {error}
             </Text>
 
             <TouchableOpacity 
               style={[styles.continueButton, { backgroundColor: colors.primary }]}
-              onPress={handleContinueExploring}
+              onPress={error.toLowerCase().includes("already") ? handleViewApplications : handleRetry}
             >
               <Text style={styles.continueButtonText}>
-                {error.includes("already applied") ? "View My Applications" : "Retry"}
+                {error.toLowerCase().includes("already") ? "View My Applications" : "Try Again"}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity 
-              style={[styles.continueButton, { backgroundColor: colors.inputBackground }]}
+              style={[styles.secondaryButton, { borderColor: colors.border }]}
               onPress={handleClose}
             >
-              <Text style={[styles.continueButtonText, { color: colors.textDark }]}>Go Back</Text>
+              <Text style={[styles.secondaryButtonText, { color: colors.textDark }]}>Go Back</Text>
             </TouchableOpacity>
           </>
         ) : success ? (
@@ -169,12 +180,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-start",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingHorizontal: 12,
+    paddingTop: 12,
     paddingBottom: 10,
   },
   closeButton: {
     padding: 8,
+    marginLeft: 0,
   },
   content: {
     flex: 1,
@@ -210,9 +222,22 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     width: "100%",
     alignItems: "center",
+    marginBottom: 12,
   },
   continueButtonText: {
     color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  secondaryButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    width: "100%",
+    alignItems: "center",
+    borderWidth: 1,
+  },
+  secondaryButtonText: {
     fontSize: 16,
     fontWeight: "600",
   },

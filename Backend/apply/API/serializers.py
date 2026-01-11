@@ -53,20 +53,45 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
         return value
     
     def validate(self, data):
-        """Check if user already has an application for this block"""
+        """Check if user already has an active application for this block"""
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         block = data.get('block')
         
         if user and block:
-            # Check if application already exists
-            if Application.objects.filter(applicant=user, block=block).exists():
+            # Check if application already exists and is not cancelled
+            active_application = Application.objects.filter(
+                applicant=user, 
+                block=block
+            ).exclude(status='CANCELLED').exists()
+            
+            if active_application:
                 raise serializers.ValidationError("You have already applied to this hostel block.")
         
         return data
     
     def create(self, validated_data):
-        # 'applicant' is already in validated_data from perform_create
+        """Create new application or reactivate a cancelled one"""
+        user = validated_data.get('applicant')
+        block = validated_data.get('block')
+        
+        # Check if a cancelled application exists
+        if user and block:
+            cancelled_app = Application.objects.filter(
+                applicant=user,
+                block=block,
+                status='CANCELLED'
+            ).first()
+            
+            if cancelled_app:
+                # Reactivate the cancelled application
+                cancelled_app.status = 'PENDING'
+                cancelled_app.created_at = timezone.now()  # Reset creation time
+                cancelled_app.processed_at = None
+                cancelled_app.save()
+                return cancelled_app
+        
+        # Create new application if no cancelled one exists
         return Application.objects.create(**validated_data)
     
 
@@ -80,6 +105,9 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     applicant = ApplicantProfileSerializer(read_only=True)
     block = serializers.StringRelatedField()
     block_id = serializers.IntegerField(source='block.id', read_only=True)
+    hostel_name = serializers.CharField(source='block.name', read_only=True)
+    hostel_location = serializers.CharField(source='block.location', read_only=True)
+    hostel_image = serializers.SerializerMethodField()
     # MVP NOTE: room_assigned_id removed - Room model not available
     # room_assigned_id = serializers.IntegerField(read_only=True)
     applicant_id = serializers.IntegerField(source='applicant.id', read_only=True)
@@ -89,12 +117,21 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application 
         fields = (
-            "id", "applicant", "applicant_id", "block", "block_id",
+            "id", "applicant", "applicant_id", "block", "block_id", 
+            "hostel_name", "hostel_location", "hostel_image",
             "status", "status_display", "accept_deadline",
             "created_at", "processed_at", "processed_by", "has_contract",
             # "room_assigned_id",  # MVP: Removed - Room model not available
         )
         read_only_fields = fields
+
+    def get_hostel_image(self, obj):
+        """Get the first hostel image from the block"""
+        if obj.block and hasattr(obj.block, 'hostel_images'):
+            images = obj.block.hostel_images
+            if isinstance(images, list) and len(images) > 0:
+                return images[0]
+        return None
 
     def get_has_contract(self, obj):
         """Check if applicant has an associated contract"""

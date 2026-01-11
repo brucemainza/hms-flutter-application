@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getProfile, getHostelBlocks } from "../lib/api";
+import { getProfile, getHostelBlocks, getNotificationCount, getMyApplications, getNotifications } from "../lib/api";
 
 const { width } = Dimensions.get("window");
 
@@ -62,13 +62,6 @@ const recentAlerts = [
   { id: "4", type: "event", message: "Hostel BBQ party this Saturday at 4PM", time: "3 days ago", priority: "low" },
 ];
 
-const recentActivity = [
-  { id: "1", type: "payment", message: "Rent payment of K 1,200 completed", time: "1 week ago", status: "success" },
-  { id: "2", type: "maintenance", message: "Reported leaking faucet in bathroom", time: "3 days ago", status: "pending" },
-  { id: "3", type: "service", message: "Booked swimming pool for Saturday", time: "5 days ago", status: "confirmed" },
-  { id: "4", type: "complaint", message: "Noise complaint submitted", time: "1 week ago", status: "resolved" },
-];
-
 const featuredHostels = [
   { id: "1", name: "Kalundu BH", price: "K 1,900", rating: 5.0, distance: "10 mins", amenities: ["WiFi", "Gym", "Pool"] },
   { id: "2", name: "Kamloops BH", price: "K 1,100", rating: 3.9, distance: "20 mins", amenities: ["WiFi", "Parking"] },
@@ -87,6 +80,8 @@ export default function Home() {
   const [profileData, setProfileData] = useState(null);
   const [hostelData, setHostelData] = useState(null);
   const [currentHostel, setCurrentHostel] = useState(null);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [recentActivity, setRecentActivity] = useState([]);
   
   useFocusEffect(
     React.useCallback(() => {
@@ -98,16 +93,30 @@ export default function Home() {
     try {
       setLoading(true);
       setError(null);
-      const profileRes = await getProfile();
+      const [profileRes, hostelRes, notifRes, appRes, allNotifRes] = await Promise.all([
+        getProfile(),
+        getHostelBlocks({ limit: 10 }),
+        getNotificationCount().catch(() => ({ data: { unread_count: 0 } })),
+        getMyApplications({ limit: 10 }).catch(() => ({ data: { results: [] } })),
+        getNotifications().catch(() => ({ data: { results: [] } })),
+      ]);
+      
       setProfileData(profileRes.data);
-      const hostelRes = await getHostelBlocks({ limit: 10 });
       setHostelData(hostelRes.data);
+      setNotificationCount(notifRes?.data?.unread_count || 0);
 
       if (profileRes.data?.hostel) {
         setCurrentHostel(profileRes.data.hostel);
       } else if (hostelRes.data?.results?.length > 0) {
         setCurrentHostel(hostelRes.data.results[0]);
       }
+
+      // Combine applications and notifications into recent activity
+      const activity = constructRecentActivity(
+        Array.isArray(appRes?.data) ? appRes.data : appRes?.data?.results || [],
+        Array.isArray(allNotifRes?.data) ? allNotifRes.data : allNotifRes?.data?.results || []
+      );
+      setRecentActivity(activity);
     } catch (err) {
       setError(err.message || "Failed to load data");
       Alert.alert("Error", "Failed to load dashboard data. Please try again.");
@@ -115,6 +124,98 @@ export default function Home() {
       setLoading(false);
       if (refreshing) setRefreshing(false);
     }
+  };
+
+  const constructRecentActivity = (applications, notifications) => {
+    const activity = [];
+
+    // Map applications to activity items
+    applications.forEach((app) => {
+      let message = "";
+      let status = "pending";
+      let type = "application";
+
+      // Get hostel name from either block or hostel_block field
+      const hostelName = app.hostel_name || app.block?.name || (typeof app.block === 'string' ? app.block : "a hostel");
+      
+      // Normalize status to lowercase for comparison
+      const appStatus = app.status?.toLowerCase() || "pending";
+
+      if (appStatus === "pending") {
+        message = `Applied for ${hostelName}`;
+        status = "pending";
+      } else if (appStatus === "offered") {
+        message = `Offered a room at ${hostelName}`;
+        status = "confirmed";
+      } else if (appStatus === "accepted") {
+        message = `Accepted accommodation at ${hostelName}`;
+        status = "success";
+      } else if (appStatus === "rejected") {
+        message = `Application rejected for ${hostelName}`;
+        status = "pending";
+      } else if (appStatus === "cancelled") {
+        message = `Cancelled application for ${hostelName}`;
+        status = "pending";
+      }
+
+      activity.push({
+        id: `app-${app.id}`,
+        type,
+        message,
+        time: formatRelativeTime(app.created_at),
+        status,
+        timestamp: new Date(app.created_at),
+      });
+    });
+
+    // Map notifications to activity items
+    notifications.forEach((notif) => {
+      let type = "application";
+      let status = "pending";
+
+      // Map notification types to activity types
+      if (notif.notification_type?.includes("payment")) {
+        type = "payment";
+        status = notif.notification_type === "payment_overdue" ? "pending" : "success";
+      } else if (notif.notification_type?.includes("application")) {
+        type = "application";
+        status = notif.notification_type === "application_accepted" ? "success" : "pending";
+      } else if (notif.notification_type?.includes("contract")) {
+        type = "lease";
+        status = "success";
+      }
+
+      activity.push({
+        id: `notif-${notif.id}`,
+        type,
+        message: notif.title || notif.message,
+        time: formatRelativeTime(notif.created_at),
+        status,
+        timestamp: new Date(notif.created_at),
+      });
+    });
+
+    // Sort by timestamp (most recent first) and limit to 10
+    return activity
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 10);
+  };
+
+  const formatRelativeTime = (dateString) => {
+    if (!dateString) return "Just now";
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+    return date.toLocaleDateString();
   };
 
   const onRefresh = React.useCallback(() => {
@@ -261,7 +362,11 @@ export default function Home() {
                    onPress={() => router.push("/(tenant)/Notifications")}
                     >
                    <Ionicons name="notifications-outline" size={24} color={colors.primary} />
-                   <View style={[styles.redDot, { borderColor: colors.background }]} />
+                   {notificationCount > 0 && (
+                     <View style={[styles.redDot, { borderColor: colors.background }]}>
+                       <Text style={styles.notifCountText}>{notificationCount > 9 ? '9+' : notificationCount}</Text>
+                     </View>
+                   )}
               </TouchableOpacity>
             <TouchableOpacity style={[styles.profileButton, { backgroundColor: colors.card }]} onPress={() => router.push("/Profile")}>
                 {profileData?.profile_picture ? (
@@ -379,7 +484,15 @@ export default function Home() {
               </View>
               <View style={styles.sectionContainer}>
                 <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 16 }]}>Recent Activity</Text>
-                {recentActivity.map((item, index) => renderActivityItem(item, index, recentActivity.length))}
+                {recentActivity.length > 0 ? (
+                  recentActivity.map((item, index) => renderActivityItem(item, index, recentActivity.length))
+                ) : (
+                  <View style={[styles.emptyState, { backgroundColor: colors.card }]}>
+                    <Ionicons name="checkmark-circle-outline" size={48} color={colors.textMuted} />
+                    <Text style={[styles.emptyStateTitle, { color: colors.textDark }]}>No Activity Yet</Text>
+                    <Text style={[styles.emptyStateText, { color: colors.textMuted }]}>Your applications and interactions will appear here</Text>
+                  </View>
+                )}
               </View>
               {currentHostel && (
               <View style={[styles.managerBanner, { backgroundColor: colors.card }]}>
@@ -430,7 +543,8 @@ const styles = StyleSheet.create({
   profileAvatar: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   profileInitial: { color: '#fff', fontSize: 18, fontWeight: '700' },
   profileImage: { width: 44, height: 44, borderRadius: 22 },
-  redDot: { position: 'absolute', top: 10, right: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: '#ef4444', borderWidth: 1 }, 
+  redDot: { position: 'absolute', top: 10, right: 12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ef4444', borderWidth: 2, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 }, 
+  notifCountText: { color: '#fff', fontSize: 10, fontWeight: '800', lineHeight: 12 }, 
   heroContainer: { paddingHorizontal: 20, marginTop: 10, marginBottom: 24 },
   heroCard: { width: "100%", height: 210, borderRadius: 24, overflow: "hidden", elevation: 10 },
   heroGradient: { flex: 1, padding: 20, justifyContent: "space-between" },
@@ -505,4 +619,7 @@ const styles = StyleSheet.create({
   managerTitle: { fontSize: 14, fontWeight: "700" },
   managerSubtitle: { fontSize: 12 },
   actionCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: "center", alignItems: "center" },
+  emptyState: { padding: 32, borderRadius: 16, alignItems: 'center', marginBottom: 12 },
+  emptyStateTitle: { fontSize: 16, fontWeight: '700', marginTop: 12 },
+  emptyStateText: { fontSize: 12, marginTop: 8, textAlign: 'center' },
 });

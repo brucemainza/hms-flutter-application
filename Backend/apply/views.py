@@ -8,7 +8,7 @@ from .models import Application
 from apply.API.serializers import ApplicationCreateSerializer, ApplicationDetailSerializer
 from onboard.permissions import *
 from onboard.models import HostelBlock
-from .models import Application, ContractTemplate, Contract, STATUS_OFFERED, STATUS_ACCEPTED
+from .models import Application, ContractTemplate, Contract, STATUS_PENDING, STATUS_OFFERED, STATUS_ACCEPTED, STATUS_CANCELLED, Notification
 from .API.serializers import *
 from onboard.permissions import IsLandlordUser
 from .utils import html_to_pdf_and_attach, render_contract_html
@@ -35,8 +35,19 @@ class ApplicationCreateView(generics.CreateAPIView):
     queryset = Application.objects.all()
 
     def perform_create(self, serializer):
-        """Set the authenticated user as the applicant"""
-        serializer.save(applicant=self.request.user)
+        """Set the authenticated user as the applicant and create a notification"""
+        application = serializer.save(applicant=self.request.user)
+        
+        # Create notification for the applicant (tenant)
+        hostel_block = application.block
+        Notification.objects.create(
+            recipient=self.request.user,
+            notification_type='application_received',
+            title='Application Submitted',
+            message=f'You have applied for accommodation at {hostel_block.name}. Your application has been sent to the hostel landlord.',
+            related_application=application,
+            related_hostel=hostel_block,
+        )
 
 class UserApplicationListView(generics.ListAPIView):
     """List applications made by the authenticated user."""
@@ -157,21 +168,34 @@ class ApplicationAcceptView(generics.GenericAPIView):
         if application.status != STATUS_OFFERED:
             return Response({"detail": "Application is not in OFFERED status."}, status=status.HTTP_400_BAD_REQUEST)
         
-        # Check if accept_deadline has passed
-        if application.accept_deadline and timezone.now() > application.accept_deadline:
-            return Response(
-                {"detail": "The acceptance deadline has passed."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # Check if accept_deadline has passed (compare date only)
+        if application.accept_deadline:
+            today = timezone.now().date()
+            if today > application.accept_deadline:
+                return Response(
+                    {"detail": "The acceptance deadline has passed."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
         
         try:
             # Call the accept method from the model
             application.accept(by_user=request.user)
             
+            # Create a contract for the accepted application if it doesn't exist
+            contract = None
+            if not hasattr(application, 'contract'):
+                contract = Contract.objects.create(
+                    application=application,
+                    applicant_name=request.user.name or request.user.email,
+                )
+            else:
+                contract = application.contract
+            
             return Response(
                 {
                     "detail": "Application accepted successfully",
-                    "application": ApplicationDetailSerializer(application).data
+                    "application": ApplicationDetailSerializer(application).data,
+                    "contract_id": contract.id if contract else None
                 },
                 status=status.HTTP_200_OK
             )
@@ -183,6 +207,56 @@ class ApplicationAcceptView(generics.GenericAPIView):
         except Exception as e:
             return Response(
                 {"detail": f"Error accepting application: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class ApplicationCancelView(generics.GenericAPIView):
+    """
+    Applicant can cancel their pending application.
+    Only pending applications can be cancelled.
+    Once cancelled, the user can reapply to the same hostel.
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = ApplicationDetailSerializer
+
+    def post(self, request, pk, *args, **kwargs):
+        application = get_object_or_404(Application, pk=pk)
+
+        # Only the applicant can cancel their own application
+        if application.applicant != request.user:
+            return Response({"detail": "Only the applicant can cancel this application."}, status=status.HTTP_403_FORBIDDEN)
+        
+        # Only pending applications can be cancelled
+        if application.status != STATUS_PENDING:
+            return Response({"detail": f"Cannot cancel {application.get_status_display()} applications."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            # Set status to cancelled
+            application.status = STATUS_CANCELLED
+            application.processed_at = timezone.now()
+            application.save(update_fields=["status", "processed_at"])
+            
+            # Create notification for the applicant (tenant)
+            hostel_block = application.block
+            Notification.objects.create(
+                recipient=request.user,
+                notification_type='application_rejected',
+                title='Application Cancelled',
+                message=f'You have cancelled your application for {hostel_block.name}. You can reapply anytime if you change your mind.',
+                related_application=application,
+                related_hostel=hostel_block,
+            )
+            
+            return Response(
+                {
+                    "detail": "Application cancelled successfully",
+                    "application": ApplicationDetailSerializer(application).data
+                },
+                status=status.HTTP_200_OK
+            )
+        except Exception as e:
+            return Response(
+                {"detail": f"Error cancelling application: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     
@@ -285,6 +359,17 @@ class ContractCreateView(generics.CreateAPIView):
         user = self.request.user
         if application.applicant_id != user.pk:
             self.permission_denied(self.request, message="Not authorized to create contract for this application.")
+        
+        # Check if application is in ACCEPTED status
+        if application.status != STATUS_ACCEPTED:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"detail": f"Contract can only be created for ACCEPTED applications. Current status: {application.get_status_display()}"})
+        
+        # Check if contract already exists
+        if hasattr(application, 'contract'):
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"detail": "Contract already exists for this application."})
+        
         serializer.save()
 class ContractFinalizeView(generics.GenericAPIView):
     """

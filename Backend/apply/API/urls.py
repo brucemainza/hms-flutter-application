@@ -10,6 +10,7 @@ urlpatterns = [
     path("landlord/applications/", LandlordApplicationListView.as_view(), name="landlord_applications"),
     path("application/<int:pk>/review/", ApplicationReviewView.as_view(), name="application_review"),
     path("application/<int:pk>/accept/", ApplicationAcceptView.as_view(), name="application_accept"),
+    path("application/<int:pk>/cancel/", ApplicationCancelView.as_view(), name="application_cancel"),
     path("application/<int:application_id>/applicant-profile/", ApplicantProfileView.as_view(), name="applicant_profile"),
 
     path("contract-templates/", ContractTemplateListView.as_view(), name="contract_template_list"),

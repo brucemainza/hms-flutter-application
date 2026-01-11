@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  ScrollView,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -197,33 +198,6 @@ export default function LandlordNotifications() {
     ]);
   };
 
-  const renderFilterButton = (filter) => {
-    const isSelected = selectedFilter === filter.value;
-    return (
-      <TouchableOpacity
-        key={filter.value}
-        onPress={() => setSelectedFilter(filter.value)}
-        style={[
-          styles.filterButton,
-          {
-            backgroundColor: isSelected ? colors.primary : colors.card,
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.filterButtonText,
-            {
-              color: isSelected ? "#fff" : colors.textDark,
-            },
-          ]}
-        >
-          {filter.label}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
-
   const renderNotificationCard = ({ item }) => (
     <TouchableOpacity
       activeOpacity={0.7}
@@ -329,9 +303,33 @@ export default function LandlordNotifications() {
 
       {/* Filter Buttons */}
       {notifications.length > 0 && (
-        <View style={styles.filterContainer}>
-          {FILTER_OPTIONS.map((filter) => renderFilterButton(filter))}
-        </View>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterContainer}
+          style={styles.filterScrollView}
+        >
+          {FILTER_OPTIONS.map((filter) => (
+            <TouchableOpacity
+              key={filter.value}
+              style={[
+                styles.filterTab,
+                { borderColor: colors.border },
+                selectedFilter === filter.value && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
+              ]}
+              onPress={() => setSelectedFilter(filter.value)}
+            >
+              <Text
+                style={[
+                  styles.filterTabText,
+                  { color: selectedFilter === filter.value ? colors.primary : colors.textMuted },
+                ]}
+              >
+                {filter.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       )}
 
       {/* Content */}
@@ -420,26 +418,25 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     marginTop: 2,
   },
+  filterScrollView: {
+    flexGrow: 0,
+    marginBottom: 8,
+  },
   filterContainer: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
+    alignItems: "center",
   },
-  filterButton: {
-    paddingHorizontal: 16,
+  filterTab: {
     paddingVertical: 8,
+    paddingHorizontal: 14,
     borderRadius: 20,
-    elevation: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    borderWidth: 1,
+    marginRight: 8,
   },
-  filterButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: "500",
   },
   centerContent: {
     flex: 1,
