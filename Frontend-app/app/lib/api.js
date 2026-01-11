@@ -11,7 +11,7 @@ const DEFAULT_DEV_URLS = [
 ];
 
 export let API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.0.190:8000"; // replace with your dev server IP if needed
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.1.165:8000"; // replace with your dev server IP if needed
 
 // Helper to change the API base at runtime (useful for testing emulators/devices)
 export function setApiBase(url) {
