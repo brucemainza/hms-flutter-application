@@ -3,7 +3,18 @@ from rest_framework.permissions import BasePermission, SAFE_METHODS
 # Permission class to check if user is a Landlord
 class IsLandlordUser(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.groups.filter(name='Landlord').exists()
+        # Allow if user is authenticated AND any of:
+        # - is superuser (admin)
+        # - has role 'SuperAdmin' (landlord role field)
+        # - belongs to 'Landlord' group
+        user = getattr(request, 'user', None)
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        if getattr(user, 'is_superuser', False):
+            return True
+        if getattr(user, 'role', None) == 'SuperAdmin':
+            return True
+        return user.groups.filter(name='Landlord').exists()
     
     
 # Permission class to check if user is a Student
