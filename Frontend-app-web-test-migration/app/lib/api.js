@@ -79,7 +79,7 @@ const DEFAULT_DEV_URLS = [
 ];
 
 export let API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.17.61:8000";
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://localhost:8000";
 
 export function setApiBase(url) {
   API_BASE = url;
