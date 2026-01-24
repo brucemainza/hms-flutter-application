@@ -76,10 +76,12 @@ const DEFAULT_DEV_URLS = [
   "http://10.0.2.2:8000", // Android emulator
   "http://127.0.0.1:8000",
   "http://localhost:8000",
+  "http://localhost:8081",  
+  "http://192.168.43.114:8000",
 ];
 
 export let API_BASE =
-  EXPO_EXTRA.apiUrl || global.API_URL || "http://192.168.17.61:8000";
+  EXPO_EXTRA.apiUrl || global.API_URL || "http://localhost:8000";
 
 export function setApiBase(url) {
   API_BASE = url;
