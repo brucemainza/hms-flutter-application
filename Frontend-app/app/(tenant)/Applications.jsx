@@ -1,11 +1,29 @@
+/*
+Overview:
+- Tenant screen for viewing application list/statuses.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows applications and related actions; routed via Expo Router.
+*/
+
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView, Image, Alert, Modal, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getMyApplications, getAuthToken, API_BASE } from "../lib/api";
+import { getMyApplications, getAuthToken, API_BASE } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
+
+const statusDescriptions = {
+  all: "View all your applications",
+  pending: "Waiting for landlord review",
+  offered: "Landlord offered you a bedspace - accept or reject",
+  accepted: "You accepted the offer - contract signing in progress",
+  paid: "Payment completed - application finalized",
+  rejected: "Application was rejected by landlord",
+  expired: "Offer deadline has passed",
+  cancelled: "You cancelled this application",
+};
 
 export default function Applications() {
   const router = useRouter();
@@ -29,6 +47,14 @@ export default function Applications() {
       setError(null);
       const res = await getMyApplications();
       const apps = Array.isArray(res?.data) ? res.data : [];
+      console.log("Fetched applications:", JSON.stringify(apps, null, 2));
+      apps.forEach((app) => {
+        console.log(`App ${app.id}:`, {
+          status: app.status,
+          has_contract: app.has_contract,
+          contract_id: app.contract_id,
+        });
+      });
       setApplications(apps);
     } catch (e) {
       console.error("Failed to load applications:", e);
@@ -349,10 +375,23 @@ export default function Applications() {
           )}
 
           {item.status?.toLowerCase() === "accepted" && item.has_contract && (
-            <View style={[styles.infoBox, { backgroundColor: "#10b98110", borderColor: "#10b98140" }]}>
+            <TouchableOpacity 
+              onPress={() => {
+                if (item.contract_id) {
+                  router.push({
+                    pathname: "/(tenant)/ContractSign",
+                    params: { 
+                      applicationId: item.id.toString(),
+                      contractId: item.contract_id.toString()
+                    }
+                  });
+                }
+              }}
+              style={[styles.infoBox, { backgroundColor: "#10b98110", borderColor: "#10b98140" }]}
+            >
               <Ionicons name="document-text-outline" size={16} color="#10b981" />
-              <Text style={[styles.infoText, { color: "#10b981" }]}>Contract available</Text>
-            </View>
+              <Text style={[styles.infoText, { color: "#10b981" }]}>Contract available - Tap to sign</Text>
+            </TouchableOpacity>
           )}
 
           {item.processed_at && (
@@ -466,7 +505,7 @@ export default function Applications() {
         contentContainerStyle={styles.filterContainer}
         style={styles.filterScrollView}
       >
-        {["all", "pending", "offered", "accepted", "rejected", "cancelled"].map((status) => (
+        {["all", "pending", "offered", "accepted", "paid", "rejected", "expired", "cancelled"].map((status) => (
           <TouchableOpacity
             key={status}
             style={[
@@ -487,6 +526,14 @@ export default function Applications() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+
+      {/* Status Description */}
+      <View style={[styles.descriptionBox, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
+        <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
+        <Text style={[styles.descriptionText, { color: colors.textDark }]}>
+          {statusDescriptions[filterStatus]}
+        </Text>
+      </View>
 
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -633,6 +680,22 @@ const styles = StyleSheet.create({
   filterTabText: {
     fontSize: 13,
     fontWeight: "500",
+  },
+  descriptionBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 8,
+  },
+  descriptionText: {
+    fontSize: 13,
+    fontWeight: "500",
+    flex: 1,
   },
   listContainer: {
     paddingHorizontal: 16,

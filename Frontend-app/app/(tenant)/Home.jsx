@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant home/dashboard screen.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Entry point for tenant navigation and overview; routed via Expo Router.
+*/
+
 // app/Home.jsx
 import React, { useState, useEffect } from "react";
 import { 
@@ -21,7 +28,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getProfile, getHostelBlocks, getNotificationCount, getMyApplications, getNotifications } from "../lib/api";
+import { getProfile, getHostelBlocks, getNotificationCount, getMyApplications, getNotifications } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 

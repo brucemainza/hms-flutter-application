@@ -1,4 +1,11 @@
-// app/Onboarding3.jsx
+/*
+Overview:
+- Tenant onboarding step 3.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Handles student verification (institution, program, student ID); routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Tenant_Registration/Tenantonboarding3.jsx
 import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -8,7 +15,7 @@ import ProgressBar from "../../../components/ProgressBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function Onboarding3() {
+export default function TenantOnboarding3() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -108,9 +115,9 @@ export default function Onboarding3() {
               };
               // If coming from review, go back to review; otherwise continue to next step
               if (params.fromReview === "true") {
-                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+                router.replace({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding5", params: nextParams });
               } else {
-                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding4", params: nextParams });
+                router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding4", params: nextParams });
               }
             }}
             disabled={!isFormValid()}

@@ -1,10 +1,17 @@
+/*
+Overview:
+- Tenant screen showing search results/detail view.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays results and allows further actions; routed via Expo Router.
+*/
+
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Image, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getHostelBlock, getHostelBlocks, addToWishlist, removeFromWishlist } from "../lib/api";
+import { getHostelBlock, getHostelBlocks, addToWishlist, removeFromWishlist, getMyApplications } from "../../services/api";
 
 const { width } = Dimensions.get('window');
 
@@ -21,6 +28,8 @@ export default function SearchView() {
   const [error, setError] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
   const [savingToWishlist, setSavingToWishlist] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [existingApplication, setExistingApplication] = useState(null);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -95,6 +104,21 @@ export default function SearchView() {
         setHostel(data);
         const imgs = Array.isArray(data?.hostel_images) ? data.hostel_images : [];
         setImages(imgs);
+
+        // Check if user has already applied to this hostel
+        try {
+          const applicationsRes = await getMyApplications();
+          const applications = Array.isArray(applicationsRes?.data) ? applicationsRes.data : [];
+          const existingApp = applications.find(app => app.block_id === blockId && 
+            ['PENDING', 'OFFERED', 'ACCEPTED'].includes(app.status?.toUpperCase()));
+          
+          if (existingApp) {
+            setHasApplied(true);
+            setExistingApplication(existingApp);
+          }
+        } catch (e) {
+          console.error("Failed to check existing applications:", e);
+        }
         // Set saved state from backend - always sync with actual wishlist status
         setIsSaved(!!data?.is_in_wishlist);
       } catch (e) {
@@ -248,10 +272,17 @@ export default function SearchView() {
       {/* Bottom Action Buttons */}
       <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity 
-          style={[styles.applyButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push({ pathname: "/Applicationtype", params: { id: hostel?.id } })}
+          style={[styles.applyButton, { backgroundColor: hasApplied ? colors.inputBackground : colors.primary }]}
+          onPress={() => {
+            if (!hasApplied) {
+              router.push({ pathname: "/Applicationtype", params: { id: hostel?.id } });
+            }
+          }}
+          disabled={hasApplied}
         >
-          <Text style={styles.applyButtonText}>Apply</Text>
+          <Text style={[styles.applyButtonText, { color: hasApplied ? colors.textMuted : "#fff" }]}>
+            {hasApplied ? "Already Applied To" : "Apply"}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity 
           style={[styles.saveButton, { backgroundColor: isSaved ? colors.primary : colors.inputBackground }]}

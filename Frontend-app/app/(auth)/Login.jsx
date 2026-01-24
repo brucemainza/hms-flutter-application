@@ -1,3 +1,11 @@
+/*
+Overview:
+- Screen component for user login within the auth flow.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Intended to handle UI and actions related to signing in.
+- Routed by Expo Router; this file maps to the `(auth)` route segment.
+*/
+
 import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
@@ -14,12 +22,12 @@ import {
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 // keep Colors for fallback/default values
-import Colors from "../constants/Colors";
+import Colors from "../../constants/Colors";
 import * as SecureStore from "expo-secure-store";
-import { useTheme } from "../contexts/ThemeContext";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import HeaderBack from "../components/HeaderBack";
-import { loginRequest, getProfile } from "./lib/api";
+import HeaderBack from "../../components/HeaderBack";
+import { loginRequest, getProfile } from "../../services/api";
 
 export default function Login() {
   const router = useRouter();
@@ -299,7 +307,7 @@ export default function Login() {
               </TouchableOpacity>
               <Text style={styles.rememberText}>Remember me</Text>
             </View>
-            <TouchableOpacity onPress={() => router.push("/PasswordReset")}>
+            <TouchableOpacity onPress={() => router.push("/(auth)/PasswordReset")}>
               <Text style={[styles.rememberText, { color: colors.primary, fontWeight: "600" }]}>Forgot Password?</Text>
             </TouchableOpacity>
           </View>
@@ -320,7 +328,7 @@ export default function Login() {
             Don't have an account?{" "}
             <Text
               style={styles.signUp}
-              onPress={() => router.push("/Usertype")}
+              onPress={() => router.push("/Onboarding (Registration)/UserRegistrationType")}
             >
               Sign up
             </Text>

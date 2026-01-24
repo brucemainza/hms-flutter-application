@@ -1,11 +1,19 @@
-// app/Onboarding/Tenant/TenantOnboardingWelcome.jsx
+/*
+Overview:
+- Tenant onboarding landing/start page.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Introduces the tenant onboarding flow and next steps; routed via Expo Router.
+*/
+
+// app/Onboarding (Registration)/Tenant_Registration/TenantOnboardingLandingPage.jsx
+// First page just after the user selects to register as a tenant. Shows what's in store for them.
 import React, { useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function TenantOnboardingWelcome() {
+export default function TenantOnboardingLandingPage() {
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -49,7 +57,7 @@ export default function TenantOnboardingWelcome() {
 
         <TouchableOpacity
           style={[styles.ctaButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/Onboarding/Tenant/Tenantonboarding1")}
+          onPress={() => router.push("/Onboarding (Registration)/Tenant_Registration/Tenantonboarding1")}
         >
           <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>

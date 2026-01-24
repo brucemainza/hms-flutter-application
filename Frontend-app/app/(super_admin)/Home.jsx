@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin home/dashboard screen.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Entry point for admin navigation and overview widgets; routed via Expo Router.
+*/
+
 // app/(landlord)/Home.jsx
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
@@ -18,7 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../lib/api";
+import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");

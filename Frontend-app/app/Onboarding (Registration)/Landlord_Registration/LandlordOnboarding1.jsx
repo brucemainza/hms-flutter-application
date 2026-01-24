@@ -1,4 +1,11 @@
-// app/Onboarding/Landlord/LandlordOnboarding1.jsx
+/*
+Overview:
+- Landlord onboarding step 1.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Collects initial landlord details; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Landlord_Registration/LandlordOnboarding1.jsx
 import React, { useState, useMemo } from "react";
 import {
   ScrollView,
@@ -265,9 +272,9 @@ export default function LandlordOnboarding1() {
               };
               // If coming from review, go back to review; otherwise continue to next step
               if (params.fromReview === "true") {
-                router.replace({ pathname: "/Onboarding/Landlord/LandlordOnboarding4", params: nextParams });
+                router.replace({ pathname: "/Onboarding (Registration)/Landlord_Registration/LandlordOnboarding4", params: nextParams });
               } else {
-                router.push({ pathname: "/Onboarding/Landlord/LandlordOnboarding2", params: nextParams });
+                router.push({ pathname: "/Onboarding (Registration)/Landlord_Registration/LandlordOnboarding2", params: nextParams });
               }
             }}
             disabled={!isFormValid()}

@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for reviewing and managing payments.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows payment history, statuses, and actions; routed via Expo Router.
+*/
+
 // app/(super_admin)/Payments.jsx
 import React, { useState } from "react";
 import { 

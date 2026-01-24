@@ -1,11 +1,18 @@
-// app/Onboarding/Landlord/LandlordOnboarding1.jsx
+/*
+Overview:
+- Landlord onboarding landing/start page.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Introduces the landlord onboarding flow and next steps; routed via Expo Router.
+*/
+
+// app/Onboarding (Registration)/Landlord_Registration/LandlordOnboardingLandingPage.jsx
 import React, { useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function LandlordOnboarding1() {
+export default function LandlordOnboardingLandingPage() {
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -50,7 +57,7 @@ export default function LandlordOnboarding1() {
 
         <TouchableOpacity
           style={[styles.ctaButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/Onboarding/Landlord/LandlordOnboarding1")}
+          onPress={() => router.push("/Onboarding (Registration)/Landlord_Registration/LandlordOnboarding1")}
         >
           <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>

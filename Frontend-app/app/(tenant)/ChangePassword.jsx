@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for changing account password.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Handles UI and actions to update password securely; routed via Expo Router.
+*/
+
 // app/ChangePassword.jsx
 import React, { useState, useMemo } from "react";
 import {
@@ -16,7 +23,7 @@ import { useRouter } from "expo-router";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { changePassword } from "../lib/api";
+import { changePassword } from "../../services/api";
 
 export default function ChangePassword() {
   const router = useRouter();

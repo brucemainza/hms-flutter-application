@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin profile/settings screen.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Manages admin account info and preferences; routed via Expo Router.
+*/
+
 // app/(super_admin)/Profile.jsx
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal, RefreshControl } from "react-native";
@@ -7,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
 import QuickSettingsModal from "../../components/QuickSettingsModal";
-import { getProfile, logoutRequest, getMyHostelBlocks, getLandlordApplications } from "../lib/api";
+import { getProfile, logoutRequest, getMyHostelBlocks, getLandlordApplications } from "../../services/api";
 
 export default function Profile() {
   const router = useRouter();

@@ -1,4 +1,11 @@
-// app/TenantOnboarding1.jsx
+/*
+Overview:
+- Tenant onboarding step 1.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Collects initial tenant profile info and ID; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Tenant_Registration/Tenantonboarding1.jsx
 import React, { useState, useMemo } from "react";
 import {
   ScrollView,
@@ -249,9 +256,9 @@ export default function TenantOnboarding1() {
               };
               // If coming from review, go back to review; otherwise continue to next step
               if (params.fromReview === "true") {
-                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+                router.replace({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding5", params: nextParams });
               } else {
-                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params: nextParams });
+                router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding2", params: nextParams });
               }
             }}
             disabled={!isFormValid()}

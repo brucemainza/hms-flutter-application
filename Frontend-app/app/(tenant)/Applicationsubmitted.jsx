@@ -1,10 +1,17 @@
+/*
+Overview:
+- Tenant screen confirming application submission.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays success/next steps after submitting; routed via Expo Router.
+*/
+
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { createApplication } from "../lib/api";
+import { createApplication } from "../../services/api";
 
 export default function ApplicationSubmitted() {
   const router = useRouter();

@@ -1,4 +1,11 @@
-// app/Tenantonboarding4.jsx
+/*
+Overview:
+- Tenant onboarding step 4.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Implements password setup with strength checks and validation; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Tenant_Registration/Tenantonboarding4.jsx
 import React, { useState, useMemo } from "react";
 import {
   ScrollView,
@@ -89,9 +96,9 @@ export default function Tenantonboarding4() {
 
     // If coming from review, go back to review; otherwise continue to next step
     if (params.fromReview === "true") {
-      router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+      router.replace({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding5", params: nextParams });
     } else {
-      router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+      router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding5", params: nextParams });
     }
   };
 

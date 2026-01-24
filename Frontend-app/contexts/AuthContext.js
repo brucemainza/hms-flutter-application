@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { loginRequest, logoutRequest, getProfile, clearAuthTokens, completeAuthWipe } from "../app/lib/api";
+import { loginRequest, logoutRequest, getProfile, clearAuthTokens, completeAuthWipe } from "../services/api";
 
 const AuthContext = createContext();
 

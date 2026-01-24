@@ -1,11 +1,18 @@
-// app/Onboarding5.jsx
+/*
+Overview:
+- Tenant onboarding step 5 (submission and confirmation).
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Builds payload, calls API, handles tokens/login, then navigates to final page; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Tenant_Registration/Tenantonboarding5.jsx
 import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Image, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
-import { registerTenant, setAuthTokens, loginRequest } from "../../lib/api";
+import { registerTenant, setAuthTokens, loginRequest } from "../../../services/api";
 
 export default function Tenantonboarding5() {
   const router = useRouter();
@@ -78,7 +85,7 @@ export default function Tenantonboarding5() {
 
       // Navigate to congratulations screen (no auto-redirect to home)
       router.push({
-        pathname: "/Onboarding/Tenant/Tenantonboardingcongrats",
+        pathname: "/Onboarding (Registration)/Tenant_Registration/TenantonboardingFinalPage",
         params: {
           username: params.username,
           name: params.name,
@@ -130,7 +137,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Personal Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding1", params: { ...params, fromReview: "true" } })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding1", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -147,7 +154,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Contact Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding2", params: { ...params, fromReview: "true" } })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding2", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>
@@ -161,7 +168,7 @@ export default function Tenantonboarding5() {
         <View style={[styles.infoSection, { backgroundColor: colors.card }]}>
           <View style={styles.infoHeader}>
             <Text style={[styles.infoTitle, { color: colors.textDark }]}>Student Details</Text>
-            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params: { ...params, fromReview: "true" } })}>
+            <TouchableOpacity onPress={() => router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding3", params: { ...params, fromReview: "true" } })}>
               <Text style={[styles.editText, { color: colors.primary }]}>Edit</Text>
             </TouchableOpacity>
           </View>

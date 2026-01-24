@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for browsing and managing hostels.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Lists hostels with search/filters and actions; routed via Expo Router.
+*/
+
 // app/(super_admin)/Hostels.jsx
 import React, { useEffect, useState, useCallback } from "react";
 import { 
@@ -18,7 +25,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getMyHostelBlocks, deleteHostelBlock } from "../../app/lib/api";
+import { getMyHostelBlocks, deleteHostelBlock } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 

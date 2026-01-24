@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen confirming group selection or formation.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Summarizes group details and next steps; routed via Expo Router.
+*/
+
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useRouter } from "expo-router";

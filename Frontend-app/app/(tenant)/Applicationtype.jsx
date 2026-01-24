@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen to select application type.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Guides tenants through choosing an application flow; routed via Expo Router.
+*/
+
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";

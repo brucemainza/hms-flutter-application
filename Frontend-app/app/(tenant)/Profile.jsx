@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant profile/settings screen.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Manages user account info and preferences; routed via Expo Router.
+*/
+
 // app/Profile.jsx
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert, Image, Modal, RefreshControl } from "react-native";
@@ -7,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
 import QuickSettingsModal from "../../components/QuickSettingsModal";
-import { getProfile, changePassword, logoutRequest } from "../lib/api";
+import { getProfile, changePassword, logoutRequest } from "../../services/api";
 
 export default function Profile() {
   const router = useRouter();

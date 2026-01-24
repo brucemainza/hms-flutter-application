@@ -1,10 +1,17 @@
-// app/Congratulations.jsx
+/*
+Overview:
+- Landlord onboarding final confirmation page.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Summarizes entered data and completes onboarding; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Landlord_Registration/LandlordOnboardingFinalPage.jsx
 import React, { useMemo, useEffect, useRef } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function Congratulations() {
+export default function LandlordOnboardingFinalPage() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -74,11 +81,10 @@ export default function Congratulations() {
     ]).start();
   }, [gifOpacity, gifScale, titleOpacity, titleTranslateY, subtitleOpacity, buttonScale, buttonOpacity]);
 
-  const displayName = params?.name || params?.email || "Tenant";
+  const displayName = params?.name || params?.username || "Landlord";
 
   return (
     <View style={styles.page}>
-      {/* HeaderBack component removed */}
       <View style={styles.centeredContent}>
         
         {/* Celebratory Animated Image */}
@@ -89,7 +95,8 @@ export default function Congratulations() {
               opacity: gifOpacity,
               transform: [{ scale: gifScale }],
             },
-          ]}>
+          ]}
+        >
           <Image
             source={require("../../../assets/congrats.png")}
             style={styles.gif}
@@ -114,11 +121,11 @@ export default function Congratulations() {
         {/* Animated Subtitles */}
         <Animated.View style={{ opacity: subtitleOpacity }}>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            Your profile is ready.
+            Your account has been successfully created.
           </Text>
 
           <Text style={[styles.subtitle, { color: colors.textMuted, marginTop: 8 }]}>
-            Start exploring hostels that match your preferences.
+            You can now manage your hostels, view applications and track payments from your dashboard.
           </Text>
         </Animated.View>
 
@@ -132,9 +139,9 @@ export default function Congratulations() {
         >
           <TouchableOpacity
             style={[styles.cta, { backgroundColor: colors.primary }]}
-            onPress={() => router.replace("/(tenant)/Search")}
+            onPress={() => router.replace("/(super_admin)/Home")}
           >
-            <Text style={styles.ctaText}>Explore Hostels</Text>
+            <Text style={styles.ctaText}>Proceed</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -174,11 +181,6 @@ function createStyles(colors) {
       marginTop: 8,
       lineHeight: 22,
     },
-    status: {
-      marginTop: 10,
-      fontSize: 13,
-      textAlign: "center",
-    },
     cta: {
       marginTop: 28,
       paddingVertical: 14,
@@ -197,17 +199,6 @@ function createStyles(colors) {
       fontWeight: "700",
       fontSize: 16,
     },
-    ctaSecondary: {
-      marginTop: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 48,
-      borderRadius: 8,
-      width: "100%",
-      alignItems: "center",
-      borderWidth: 1,
-    },
-    ctaTextSecondary: {
-      fontWeight: "700",
-    },
   });
 }
+

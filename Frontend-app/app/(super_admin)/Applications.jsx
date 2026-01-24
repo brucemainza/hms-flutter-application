@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for listing and managing applications.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows application states, filters, and actions; routed via Expo Router.
+*/
+
 // app/(super_admin)/Applications.jsx
 import React, { useEffect, useState } from "react";
 import { 
@@ -15,7 +22,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getLandlordApplications, reviewApplication } from "../../app/lib/api";
+import { getLandlordApplications, reviewApplication } from "../../services/api";
 
 const filterTabs = ["All", "Pending", "Approved", "Rejected"];
 

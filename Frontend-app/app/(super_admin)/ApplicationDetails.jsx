@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for inspecting a single application’s details.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays applicant information and actions; routed via Expo Router.
+*/
+
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -16,7 +23,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getLandlordApplications, reviewApplication } from "../lib/api";
+import { getLandlordApplications, reviewApplication } from "../../services/api";
 
 export default function ApplicationDetails() {
   const router = useRouter();

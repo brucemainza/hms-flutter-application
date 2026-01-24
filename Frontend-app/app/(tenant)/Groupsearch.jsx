@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for searching and joining groups.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Provides search/filter and join actions; routed via Expo Router.
+*/
+
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from "react-native";
 import { useRouter } from "expo-router";

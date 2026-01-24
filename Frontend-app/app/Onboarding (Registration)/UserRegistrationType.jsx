@@ -1,4 +1,12 @@
-// app/Usertype.jsx
+/*
+Overview:
+- Entry screen for onboarding; lets users choose registration type (tenant/landlord).
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Starts the appropriate onboarding flow; routed via Expo Router.
+*/
+
+// app/Onboarding (Registration)/UserRegistrationType.jsx
+// Here, the user selects what role they are registering for, whether as a Landlord or a Tenant.
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -10,9 +18,9 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import Colors from "../constants/Colors";
-import { useTheme } from "../contexts/ThemeContext";
-import HeaderBack from "../components/HeaderBack";
+import Colors from "../../constants/Colors";
+import { useTheme } from "../../contexts/ThemeContext";
+import HeaderBack from "../../components/HeaderBack";
             
 const OPTIONS = [
    {
@@ -29,7 +37,7 @@ const OPTIONS = [
   },
 ];
 
-export default function Usertype() {
+export default function UserRegistrationType() {
   const router = useRouter();
   const theme = useTheme?.() || { colors: Colors };
   const colors = theme.colors || Colors;
@@ -43,9 +51,9 @@ export default function Usertype() {
 
   function handleContinue() {
     if (selected === "tenant") {
-      router.push("/Onboarding/Tenant/TenantOnboardingWelcome");
+      router.push("/Onboarding (Registration)/Tenant_Registration/TenantOnboardingLandingPage");
     } else if (selected === "landlord") {
-      router.push("/Onboarding/Landlord/LandlordOnboardingWelcome");
+      router.push("/Onboarding (Registration)/Landlord_Registration/LandlordOnboardingLandingPage");
     }
   }
 

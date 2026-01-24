@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for updating profile information.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Handles UI and actions to edit tenant details; routed via Expo Router.
+*/
+
 // app/(tenant)/EditProfile.jsx
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -20,7 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getProfile, updateProfile } from "../lib/api";
+import { getProfile, updateProfile } from "../../services/api";
 
 export default function EditProfile() {
   const router = useRouter();

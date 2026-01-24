@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for searching hostels.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Provides search/filter UI and navigation to results; routed via Expo Router.
+*/
+
 // app/Search.jsx
 import React, { useState, useMemo, useEffect } from "react";
 import { 
@@ -20,7 +27,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getHostelBlocks, getNotificationCount } from "../lib/api";
+import { getHostelBlocks, getNotificationCount } from "../../services/api";
 
 // Options for the filter modal
 const filterStatusOptions = [

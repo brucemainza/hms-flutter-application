@@ -1,4 +1,11 @@
-// app/Onboarding2.jsx
+/*
+Overview:
+- Tenant onboarding step 2.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Gathers contact and emergency details with validation; routed via Expo Router.
+*/
+
+// app//Onboarding (Registration)/Tenant_Registration/Tenantonboarding2.jsx
 import React, { useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -6,7 +13,7 @@ import HeaderBack from "../../../components/HeaderBack";
 import ProgressBar from "../../../components/ProgressBar";
 import { useTheme } from "../../../contexts/ThemeContext";
 
-export default function Onboarding2() {
+export default function TenantOnboarding2() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { colors } = useTheme();
@@ -88,9 +95,9 @@ export default function Onboarding2() {
               };
               // If coming from review, go back to review; otherwise continue to next step
               if (params.fromReview === "true") {
-                router.replace({ pathname: "/Onboarding/Tenant/Tenantonboarding5", params: nextParams });
+                router.replace({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding5", params: nextParams });
               } else {
-                router.push({ pathname: "/Onboarding/Tenant/Tenantonboarding3", params: nextParams });
+                router.push({ pathname: "/Onboarding (Registration)/Tenant_Registration/Tenantonboarding3", params: nextParams });
               }
             }}
             disabled={!isFormValid()}

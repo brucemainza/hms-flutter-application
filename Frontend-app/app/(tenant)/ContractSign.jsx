@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for reviewing and signing contracts.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Presents contract content and signature flow; routed via Expo Router.
+*/
+
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Image, TextInput } from "react-native";
 import * as FileSystem from "expo-file-system";
@@ -6,7 +13,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getAuthToken, API_BASE } from "../lib/api";
+import { getAuthToken, API_BASE } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
 
 export default function ContractSign() {
@@ -19,10 +26,8 @@ export default function ContractSign() {
   const [contract, setContract] = useState(null);
   const [step, setStep] = useState(1); // 1: Review, 2: Fill, 3: Sign
   const [formData, setFormData] = useState({
-    applicant_name: "",
     start_date: "",
     end_date: "",
-    stay_duration_months: "",
   });
   const [signature, setSignature] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -60,10 +65,8 @@ export default function ContractSign() {
       const contractData = await response.json();
       setContract(contractData);
       setFormData({
-        applicant_name: contractData.applicant_name || "",
         start_date: contractData.start_date || "",
         end_date: contractData.end_date || "",
-        stay_duration_months: contractData.stay_duration_months?.toString() || "",
       });
     } catch (e) {
       console.error("Failed to fetch contract:", e);
@@ -79,10 +82,15 @@ export default function ContractSign() {
   };
 
   const saveFormData = async () => {
-    if (!formData.applicant_name || !formData.start_date || !formData.end_date) {
-      Alert.alert("Validation", "Please fill in all required fields");
+    if (!formData.start_date || !formData.end_date) {
+      Alert.alert("Validation", "Please fill in start and end dates");
       return;
     }
+
+    // Calculate stay duration
+    const start = new Date(formData.start_date);
+    const end = new Date(formData.end_date);
+    const months = Math.ceil((end - start) / (1000 * 60 * 60 * 24 * 30));
 
     try {
       const baseUrl = API_BASE || "http://localhost:8000";
@@ -95,10 +103,9 @@ export default function ContractSign() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          applicant_name: formData.applicant_name,
           start_date: formData.start_date,
           end_date: formData.end_date,
-          stay_duration_months: formData.stay_duration_months ? parseInt(formData.stay_duration_months) : null,
+          stay_duration_months: months,
         }),
       });
 
@@ -109,7 +116,7 @@ export default function ContractSign() {
       }
 
       const updatedContract = await response.json();
-      setContract(updatedContract.contract);
+      setContract(updatedContract.contract || updatedContract);
       setStep(3); // Move to signing step
     } catch (e) {
       console.error("Failed to save form data:", e);
@@ -219,10 +226,18 @@ export default function ContractSign() {
         return;
       }
 
-      Alert.alert("Success", "Contract signed successfully! Your application is now awaiting payment.", [
+      Alert.alert("Success", "Contract signed successfully! Now proceed to payment.", [
         {
-          text: "Done",
-          onPress: () => router.push("/(tenant)/Applications"),
+          text: "Make Payment",
+          onPress: () => {
+            router.push({
+              pathname: "/(tenant)/Payment",
+              params: {
+                applicationId: applicationId.toString(),
+                contractId: contractId.toString(),
+              },
+            });
+          },
         },
       ]);
     } catch (e) {
@@ -301,28 +316,104 @@ export default function ContractSign() {
             <View style={[styles.card, { backgroundColor: colors.card }]}>
               <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Contract Details</Text>
               <Text style={[styles.sectionText, { color: colors.textMuted }]}>
-                Please review the contract terms before proceeding.
+                Please review all contract details below before signing.
               </Text>
 
+              {/* Applicant Section */}
+              <Text style={[styles.subsectionTitle, { color: colors.textDark }]}>Applicant Information</Text>
               <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Hostel Block</Text>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Name</Text>
                 <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                  {contract.application?.block?.name || "Unknown"}
+                  {contract.application?.applicant?.first_name} {contract.application?.applicant?.last_name}
                 </Text>
               </View>
 
               <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Template</Text>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Email</Text>
                 <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                  {contract.template?.title || "Standard Contract"}
+                  {contract.application?.applicant?.email}
                 </Text>
               </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>NRC Number</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.applicant?.nrc_number || "N/A"}
+                </Text>
+              </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Phone Number</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.applicant?.phone_number || "N/A"}
+                </Text>
+              </View>
+
+              {/* Hostel Section */}
+              <Text style={[styles.subsectionTitle, { color: colors.textDark }]}>Hostel Information</Text>
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Block Name</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.block?.name}
+                </Text>
+              </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Landlord</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.block?.owner?.first_name} {contract.application?.block?.owner?.last_name}
+                </Text>
+              </View>
+
+              {contract.application?.block?.landlord_signature && (
+                <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                  <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Landlord Signature</Text>
+                  <Image
+                    source={{ uri: contract.application?.block?.landlord_signature }}
+                    style={styles.signatureImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Caretaker Name</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.block?.caretaker_name || "N/A"}
+                </Text>
+              </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Caretaker Contact</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.block?.caretaker_number || "N/A"}
+                </Text>
+              </View>
+
+              {/* Terms and Rules Section */}
+              {contract.application?.block?.hostel_terms && (
+                <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                  <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Hostel Terms</Text>
+                  <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                    {contract.application?.block?.hostel_terms}
+                  </Text>
+                </View>
+              )}
+
+              {contract.application?.block?.hostel_rules && (
+                <View style={styles.infoGroup}>
+                  <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Hostel Rules</Text>
+                  <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                    {contract.application?.block?.hostel_rules}
+                  </Text>
+                </View>
+              )}
 
               <TouchableOpacity
                 style={[styles.proceedButton, { backgroundColor: colors.primary }]}
                 onPress={() => setStep(2)}
               >
-                <Text style={styles.proceedButtonText}>Review Completed, Next</Text>
+                <Text style={styles.proceedButtonText}>I Agree, Set Dates</Text>
                 <Ionicons name="arrow-forward" size={16} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -333,28 +424,13 @@ export default function ContractSign() {
         {step === 2 && (
           <View style={styles.stepContent}>
             <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Accommodation Details</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Set Accommodation Dates</Text>
+              <Text style={[styles.sectionText, { color: colors.textMuted }]}>
+                Enter your check-in and check-out dates for this accommodation.
+              </Text>
 
               <View style={styles.formGroup}>
-                <Text style={[styles.label, { color: colors.textDark }]}>Your Full Name *</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: colors.inputBackground,
-                      color: colors.textDark,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  placeholder="Enter your full name"
-                  placeholderTextColor={colors.textMuted}
-                  value={formData.applicant_name}
-                  onChangeText={(text) => handleInputChange("applicant_name", text)}
-                />
-              </View>
-
-              <View style={styles.formGroup}>
-                <Text style={[styles.label, { color: colors.textDark }]}>Start Date *</Text>
+                <Text style={[styles.label, { color: colors.textDark }]}>Start Date (Check-in) *</Text>
                 <TextInput
                   style={[
                     styles.input,
@@ -372,7 +448,7 @@ export default function ContractSign() {
               </View>
 
               <View style={styles.formGroup}>
-                <Text style={[styles.label, { color: colors.textDark }]}>End Date *</Text>
+                <Text style={[styles.label, { color: colors.textDark }]}>End Date (Check-out) *</Text>
                 <TextInput
                   style={[
                     styles.input,
@@ -389,30 +465,11 @@ export default function ContractSign() {
                 />
               </View>
 
-              <View style={styles.formGroup}>
-                <Text style={[styles.label, { color: colors.textMuted }]}>Stay Duration (months)</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: colors.inputBackground,
-                      color: colors.textDark,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  placeholder="Auto-calculated"
-                  placeholderTextColor={colors.textMuted}
-                  value={formData.stay_duration_months}
-                  onChangeText={(text) => handleInputChange("stay_duration_months", text)}
-                  editable={false}
-                />
-              </View>
-
               <TouchableOpacity
                 style={[styles.proceedButton, { backgroundColor: colors.primary }]}
                 onPress={saveFormData}
               >
-                <Text style={styles.proceedButtonText}>Save & Continue to Sign</Text>
+                <Text style={styles.proceedButtonText}>Continue to Sign</Text>
                 <Ionicons name="arrow-forward" size={16} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -551,6 +608,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 16,
   },
+  subsectionTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginTop: 16,
+    marginBottom: 12,
+  },
   infoGroup: {
     paddingVertical: 12,
     borderBottomWidth: 1,
@@ -587,6 +650,11 @@ const styles = StyleSheet.create({
     minHeight: 120,
     justifyContent: "center",
     alignItems: "center",
+  },
+  signatureImage: {
+    width: 200,
+    height: 60,
+    marginTop: 8,
   },
   signatureDisplay: {
     alignItems: "center",
