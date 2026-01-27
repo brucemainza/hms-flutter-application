@@ -1,17 +1,28 @@
 from django.utils import timezone
 from django.forms import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
+from django.db.models import Sum, Count
+from django.db.models.functions import TruncMonth, TruncYear
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework import generics, status
-from .models import Application
-from apply.API.serializers import ApplicationCreateSerializer, ApplicationDetailSerializer
+from rest_framework.views import APIView
+
+from django.conf import settings
+
+from .models import Application, Payment, Contract
+from apply.API.serializers import ApplicationCreateSerializer, ApplicationDetailSerializer, PaymentInitiateSerializer, PaymentSerializer, PaymentHistorySerializer
+from apply.services.payment_gateway import payment_gateway
 from onboard.permissions import *
 from onboard.models import HostelBlock
 from .models import Application, ContractTemplate, Contract, STATUS_PENDING, STATUS_OFFERED, STATUS_ACCEPTED, STATUS_CANCELLED, Notification
 from .API.serializers import *
 from onboard.permissions import IsLandlordUser
 from .utils import html_to_pdf_and_attach, render_contract_html
+
+from datetime import datetime, timedelta
+import json
+import logging
 
 # Create your views here.
 
@@ -441,8 +452,8 @@ class ContractFinalizeView(generics.GenericAPIView):
             # Generate and attach PDF/HTML
             html_to_pdf_and_attach(contract, html_string=html_string, sanitize=False) # sanitized during rendering
 
-            # Now finalize and assign room
-            contract.finalize_and_assign(by_user=user)
+            # Finalize contract (MVP without auto-assignment)
+            contract.finalize(by_user=user)
 
             # update application status to ACCEPTED
             app_obj.status = STATUS_ACCEPTED
@@ -547,3 +558,344 @@ class NotificationCountView(generics.GenericAPIView):
             is_read=False
         ).count()
         return Response({'unread_count': count})
+    
+logger = logging.getLogger(__name__)
+
+class PaymentInitiateView(APIView):
+    """
+    Initiate a payment for a finalized contract.
+    POST: { contract_id, payment_method, phone_number (for mobile money) }
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        serializer = PaymentInitiateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        contract_id = serializer.validated_data['contract_id']
+        payment_method = serializer.validated_data['payment_method']
+        phone_number = serializer.validated_data.get('phone_number')
+
+        contract = get_object_or_404(Contract, pk=contract_id)
+
+        # Verify user is the applicant
+        if contract.application.applicant != request.user:
+            return Response(
+                {"detail": "You can only pay for your own contracts."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        # Check for existing pending payment
+        existing_pending = Payment.objects.filter(
+            contract=contract,
+            status='pending'
+        ).first()
+
+        if existing_pending:
+            if existing_pending.created_at > timezone.now() - timedelta(minutes=30):
+                gateway_result = payment_gateway.initiate_payment(existing_pending)
+                return Response({
+                    "detail": "Existing payment session reused.",
+                    "payment": PaymentSerializer(existing_pending).data,
+                    "payment_url": gateway_result.get('payment_url'),
+                })
+            else:
+                # Cancel old pending payment
+                existing_pending.status = 'cancelled'
+                existing_pending.save(update_fields=['status', 'updated_at'])
+
+        payment = Payment.objects.create(
+            payer=request.user,
+            contract=contract,
+            hostel_block=contract.application.block,
+            landlord=contract.application.block.landlord,
+            amount=contract.application.block.bedspace_price,
+            payment_method=payment_method,
+            phone_number=phone_number,
+            payment_period_start=contract.start_date,
+            payment_period_end=contract.end_date,
+        )
+
+        gateway_result = payment_gateway.initiate_payment(payment)
+        if gateway_result['success']:
+            payment.gateway_reference = gateway_result.get('gateway_reference')
+            payment_status = 'processing'
+            payment.save(update_fields=['gateway_reference', 'status', 'updated_at'])
+
+            return Response({
+                "detail": "Payment initiated successfully.",
+                "payment": PaymentSerializer(payment).data,
+                "payment_url": gateway_result.get('payment_url'),
+            }, status=status.HTTP_201_CREATED)
+        else:
+            payment.status = 'failed'
+            payment.status_message = gateway_result.get('message')
+            payment.save(update_fields=['status', 'status_message', 'updated_at'])
+
+            return Response({
+                "detail": gateway_result.get('message', 'Failed to initiate payment.'),
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+class PaymentWebhookView(APIView):
+    
+    permission_classes = [AllowAny]
+
+    def post(self,request, *args, **kwargs):
+        signature = request.headers.get('X-Webhook-Signature', '')
+
+        # Verify webhook signature
+        raw_body = request.body
+        if not payment_gateway.verify_webhook_signature(raw_body, signature):
+            logger.warning("Invalid webhook signature received")
+            return Response({"detail": "Invalid signature"}, status=status.HTTP_401_UNAUTHORIZED)
+        
+        # Parse webhook payload
+        try:
+            payload = json.loads(raw_body) if isinstance(raw_body, bytes) else request.data
+        except json.JSONDecodeError:
+            return Response({"detail": "Invalid JSON"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        reference = payload.get('reference') or payload.get('data', {}).get('reference')
+        gateway_status = payload.get('status') or payload.get('data', {}).get('status')
+        gateway_reference = payload.get('gateway_reference') or payload.get('data', {}).get('id')
+
+        if not reference:
+            logger.error(f"Webhook missing reference: {payload}")
+            return Response({"detail": "Missing reference"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            payment = Payment.objects.get(reference=reference)
+        except Payment.DoesNotExist:
+            logger.error(f"Payment not found for reference: {reference}")
+            return Response({"detail": "Payment not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        # update payment based on status
+        logger.info(f"Webhook received payment {reference}: status={gateway_status}")
+
+        if gateway_status in ['success', 'successful', 'completed']:
+            # Idempotency: avoid re-marking if already successful
+            if payment.status == 'success' or (payment.contract and payment.contract.payment_made):
+                logger.info(f"Payment {reference} already processed; skipping re-mark.")
+                return Response({"detail": "Already processed"}, status=status.HTTP_200_OK)
+            payment.mark_success(
+                gateway_reference=gateway_reference,
+                gateway_response=payload
+            )
+            logger.info(f"Payment {reference} marked as successful")
+
+        elif gateway_status in ['failed', 'failure', 'declined']:
+            payment.mark_failed(
+                message=payload.get('message', 'Payment failed'),
+                gateway_response=payload
+            )
+            logger.info(f"Payment {reference} marked as failed")
+
+        elif gateway_status in ['pending', 'processing']:
+            payment.status = 'processing'
+            payment.gateway_response = payload
+            payment.save(update_fields=['status', 'gateway_response', 'updated_at'])
+
+        return Response({"detail": "Webhook processed"}, status=status.HTTP_200_OK)
+    
+class PaymentVerifyView(APIView):
+    """
+    Manually verify payment ststus (called by frontend after redirect)
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, reference, *args, **kwargs):
+        payment = get_object_or_404(Payment, reference=reference)
+
+        # Verify user has access
+        if payment.payer != request.user and payment.landlord != request.user:
+            return Response({"detail": "Not Authorized."}, status=status.HTTP_403_FORBIDDEN)
+
+        if payment.status in ['pending', 'processing']:
+            gateway_result = payment_gateway.verify_payment(reference)
+
+            if gateway_result.get('success') and gateway_result.get('status') == 'success':
+                payment.mark_success(
+                    gateway_reference=gateway_result.get('gateway_reference'),
+                    gateway_response=gateway_result
+                )
+            elif gateway_result.get('status') in ['failed', 'declined']:
+                payment.mark_failed(
+                    message=gateway_result.get('message'),
+                    gateway_response=gateway_result
+                )
+
+        return Response(PaymentSerializer(payment).data)
+    
+class PaymentSimulateView(APIView):
+    """
+    DEV ONLY: Simulate successful payment for testing. Remove in production
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request, reference, *args, **kwargs):
+        # Allow in debug or test mode (no credentials/gateway configured)
+        from django.conf import settings as dj_settings
+        allow_sim = getattr(dj_settings, 'DEBUG', False) or not getattr(dj_settings, 'PAYMENT_GATEWAY_API_KEY', '')
+        if not allow_sim:
+            return Response({"detail": "Not Available"}, status=status.HTTP_404_NOT_FOUND)
+        
+        payment =  get_object_or_404(Payment, reference=reference)
+
+        html = f"""
+        <html>
+        <head><title>Simulate Payment Success</title></head>
+        <body>
+            <h1>Test Payment Gateway</h1>
+            <p>Reference: {payment.reference}</p>
+            <p>Amount: {payment.amount} {payment.currency}</p>
+            <p>Hostel: {payment.hostel_block.name}</p>
+            <form method="post" action="/api/payments/webhook/">
+                <input type="hidden" name="reference" value="{payment.reference}">
+                <input type="hidden" name="status" value="success">
+                <input type="hidden" name="gateway_reference" value="SIMULATED-{payment.reference}">
+                <button type="submit" value="success">Simulate Successful Payment</button>
+                <button type="submit" value="fail">Simulate Failed Payment</button>
+            </form>
+        </body>
+        </html>
+        """
+        from django.http import HttpResponse
+        return HttpResponse(html)
+    
+    def post(self, request, reference, *args, **kwargs):
+        from django.conf import settings as dj_settings
+        allow_sim = getattr(dj_settings, 'DEBUG', False) or not getattr(dj_settings, 'PAYMENT_GATEWAY_API_KEY', '')
+        if not allow_sim:
+            return Response({"detail": "Not Available"}, status=status.HTTP_404_NOT_FOUND)
+        
+        payment = get_object_or_404(Payment, reference=reference)
+        action = request.data.get('action') or request.POST.get('action')
+        if action == 'success':
+            payment.mark_success(gateway_reference=f"SIM-{reference}")
+            return Response({"detail": "Payment marked as successful."})
+        else:
+            payment.mark_failed(message="Simulated failure.")
+            return Response({"detail": "Payment marked as failed."})
+        
+
+class TenantPaymentHistoryView(generics.ListAPIView):
+    """
+    List payment history for authenticated tenant user.
+    """
+    permission_classes = [IsAuthenticated]
+    serializer_class = PaymentHistorySerializer
+
+    def get_queryset(self):
+        return Payment.objects.filter(payer=self.request.user).order_by("-created_at")
+    
+class LandlordPaymentHistoryView(generics.ListAPIView):
+    """
+    List payments received by the landlord.
+    Supports filtering by hostel_block, status, date range.
+    """
+    permission_classes = [IsLandlordUser]
+    serializer_class = PaymentSerializer
+
+    def get_queryset(self):
+        qs = Payment.objects.filter(landlord=self.request.user)
+
+        block_id = self.request.query_params.get('block_id')
+        if block_id:
+            qs = qs.filter(hostel_block_id=block_id)
+
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        
+        start_date = self.request.query_params.get('start_date')
+        end_date = self.request.query_params.get('end_date')
+        if start_date:
+            qs = qs.filter(created_at__date__gte=start_date)
+        if end_date:
+            qs = qs.filter(created_at__date__lte=end_date)
+        
+        return qs.order_by('-created_at')
+
+class FinancialReportView(APIView):
+    """
+    Supports monthly and yearly aggregation.
+    """
+    permission_classes = [IsLandlordUser]
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+
+        # Get filter parameter
+        block_id = request.query_params.get('block_id')
+        period = request.query_params.get('period', 'monthly')  # 'monthly' or 'yearly'
+        year = request.query_params.get('year', timezone.now().year)
+
+        qs = Payment.objects.filter(
+            landlord = user,
+            status='success'
+        )
+        if block_id:
+            qs = qs.filter(hostel_block_id=block_id)
+        
+        qs = qs.filter(paid_at__year=year)
+
+        if period == 'yearly':
+            aggregated = qs.annotate(
+                period=TruncYear('paid_at')
+            ).values('period').annotate(
+                total_amount=Sum('amount'),
+                payment_count=Count('id')
+            ).order_by('period')
+        else:
+            aggregated = qs.annotate(
+                period=TruncMonth('paid_at')
+            ).values('period').annotate(
+                total_amount=Sum('amount'),
+                payment_count=Count('id')
+            ).order_by('period')
+
+        totals = qs.aggregate(
+            total_revenue=Sum('amount'),
+            total_payments=Count('id')
+        )
+
+        per_hostel = qs.values(
+            'hostel_block__id',
+            'hostel_block__name'
+        ).annotate(
+            total_amount=Sum('amount'),
+            payment_count=Count('id')
+        ).order_by('-total_amount')
+
+        recent_payments = PaymentHistorySerializer(
+            qs.order_by('-paid_at')[:10],
+            many=True
+        ).data
+
+        return Response({
+            'year': year,
+            'period': period,
+            'summary': {
+                'total_revenue': totals['total_revenue'] or 0,
+                'total_payments': totals['total_payments'] or 0,
+                'currency': 'ZMW',
+            },
+            'breakdown_by_period': [
+                {
+                    'period': entry['period'],
+                    'total_amount': entry['total_amount'],
+                    'payment_count': entry['payment_count'],
+                }
+                for entry in aggregated
+            ],
+            'breakdown_by_hostel': [
+                {
+                    'hostel_block_id': entry['hostel_block__id'],
+                    'hostel_block_name': entry['hostel_block__name'],
+                    'total_amount': entry['total_amount'],
+                    'payment_count': entry['payment_count'],
+                }
+                for entry in per_hostel
+            ],
+            'recent_payments': recent_payments
+        })
+    

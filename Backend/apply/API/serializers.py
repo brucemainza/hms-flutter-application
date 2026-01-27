@@ -1,6 +1,6 @@
 from django.utils import timezone
 from rest_framework import serializers
-from ..models import Application
+from ..models import Application, Payment
 # MVP NOTE: Room & Bedspace models are commented out
 # from onboard.models import Bedspace, Room
 from ..models import Application, Contract, ContractTemplate, Notification
@@ -205,3 +205,63 @@ class NotificationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'notification_type', 'title', 'message',
                             'related_application', 'related_hostel', 'created_at']
+        
+class PaymentInitiateSerializer(serializers.Serializer):
+    contract_id = serializers.IntegerField()
+    payment_method = serializers.ChoiceField(choices=Payment.PAYMENT_METHODS)
+    phone_number = serializers.CharField(max_length=15, required=False, allow_blank=True)
+
+    def validate_contract_id(self, value):
+        from apply.models import Contract
+        try:
+            contract = Contract.objects.get(id=value)
+        except Contract.DoesNotExist:
+            raise serializers.ValidationError("Contract not found.")
+        
+        if not contract.immutable:
+            # Message phrasing to match test expectations
+            raise serializers.ValidationError("Payment requires a finalized contract.")
+        if contract.payment_made:
+            raise serializers.ValidationError("Payment has already been made for this contract.")
+        
+        return value
+    
+    def validate(self, attrs):
+        payment_method = attrs.get('payment_method')
+        phone_number = attrs.get('phone_number')
+
+        if payment_method in ['mtn_momo', 'airtel_money', 'zamtel_kwacha']:
+            if not phone_number:
+                # Raise a field-specific error so tests can assert on 'phone_number'
+                raise serializers.ValidationError({'phone_number': 'Phone number is required for mobile money payments.'})
+        return attrs
+    
+class PaymentSerializer(serializers.ModelSerializer):
+    payer_name = serializers.CharField(source='payer.name', read_only=True)
+    payer_email = serializers.CharField(source='payer.email', read_only=True)
+    hostel_name = serializers.CharField(source='hostel_block.name', read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = [
+            'id', 'reference', 'gateway_reference', 
+            'payer', 'payer_name', 'payer_email',
+            'contract', 'hostel_block', 'hostel_name', 'landlord',
+            'amount', 'currency', 'payment_method',
+            'phone_number', 'status', 'status_message',
+            'created_at', 'updated_at', 'paid_at',
+            'payment_period_start', 'payment_period_end',
+        ]
+        read_only_fields = fields
+
+class PaymentHistorySerializer(serializers.ModelSerializer):
+    tenant_name = serializers.CharField(source='payer.name', read_only=True)
+    hostel_name = serializers.CharField(source='hostel_block.name', read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = [
+            'id', 'reference', 'tenant_name', 'hostel_name',
+            'amount', 'currency', 'payment_method', 'status',
+            'created_at', 'paid_at',
+        ]

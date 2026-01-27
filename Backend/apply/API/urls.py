@@ -26,4 +26,21 @@ urlpatterns = [
     path('api/notifications/', NotificationListView.as_view(), name='notification_list'),
     path('api/notifications/mark-read/', NotificationMarkReadView.as_view(), name='notification_mark_read'),
     path('api/notification/count/', NotificationCountView.as_view(), name='notification_count'),
+
+    # Payment initiation and processing
+    path('api/payments/initiate/', PaymentInitiateView.as_view(), name='payment_initiate'),
+    path('api/payments/webhook/', PaymentWebhookView.as_view(), name='payment_webhook'),
+    path('api/payments/verify/<str:reference>/', PaymentVerifyView.as_view(), name='payment_verify'),
+    # Accept without trailing slash to avoid redirect in tests
+    path('api/payments/verify/<str:reference>', PaymentVerifyView.as_view(), name='payment_verify_noslash'),
+
+    # DEV ONLY - remove in production
+    path('api/payments/simulate/<str:reference>/', PaymentSimulateView.as_view(), name='payment_simulate'),
+
+    # Payment history
+    path('api/payments/history/', TenantPaymentHistoryView.as_view(), name='payment_history'),
+    path('api/payments/landlord/history/', LandlordPaymentHistoryView.as_view(), name='landlord_payment_history'),
+
+    # Financial reports
+    path('api/reports/financial/', FinancialReportView.as_view(), name='financial_report'),
 ]

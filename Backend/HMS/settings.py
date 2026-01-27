@@ -40,6 +40,15 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 AI_API_KEY = os.getenv('AI_API_KEY')
 AI_ENABLED = os.getenv('AI_ENABLED', 'false').lower() == 'true'
 
+# Payment Gateway settings
+PAYMENT_GATEWAY_API_KEY = os.getenv('PAYMENT_GATEWAY_API_KEY', default='')
+PAYMENT_GATEWAY_SECRET = os.getenv('PAYMENT_GATEWAY_SECRET', default='')
+PAYMENT_GATEWAY_URL = os.getenv('PAYMENT_GATEWAY_URL', default='https://api.paymentgateway.com')
+WEBHOOK_SECRET = os.getenv('PAYMENT_WEBHOOK_SECRET', default='')
+
+BASE_URL = os.getenv('BASE_URL', default='http://localhost:8000')
+FRONTEND_URL = os.getenv('FRONTEND_URL', default='http://localhost:3000')
+
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
@@ -71,7 +80,7 @@ INSTALLED_APPS = [
 ]
 
 CORS_ALLOWED_ORIGINS = [
-     "http://192.168.0.15:19000",   # Expo dev server (if using Expo web)
+    "http://192.168.0.15:19000",   # Expo dev server (if using Expo web)
     "http://192.168.0.15:19001",
     "http://192.168.0.190:8000",
     "http://192.168.1.165:19001",
