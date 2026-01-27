@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for deleting the account.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Handles confirmation and deletion flow; routed via Expo Router.
+*/
+
 // app/DeleteAccount.jsx
 import React, { useState, useEffect } from "react";
 import {
@@ -15,7 +22,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getProfile, deleteAccount } from "../lib/api";
+import { getProfile, deleteAccount } from "../../services/api";
 
 export default function DeleteAccount() {
   const router = useRouter();

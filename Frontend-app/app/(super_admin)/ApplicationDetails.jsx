@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for inspecting a single application’s details.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays applicant information and actions; routed via Expo Router.
+*/
+
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -16,13 +23,34 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getLandlordApplications, reviewApplication } from "../lib/api";
+import { getLandlordApplications, reviewApplication } from "../../services/api";
 
 export default function ApplicationDetails() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+
+  const resolveGender = (app) => {
+    const candidates = [
+      app.applicant?.gender,
+      app.applicant?.gender_display,
+      app.applicant?.sex,
+      app.applicant?.profile?.gender,
+      app.applicant?.profile?.sex,
+      app.applicant_gender,
+      app.gender_display,
+      app.gender,
+    ].filter(Boolean);
+
+    const value = candidates.find((v) => typeof v === "string" && v.trim().length > 0);
+    if (!value) return "N/A";
+
+    const lower = value.toLowerCase();
+    if (lower.startsWith("m")) return "Male";
+    if (lower.startsWith("f")) return "Female";
+    return value;
+  };
 
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +76,7 @@ export default function ApplicationDetails() {
           tenant_name: app.applicant?.name || app.applicant?.email || 'Unknown Tenant',
           tenant_email: app.applicant?.email || 'N/A',
           tenant_phone: app.applicant?.phone || 'N/A',
-          tenant_gender: app.applicant?.gender || 'N/A',
+          tenant_gender: resolveGender(app),
           tenant_dob: app.applicant?.date_of_birth || app.applicant?.dob || 'N/A',
           tenant_university: app.applicant?.university || 'N/A',
           tenant_program: app.applicant?.study_program || app.applicant?.program || 'N/A',
@@ -413,7 +441,7 @@ export default function ApplicationDetails() {
         {isPending && (
           <View style={styles.section}>
             <TouchableOpacity
-              style={[styles.approveButton, { backgroundColor: "#10b981" }]}
+              style={[styles.approveButton, { backgroundColor: colors.primary }]}
               onPress={() => handleReview("offer")}
               disabled={submitting}
             >
@@ -491,7 +519,7 @@ export default function ApplicationDetails() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#10b981" }]}
+                style={[styles.modalButton, { backgroundColor: colors.primary }]}
                 onPress={handleApproveWithDeadline}
                 disabled={submitting}
               >

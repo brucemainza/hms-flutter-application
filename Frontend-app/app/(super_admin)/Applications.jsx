@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for listing and managing applications.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows application states, filters, and actions; routed via Expo Router.
+*/
+
 // app/(super_admin)/Applications.jsx
 import React, { useEffect, useState } from "react";
 import { 
@@ -15,9 +22,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getLandlordApplications, reviewApplication } from "../../app/lib/api";
+import { getLandlordApplications, reviewApplication } from "../../services/api";
 
-const filterTabs = ["All", "Pending", "Approved", "Rejected"];
+// Include all application statuses from the model
+const filterTabs = [
+  "All",
+  "Pending",
+  "Offered",
+  "Accepted",
+  "Paid",
+  "Rejected",
+  "Expired",
+  "Cancelled",
+];
 
 export default function Applications() {
   const router = useRouter();
@@ -55,14 +72,29 @@ export default function Applications() {
 
   const filteredApplications = applications.filter(app => {
     if (activeFilter === "All") return true;
-    return app.status.toLowerCase() === activeFilter.toLowerCase();
+    const status = (app.status || "").toLowerCase();
+    return status === activeFilter.toLowerCase();
   });
 
-  const getStatusStyle = (status) => {
-    switch (status.toLowerCase()) {
-      case 'approved': return { bg: '#10b98115', text: '#10b981' };
-      case 'rejected': return { bg: '#ef444415', text: '#ef4444' };
-      default: return { bg: '#f59e0b15', text: '#f59e0b' };
+  const getStatusStyle = (statusRaw) => {
+    const status = (statusRaw || "").toLowerCase();
+    switch (status) {
+      case 'approved':
+      case 'accepted':
+        return { bg: '#10b98115', text: '#10b981' };
+      case 'paid':
+        return { bg: '#2563eb15', text: '#2563eb' }; // primary-ish blue
+      case 'offered':
+        return { bg: '#3b82f615', text: '#3b82f6' };
+      case 'rejected':
+        return { bg: '#ef444415', text: '#ef4444' };
+      case 'expired':
+        return { bg: '#6b728015', text: '#6b7280' };
+      case 'cancelled':
+        return { bg: '#9ca3af20', text: '#6b7280' };
+      case 'pending':
+      default:
+        return { bg: '#f59e0b15', text: '#f59e0b' };
     }
   };
 

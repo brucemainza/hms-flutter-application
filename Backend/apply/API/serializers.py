@@ -4,7 +4,7 @@ from ..models import Application, Payment
 # MVP NOTE: Room & Bedspace models are commented out
 # from onboard.models import Bedspace, Room
 from ..models import Application, Contract, ContractTemplate, Notification
-from onboard.models import User
+from onboard.models import User, HostelBlock
 
 class ApplicantProfileSerializer(serializers.ModelSerializer):
     """Serializer for applicant profile information visible to landlord/manager"""
@@ -13,7 +13,7 @@ class ApplicantProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'name', 'email', 'phone', 'dob', 'age',
+            'id', 'name', 'email', 'phone', 'dob', 'age', 'gender',
             'address', 'profile_picture', 'university', 'study_program'
         ]
         read_only_fields = fields
@@ -108,6 +108,9 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     hostel_name = serializers.CharField(source='block.name', read_only=True)
     hostel_location = serializers.CharField(source='block.location', read_only=True)
     hostel_image = serializers.SerializerMethodField()
+    bedspace_price = serializers.DecimalField(
+        source='block.bedspace_price', max_digits=10, decimal_places=2, read_only=True
+    )
     # MVP NOTE: room_assigned_id removed - Room model not available
     # room_assigned_id = serializers.IntegerField(read_only=True)
     applicant_id = serializers.IntegerField(source='applicant.id', read_only=True)
@@ -118,7 +121,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
         model = Application 
         fields = (
             "id", "applicant", "applicant_id", "block", "block_id", 
-            "hostel_name", "hostel_location", "hostel_image",
+            "hostel_name", "hostel_location", "hostel_image", "bedspace_price",
             "status", "status_display", "accept_deadline",
             "created_at", "processed_at", "processed_by", "has_contract",
             # "room_assigned_id",  # MVP: Removed - Room model not available
@@ -142,8 +145,67 @@ class ContractTemplateSerializer(serializers.ModelSerializer):
         model = ContractTemplate
         fields = ("id", "block", "title", "created_at", "updated_at")
         read_only_fields = ("id", "created_at", "updated_at",)  
+class HostelBlockNestedSerializer(serializers.ModelSerializer):
+    """Nested serializer for hostel block information in contracts"""
+    owner = serializers.SerializerMethodField()
+    landlord_signature = serializers.SerializerMethodField()
+    caretaker_number = serializers.CharField(source='caretaker_phone', read_only=True)
+    
+    class Meta:
+        model = HostelBlock
+        fields = (
+            'id', 'name', 'location', 'bedspace_price', 'owner', 'landlord_signature',
+            'caretaker_name', 'caretaker_number', 'hostel_terms', 'rules'
+        )
+        
+    def get_owner(self, obj):
+        """Return landlord information"""
+        if obj.landlord:
+            return {
+                'id': obj.landlord.id,
+                'first_name': obj.landlord.name.split()[0] if obj.landlord.name else '',
+                'last_name': ' '.join(obj.landlord.name.split()[1:]) if obj.landlord.name and len(obj.landlord.name.split()) > 1 else '',
+                'email': obj.landlord.email,
+                'phone': obj.landlord.phone,
+            }
+        return None
+    
+    def get_landlord_signature(self, obj):
+        """Return landlord signature URL"""
+        if obj.landlord and obj.landlord.landlord_signature:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.landlord.landlord_signature.url)
+            return obj.landlord.landlord_signature.url
+        return None
+
+class ApplicantNestedSerializer(serializers.ModelSerializer):
+    """Nested serializer for applicant information in contracts"""
+    first_name = serializers.SerializerMethodField()
+    last_name = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = User
+        fields = ('id', 'first_name', 'last_name', 'email', 'phone', 'nrc_number', 'university', 'study_program')
+    
+    def get_first_name(self, obj):
+        return obj.name.split()[0] if obj.name else ''
+    
+    def get_last_name(self, obj):
+        return ' '.join(obj.name.split()[1:]) if obj.name and len(obj.name.split()) > 1 else ''
+
+class ApplicationNestedSerializer(serializers.ModelSerializer):
+    """Nested serializer for application information in contracts"""
+    applicant = ApplicantNestedSerializer(read_only=True)
+    block = HostelBlockNestedSerializer(read_only=True)
+    
+    class Meta:
+        model = Application
+        fields = ('id', 'applicant', 'block', 'status', 'accept_deadline')
+
 class ContractSerializer(serializers.ModelSerializer):
     application_id = serializers.IntegerField(read_only=True)
+    application = ApplicationNestedSerializer(read_only=True)
     signed_document = serializers.FileField(required=False, allow_null=True)
     immutable = serializers.BooleanField(read_only=True)
     # MVP NOTE: room_id removed - Room model not available

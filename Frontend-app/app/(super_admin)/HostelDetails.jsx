@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for viewing a hostel’s details.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays hostel info, media, and actions; routed via Expo Router.
+*/
+
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -17,7 +24,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getHostelBlock, getLandlordApplications } from "../lib/api";
+import { getHostelBlock, getLandlordApplications } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 
@@ -86,10 +93,32 @@ export default function HostelDetails() {
   const fetchOccupants = async (blockId) => {
     try {
       setLoadingOccupants(true);
-      const res = await getLandlordApplications({ block: blockId, status: "ACCEPTED" });
-      setOccupants(res.data.results || res.data || []);
+      const res = await getLandlordApplications({ block: blockId });
+      const apps = res?.data?.results || res?.data || [];
+
+      // Only show occupants that have a signed contract and have paid
+      const filtered = apps.filter((app) => {
+        const status = (app.status || "").toLowerCase();
+        const paymentStatus = (app.payment_status || app.payment_status_display || "").toLowerCase();
+        const contractStatus = (app.contract_status || "").toLowerCase();
+
+        const hasSignedContract =
+          app.contract_signed === true ||
+          contractStatus === "signed" ||
+          contractStatus === "completed" ||
+          app.has_contract === true;
+
+        const hasPaid =
+          app.is_paid === true ||
+          status === "paid" ||
+          paymentStatus === "paid";
+
+        return hasSignedContract && hasPaid;
+      });
+
+      setOccupants(filtered);
     } catch (e) {
-      console.log("Failed to fetch occupants");
+      console.log("Failed to fetch occupants", e);
     } finally {
       setLoadingOccupants(false);
     }

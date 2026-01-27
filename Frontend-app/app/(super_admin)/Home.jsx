@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin home/dashboard screen.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Entry point for admin navigation and overview widgets; routed via Expo Router.
+*/
+
 // app/(landlord)/Home.jsx
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
@@ -18,7 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../lib/api";
+import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");
@@ -118,12 +125,31 @@ export default function LandlordHome() {
   const recentApplications = useMemo(() => applications.slice(0, 5), [applications]);
 
   const tenantDisplay = (app) => {
-    const name = app?.tenant_name || app?.applicant_name || app?.user?.name || app?.user?.email || "Tenant";
+    const name = app?.tenant_name || app?.applicant_name || app?.applicant?.name || app?.user?.name || app?.user?.email || "Tenant";
     const hostel = app?.hostel_name || app?.hostel?.name || app?.hostel || "Hostel";
     const status = (app?.status || "").replace(/_/g, ' ') || "Pending";
     const submitted = app?.created_at || app?.createdAt || "";
-    return { name, hostel, status, submitted };
+    const contact = app?.tenant_email || app?.applicant_email || app?.applicant?.email || app?.user?.email || "";
+    return { name, hostel, status, submitted, contact };
   };
+
+  const getTenantStatusStyle = useCallback((statusRaw) => {
+    const status = (statusRaw || "").toLowerCase();
+    switch (status) {
+      case "approved":
+      case "accepted":
+        return { text: "#10b981", bg: "#10b98120" };
+      case "pending":
+      case "offered":
+        return { text: "#f59e0b", bg: "#f59e0b20" };
+      case "rejected":
+        return { text: "#ef4444", bg: "#ef444420" };
+      case "paid":
+        return { text: colors.primary, bg: colors.primary + "20" };
+      default:
+        return { text: colors.textMuted, bg: colors.border };
+    }
+  }, [colors]);
 
   const userDisplayName =
     profileData?.name ||
@@ -248,14 +274,18 @@ export default function LandlordHome() {
           )}
           {recentApplications.map((app, i) => {
             const t = tenantDisplay(app);
+            const statusStyle = getTenantStatusStyle(app.status);
             return (
               <View key={i} style={[styles.listItem, { backgroundColor: colors.card }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.listName, { color: colors.textDark }]}>{t.name}</Text>
                   <Text style={[styles.listSub, { color: colors.textMuted }]}>{t.hostel}</Text>
+                  {t.contact ? (
+                    <Text style={[styles.listContact, { color: colors.textMuted }]}>{t.contact}</Text>
+                  ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={[styles.listStatus, { color: colors.primary }]}>{t.status}</Text>
+                  <Text style={[styles.listStatusPill, { color: statusStyle.text, backgroundColor: statusStyle.bg }]}>{t.status}</Text>
                   {t.submitted ? (
                     <Text style={[styles.listSub, { color: colors.textMuted }]}>{new Date(t.submitted).toDateString()}</Text>
                   ) : null}
@@ -384,7 +414,9 @@ const styles = StyleSheet.create({
   listItem: { flexDirection: 'row', padding: 20, borderRadius: 24, marginBottom: 12, alignItems: 'center', elevation: 2 },
   listName: { fontSize: 16, fontWeight: '700' },
   listSub: { fontSize: 13, marginTop: 4 },
+  listContact: { fontSize: 12, marginTop: 2 },
   listStatus: { fontSize: 14, fontWeight: '700' },
+  listStatusPill: { fontSize: 13, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, overflow: 'hidden', minWidth: 90, textAlign: 'center', textTransform: 'capitalize' },
 
   reportItem: { flexDirection: 'row', padding: 20, borderRadius: 24, marginBottom: 12, borderLeftWidth: 6, alignItems: 'center', elevation: 2 },
   badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },

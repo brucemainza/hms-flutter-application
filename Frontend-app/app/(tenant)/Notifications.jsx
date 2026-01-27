@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for viewing notifications.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays messages and allows basic actions; routed via Expo Router.
+*/
+
 import React, { useState, useCallback } from "react";
 import {
   View,
@@ -14,7 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import BottomNav from "../../components/BottomNav";
-import { getProfile, getNotifications, markNotificationsRead } from "../lib/api";
+import { getProfile, getNotifications, markNotificationsRead } from "../../services/api";
 
 const FILTER_OPTIONS = [
   { label: "All", value: "all" },

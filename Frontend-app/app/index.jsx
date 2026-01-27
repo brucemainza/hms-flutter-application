@@ -5,6 +5,15 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 
+// Overview:
+// - This is the app's welcome/landing screen.
+// - It reads theme state from `ThemeContext` to support light/dark mode
+//   and provides a toggle in the top-right.
+// - Navigation is handled via `expo-router`:
+//   • "Get Started" → Onboarding flow for registration
+//   • "Log in" → Auth screen for existing users
+// - UI includes app logo, title/subtitle, and primary CTA.
+
 export default function Welcome() {
   const router = useRouter();
   const { isDarkMode, toggleTheme, colors } = useTheme();
@@ -34,17 +43,19 @@ export default function Welcome() {
         Whether you're a tenant looking for a hostel or a landlord managing one, we've got you covered.
       </Text>
 
+      {/* Primary CTA: navigates to onboarding/registration */}
       <TouchableOpacity 
         style={[styles.cta, { backgroundColor: colors.primary }]} 
-        onPress={() => router.push("/Usertype")}
+        onPress={() => router.push("/Onboarding (Registration)/UserRegistrationType")}
       >
         <Text style={styles.ctaText}>Get Started</Text>
       </TouchableOpacity>
+      {/* Secondary link: navigates to login for existing users */}
       <Text style={[styles.login, { color: colors.textMuted }]}>
         Already have an account?{" "}
         <Text 
           style={[styles.loginLink, { color: colors.primary }]} 
-          onPress={() => router.push("/Login")}
+          onPress={() => router.push("/(auth)/Login")}
         >
           Log in
         </Text>

@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for adding a new hostel.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Handles UI and actions to create hostel records; routed via Expo Router.
+*/
+
 // app/(super_admin)/AddHostel.jsx
 import React, { useState } from "react";
 import {
@@ -19,7 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useTheme } from "../../contexts/ThemeContext";
-import { createHostelBlock } from "../lib/api"; 
+import { createHostelBlock } from "../../services/api"; 
 
 const GENDER_OPTIONS = ["Male", "Female", "Co-boarding"];
 const GENDER_MAPPING = {

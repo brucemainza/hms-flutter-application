@@ -56,6 +56,9 @@ ALLOWED_HOSTS = [
     "testserver",
     "192.168.0.190",
     "192.168.1.165",
+    "localhost:8081",
+    "192.168.43.114",
+    "192.168.43.114:8081",  # ADD THIS
 ]
 
 
@@ -80,11 +83,17 @@ INSTALLED_APPS = [
 ]
 
 CORS_ALLOWED_ORIGINS = [
-    "http://192.168.0.15:19000",   # Expo dev server (if using Expo web)
+    "http://192.168.0.15:19000",
     "http://192.168.0.15:19001",
     "http://192.168.0.190:8000",
     "http://192.168.1.165:19001",
+    "http://localhost:8081",           # ADD THIS
+    "http://127.0.0.1:8081",           # ADD THIS
+    "http://192.168.43.114:8081",      # ADD THIS (your current IP)
 ]
+
+
+
 AUTH_USER_MODEL = 'onboard.User'
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 DEFAULT_FROM_EMAIL = 'noreply@example.com'

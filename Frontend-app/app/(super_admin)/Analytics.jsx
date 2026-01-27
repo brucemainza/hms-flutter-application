@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for viewing platform analytics.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Presents metrics and insights for admins; routed via Expo Router.
+*/
+
 // app/(super_admin)/Analytics.jsx
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";

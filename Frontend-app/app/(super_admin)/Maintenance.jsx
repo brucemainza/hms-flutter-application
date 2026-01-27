@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for scheduling and tracking maintenance tasks.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows maintenance requests, schedules, and actions; routed via Expo Router.
+*/
+
 // app/(super_admin)/Maintenance.jsx
 import React, { useState } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";

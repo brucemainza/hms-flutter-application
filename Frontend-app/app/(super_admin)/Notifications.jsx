@@ -1,3 +1,10 @@
+/*
+Overview:
+- Super admin screen for viewing and managing notifications.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Displays notification list and actions (mark read, etc.); routed via Expo Router.
+*/
+
 import React, { useState, useCallback } from "react";
 import {
   View,
@@ -16,7 +23,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getNotifications, markNotificationsRead } from "../lib/api";
+import { getNotifications, markNotificationsRead } from "../../services/api";
 
 const FILTER_OPTIONS = [
   { label: "All", value: "all" },

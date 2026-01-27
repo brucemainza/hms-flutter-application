@@ -1,3 +1,10 @@
+/*
+Overview:
+- Tenant screen for saved hostels or favorites.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Lists saved items and related actions; routed via Expo Router.
+*/
+
 // app/Saved.jsx
 import React, { useState, useMemo, useEffect } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, TextInput, TouchableWithoutFeedback, Keyboard, ActivityIndicator, Image, RefreshControl } from "react-native";
@@ -5,7 +12,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getWishlist, removeFromWishlist } from "../lib/api";
+import { getWishlist, removeFromWishlist } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
 
 export default function Saved() {

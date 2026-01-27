@@ -1,11 +1,29 @@
+/*
+Overview:
+- Tenant screen for viewing application list/statuses.
+- Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
+- Shows applications and related actions; routed via Expo Router.
+*/
+
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView, Image, Alert, Modal, TextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getMyApplications, getAuthToken, API_BASE } from "../lib/api";
+import { getMyApplications, getAuthToken, API_BASE } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
+
+const statusDescriptions = {
+  all: "View all your applications",
+  pending: "Waiting for landlord review",
+  offered: "Landlord offered you a bedspace - accept or reject",
+  accepted: "You accepted the offer - contract signing in progress",
+  paid: "Payment completed - application finalized",
+  rejected: "Application was rejected by landlord",
+  expired: "Offer deadline has passed",
+  cancelled: "You cancelled this application",
+};
 
 export default function Applications() {
   const router = useRouter();
@@ -23,12 +41,27 @@ export default function Applications() {
     fetchApplications();
   }, []);
 
+  // Refresh applications when screen gains focus (e.g., returning from contract signing)
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchApplications();
+    }, [])
+  );
+
   const fetchApplications = async () => {
     try {
       setLoading(true);
       setError(null);
       const res = await getMyApplications();
       const apps = Array.isArray(res?.data) ? res.data : [];
+      console.log("Fetched applications:", JSON.stringify(apps, null, 2));
+      apps.forEach((app) => {
+        console.log(`App ${app.id}:`, {
+          status: app.status,
+          has_contract: app.has_contract,
+          contract_id: app.contract_id,
+        });
+      });
       setApplications(apps);
     } catch (e) {
       console.error("Failed to load applications:", e);
@@ -142,12 +175,8 @@ export default function Applications() {
 
       const data = await response.json();
       
-      // Update local state
-      setApplications(
-        applications.map((app) =>
-          app.id === applicationId ? { ...app, status: "ACCEPTED" } : app
-        )
-      );
+      // Don't update status to ACCEPTED yet - it stays OFFERED until contract is signed
+      // Status will change to ACCEPTED after contract signing
 
       Alert.alert("Success", "Offer accepted! You'll now need to sign a contract.");
       
@@ -222,6 +251,16 @@ export default function Applications() {
     return new Date() > new Date(deadline);
   };
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  };
+
   const formatDateTime = (dateString) => {
     if (!dateString) return "Unknown";
     const date = new Date(dateString);
@@ -270,9 +309,9 @@ export default function Applications() {
         };
       case "accepted":
         return {
-          color: "#10b981",
-          bgColor: "#10b98120",
-          icon: "checkmark-circle-outline",
+          color: "#f59e0b",
+          bgColor: "#f59e0b20",
+          icon: "wallet-outline",
         };
       case "rejected":
         return {
@@ -301,6 +340,7 @@ export default function Applications() {
     const canCancel = item.status?.toLowerCase() === "pending";
     const isCancelled = item.status?.toLowerCase() === "cancelled";
     const isOffered = item.status?.toLowerCase() === "offered";
+    const isAccepted = item.status?.toLowerCase() === "accepted";
     const offerExpired = isOffered && checkOfferExpired(item.accept_deadline);
     const isProcessing = processingId === item.id;
 
@@ -343,15 +383,15 @@ export default function Applications() {
             <View style={[styles.infoBox, { backgroundColor: offerExpired ? "#ef444410" : "#3b82f610", borderColor: offerExpired ? "#ef444440" : "#3b82f640" }]}>
               <Ionicons name={offerExpired ? "alert-circle-outline" : "alarm-outline"} size={16} color={offerExpired ? "#ef4444" : "#3b82f6"} />
               <Text style={[styles.infoText, { color: offerExpired ? "#ef4444" : "#3b82f6" }]}>
-                {offerExpired ? "Offer expired!" : `Accept by: ${new Date(item.accept_deadline).toLocaleDateString()}`}
+                {offerExpired ? "Offer expired!" : `Accept by: ${formatDateShort(item.accept_deadline)}`}
               </Text>
             </View>
           )}
 
-          {item.status?.toLowerCase() === "accepted" && item.has_contract && (
-            <View style={[styles.infoBox, { backgroundColor: "#10b98110", borderColor: "#10b98140" }]}>
-              <Ionicons name="document-text-outline" size={16} color="#10b981" />
-              <Text style={[styles.infoText, { color: "#10b981" }]}>Contract available</Text>
+          {item.status?.toLowerCase() === "accepted" && (
+            <View style={[styles.infoBox, { backgroundColor: "#f59e0b10", borderColor: "#f59e0b40" }]}>
+              <Ionicons name="wallet-outline" size={16} color="#f59e0b" />
+              <Text style={[styles.infoText, { color: "#f59e0b" }]}>Payment Required - Complete payment to secure your room</Text>
             </View>
           )}
 
@@ -359,7 +399,7 @@ export default function Applications() {
             <View style={styles.detailRow}>
               <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
               <Text style={[styles.detailText, { color: colors.textMuted }]}>
-                Processed: {new Date(item.processed_at).toLocaleDateString()}
+                Processed: {formatDateShort(item.processed_at)}
               </Text>
             </View>
           )}
@@ -377,7 +417,7 @@ export default function Applications() {
                 {isOffered && !offerExpired ? (
                   <View style={{ flexDirection: "row", gap: 8, flex: 1 }}>
                     <TouchableOpacity
-                      style={[styles.acceptButton, { backgroundColor: "#10b981", flex: 1 }]}
+                      style={[styles.acceptButton, { backgroundColor: colors.primary, flex: 1 }]}
                       onPress={() => acceptOffer(item.id)}
                       disabled={isProcessing}
                     >
@@ -405,6 +445,21 @@ export default function Applications() {
                       )}
                     </TouchableOpacity>
                   </View>
+                ) : isAccepted ? (
+                  <TouchableOpacity
+                    style={[styles.paymentButton, { backgroundColor: "#f59e0b", flex: 1 }]}
+                    onPress={() => {
+                      router.push({
+                        pathname: "/(tenant)/Payment",
+                        params: {
+                          applicationId: item.id.toString(),
+                        },
+                      });
+                    }}
+                  >
+                    <Ionicons name="card-outline" size={16} color="#fff" />
+                    <Text style={styles.paymentButtonText}>Make Payment</Text>
+                  </TouchableOpacity>
                 ) : (
                   <>
                     <TouchableOpacity
@@ -466,7 +521,7 @@ export default function Applications() {
         contentContainerStyle={styles.filterContainer}
         style={styles.filterScrollView}
       >
-        {["all", "pending", "offered", "accepted", "rejected", "cancelled"].map((status) => (
+        {["all", "pending", "offered", "accepted", "paid", "rejected", "expired", "cancelled"].map((status) => (
           <TouchableOpacity
             key={status}
             style={[
@@ -487,6 +542,14 @@ export default function Applications() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+
+      {/* Status Description */}
+      <View style={[styles.descriptionBox, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
+        <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
+        <Text style={[styles.descriptionText, { color: colors.textDark }]}>
+          {statusDescriptions[filterStatus]}
+        </Text>
+      </View>
 
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -634,6 +697,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
   },
+  descriptionBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 8,
+  },
+  descriptionText: {
+    fontSize: 13,
+    fontWeight: "500",
+    flex: 1,
+  },
   listContainer: {
     paddingHorizontal: 16,
     paddingTop: 4,
@@ -773,6 +852,20 @@ const styles = StyleSheet.create({
   },
   rejectButtonText: {
     color: "#ef4444",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  paymentButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    gap: 8,
+  },
+  paymentButtonText: {
+    color: "#fff",
     fontSize: 14,
     fontWeight: "600",
   },

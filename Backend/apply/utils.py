@@ -12,8 +12,8 @@ def render_contract_html(contract, show_landlord_signature=True, show_applicant_
     Render contract HTML for MVP - no room assignment shown.
     Room placement handled manually by caretaker.
     """
-    applicant = contract.applicant
-    block = contract.hostel_block
+    applicant = contract.application.applicant
+    block = contract.application.block
     landlord = block.landlord if block else None
     
     landlord_signature_url = ""
@@ -26,11 +26,14 @@ def render_contract_html(contract, show_landlord_signature=True, show_applicant_
         except (ValueError, AttributeError):
             landlord_signature_url = ""
     
-    if show_applicant_signature and contract.applicant_signature:
+    if show_applicant_signature and contract.signature_image:
         try:
-            applicant_signature_url = contract.applicant_signature.url
+            applicant_signature_url = contract.signature_image.url
         except (ValueError, AttributeError):
             applicant_signature_url = ""
+    
+    # Calculate rent amount from bedspace price and stay duration
+    rent_amount = float(block.bedspace_price) * (contract.stay_duration_months or 0) if block else 0
     
     html = f"""
     <html>
@@ -41,7 +44,8 @@ def render_contract_html(contract, show_landlord_signature=True, show_applicant_
         <h2>Hostel Information</h2>
         <p><strong>Hostel Name:</strong> {block.name if block else 'N/A'}</p>
         <p><strong>Location:</strong> {block.location if block else 'N/A'}</p>
-        <p><strong>Rent Amount:</strong> K{contract.rent_amount}</p>
+        <p><strong>Bedspace Price (per month):</strong> K{block.bedspace_price if block else 0}</p>
+        <p><strong>Total Rent Amount:</strong> K{rent_amount:.2f}</p>
         <p><em>Note: Room assignment will be provided by the caretaker upon arrival.</em></p>
         
         <h2>Tenant Information</h2>
@@ -49,10 +53,13 @@ def render_contract_html(contract, show_landlord_signature=True, show_applicant_
         <p><strong>Email:</strong> {applicant.email}</p>
         <p><strong>Phone:</strong> {applicant.phone or 'N/A'}</p>
         <p><strong>NRC Number:</strong> {applicant.nrc_number or 'N/A'}</p>
+        <p><strong>University:</strong> {applicant.university or 'N/A'}</p>
+        <p><strong>Program:</strong> {applicant.study_program or 'N/A'}</p>
         
         <h2>Contract Period</h2>
-        <p><strong>Start Date:</strong> {contract.effective_start_date or 'TBD'}</p>
-        <p><strong>End Date:</strong> {contract.effective_end_date or 'TBD'}</p>
+        <p><strong>Start Date:</strong> {contract.start_date.strftime("%B %d, %Y") if contract.start_date else 'TBD'}</p>
+        <p><strong>End Date:</strong> {contract.end_date.strftime("%B %d, %Y") if contract.end_date else 'TBD'}</p>
+        <p><strong>Duration:</strong> {contract.stay_duration_months or 'N/A'} month(s)</p>
         
         <h2>Caretaker Contact</h2>
         <p><strong>Name:</strong> {block.caretaker_name or 'N/A'}</p>
@@ -79,40 +86,6 @@ def render_contract_html(contract, show_landlord_signature=True, show_applicant_
     </html>
     """
     return html
-    # Get the landlord signature field
-    landlord_signature_url = ""
-    # landlord signature lives on the User model now
-    if landlord and show_landlord_signature and getattr(landlord, 'landlord_signature', None):
-        try:
-            landlord_signature_url = landlord.landlord_signature.url
-        except (ValueError, AttributeError):
-            landlord_signature_url = ""
-    ctx = {
-        "applicant_name": contract.applicant_name or "",
-        "applicant_email": application.applicant.email if application else "",
-        "landlord_name": landlord.name if landlord else "Hostel Management",
-        "block_name": block.name if block else "N/A",
-        "block_address": block.location if block else "N/A",  # Using 'location' from your model
-        "start_date": contract.start_date.strftime("%B %d, %Y") if contract.start_date else "N/A",
-        "end_date": contract.end_date.strftime("%B %d, %Y") if contract.end_date else "N/A",
-        "stay_duration_months": contract.stay_duration_months or "N/A",
-        "room_number": f"Room {room.room_number}" if room else "To be assigned",
-        "payment_deadline": contract.payment_deadline.strftime("%B %d, %Y") if contract.payment_deadline else "N/A",
-        
-        # Block-specific rules from HostelBlock
-        "rules": block.rules if (block and block.rules) else "No specific rules provided.",
-        
-        # Signatures - landlord signature only shown if show_landlord_signature=True
-        "show_landlord_signature": show_landlord_signature,
-        "landlord_signature_url": landlord_signature_url,
-        "applicant_signature_url": contract.signature_image.url if contract.signature_image else "",
-        
-        "signed_at": contract.signed_at.strftime("%B %d, %Y at %I:%M %p") if contract.signed_at else "",
-        "contract_date": timezone.now().strftime("%B %d, %Y"),
-    }
-    
-    tpl = Template(template_string)
-    return tpl.render(Context(ctx))
 
 
 def html_to_pdf_and_attach(
