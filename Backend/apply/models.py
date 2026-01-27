@@ -22,7 +22,7 @@ STATUS_CANCELLED = "CANCELLED"
 
 STATUS_CHOICES = [
     (STATUS_PENDING, "Pending"),
-    (STATUS_ACCEPTED, "Accepted (signed)"),
+    (STATUS_ACCEPTED, "Awaiting Payment"),
     (STATUS_REJECTED, "Rejected"),
     (STATUS_OFFERED, "Offered"),
     (STATUS_PAID, "Paid"),
@@ -88,6 +88,7 @@ class Application(models.Model):
     def accept(self, by_user):
         """
         Applicant accepts the offer (triggers contract creation flow).
+        Status remains OFFERED until contract is signed.
         """
         if self.applicant_id != by_user.pk:
             raise ValidationError("Only the applicant can accept the offer.")
@@ -102,10 +103,8 @@ class Application(models.Model):
                     self.save(update_fields=["status", "processed_at"])
                 raise ValidationError("Offer has expired.")
         
-        with transaction.atomic():
-            self.status = STATUS_ACCEPTED
-            self.processed_at = timezone.now()
-            self.save(update_fields=["status", "processed_at"])
+        # Don't change status here - it will be changed to ACCEPTED after contract is signed
+        # Status remains OFFERED to indicate "offer accepted, awaiting contract signature"
         return self
     
     def reject(self, by_user, reason=None):

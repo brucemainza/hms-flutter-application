@@ -7,14 +7,16 @@ Overview:
 
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Image, TextInput } from "react-native";
-import * as FileSystem from "expo-file-system";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getAuthToken, API_BASE } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
+import SignatureCanvas from 'react-native-signature-canvas';
 
 export default function ContractSign() {
   const router = useRouter();
@@ -29,9 +31,15 @@ export default function ContractSign() {
     start_date: "",
     end_date: "",
   });
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
+  const [stayMonths, setStayMonths] = useState(null);
   const [signature, setSignature] = useState(null);
+  const [showSignatureCanvas, setShowSignatureCanvas] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const signatureCanvasRef = useRef(null);
+  const signatureRef = useRef(null);
 
   useEffect(() => {
     fetchOrCreateContract();
@@ -64,10 +72,19 @@ export default function ContractSign() {
 
       const contractData = await response.json();
       setContract(contractData);
+
+      // seed dates from contract if present
+      const seededStart = contractData.start_date ? new Date(contractData.start_date) : null;
+      const seededEnd = contractData.end_date ? new Date(contractData.end_date) : null;
+      setStartDate(seededStart);
+      setEndDate(seededEnd);
       setFormData({
         start_date: contractData.start_date || "",
         end_date: contractData.end_date || "",
       });
+      if (seededStart && seededEnd) {
+        setStayMonths(calculateMonths(seededStart, seededEnd));
+      }
     } catch (e) {
       console.error("Failed to fetch contract:", e);
       Alert.alert("Error", "Failed to load contract");
@@ -77,20 +94,106 @@ export default function ContractSign() {
     }
   };
 
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const formatDate = (date) => {
+    if (!date) return "";
+    const year = date.getFullYear();
+    const month = `${date.getMonth() + 1}`.padStart(2, "0");
+    const day = `${date.getDate()}`.padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const normalizeDate = (date) => {
+    if (!date) return null;
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  const addDays = (date, days) => {
+    const base = normalizeDate(date) || new Date();
+    const result = new Date(base);
+    result.setDate(result.getDate() + days);
+    return result;
+  };
+
+  const handleDateChange = (field, event, selectedDate) => {
+    if (event.type === "dismissed") {
+      field === "start" ? setShowStartPicker(false) : setShowEndPicker(false);
+      return;
+    }
+
+    const today = normalizeDate(new Date());
+    const currentDate = normalizeDate(selectedDate || new Date());
+    if (!currentDate) return;
+
+    if (field === "start") {
+      if (currentDate < today) {
+        Alert.alert("Invalid date", "Start date cannot be in the past.");
+        setShowStartPicker(false);
+        return;
+      }
+
+      setShowStartPicker(false);
+      setStartDate(currentDate);
+      setFormData((prev) => ({ ...prev, start_date: formatDate(currentDate) }));
+      if (endDate) {
+        setStayMonths(calculateMonths(currentDate, endDate));
+      }
+    } else {
+      const base = startDate ? normalizeDate(startDate) : today;
+      const minEnd = addDays(base, 30);
+      if (currentDate < minEnd) {
+        Alert.alert("Invalid date", "End date must be at least 30 days after the start date.");
+        setShowEndPicker(false);
+        return;
+      }
+
+      setShowEndPicker(false);
+      setEndDate(currentDate);
+      setFormData((prev) => ({ ...prev, end_date: formatDate(currentDate) }));
+      if (startDate) {
+        setStayMonths(calculateMonths(startDate, currentDate));
+      }
+    }
+  };
+
+  const calculateMonths = (start, end) => {
+    if (!start || !end) return null;
+    const msInDay = 1000 * 60 * 60 * 24;
+    const startCopy = new Date(start);
+    const endCopy = new Date(end);
+    startCopy.setHours(0, 0, 0, 0);
+    endCopy.setHours(0, 0, 0, 0);
+    const diffDays = Math.max(0, (endCopy - startCopy) / msInDay);
+    return Math.max(1, Math.ceil(diffDays / 30));
   };
 
   const saveFormData = async () => {
     if (!formData.start_date || !formData.end_date) {
-      Alert.alert("Validation", "Please fill in start and end dates");
+      Alert.alert("Validation", "Please select start and end dates");
       return;
     }
 
-    // Calculate stay duration
-    const start = new Date(formData.start_date);
-    const end = new Date(formData.end_date);
-    const months = Math.ceil((end - start) / (1000 * 60 * 60 * 24 * 30));
+    const today = normalizeDate(new Date());
+    const start = normalizeDate(startDate);
+    const end = normalizeDate(endDate);
+    if (!start || !end) {
+      Alert.alert("Validation", "Please select valid dates");
+      return;
+    }
+
+    if (start < today) {
+      Alert.alert("Validation", "Start date cannot be in the past.");
+      return;
+    }
+
+    const minEnd = addDays(start, 30);
+    if (end < minEnd) {
+      Alert.alert("Validation", "End date must be at least 30 days after the start date.");
+      return;
+    }
+
+    const months = stayMonths || calculateMonths(start, end);
 
     try {
       const baseUrl = API_BASE || "http://localhost:8000";
@@ -110,12 +213,25 @@ export default function ContractSign() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        Alert.alert("Error", error.detail || "Failed to save form data");
+        const contentType = response.headers.get("content-type") || "";
+        let message = "Failed to save form data";
+        try {
+          if (contentType.includes("application/json")) {
+            const error = await response.json();
+            message = error.detail || JSON.stringify(error);
+          } else {
+            const text = await response.text();
+            message = text || message;
+          }
+        } catch (parseErr) {
+          message = `${message} (status ${response.status})`;
+        }
+        Alert.alert("Error", `${message}\n(status ${response.status})`);
         return;
       }
 
       const updatedContract = await response.json();
+      setStayMonths(months);
       setContract(updatedContract.contract || updatedContract);
       setStep(3); // Move to signing step
     } catch (e) {
@@ -124,59 +240,15 @@ export default function ContractSign() {
     }
   };
 
-  const handleSignature = () => {
-    Alert.alert("Signature Required", "How would you like to provide your signature?", [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Upload Image",
-        onPress: pickSignatureImage,
-      },
-      {
-        text: "Type Name",
-        onPress: () => {
-          Alert.prompt(
-            "Enter your signature",
-            "Type your full name as your signature",
-            [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Confirm",
-                onPress: (text) => {
-                  if (text) {
-                    setSignature({ type: "text", data: text });
-                  }
-                },
-              },
-            ],
-            "plain-text"
-          );
-        },
-      },
-    ]);
+  const handleSignatureDraw = (signatureBase64) => {
+    setSignature({ type: "image", uri: signatureBase64, data: signatureBase64 });
+    setShowSignatureCanvas(false);
   };
 
-  const pickSignatureImage = async () => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets && result.assets[0]) {
-        const asset = result.assets[0];
-        // Read file as base64
-        const base64 = await FileSystem.readAsStringAsync(asset.uri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-        setSignature({ type: "image", data: base64, uri: asset.uri });
-      }
-    } catch (e) {
-      console.error("Failed to pick signature image:", e);
-      Alert.alert("Error", "Failed to pick image");
+  const clearSignature = () => {
+    setSignature(null);
+    if (signatureRef.current) {
+      signatureRef.current.clearSignature();
     }
   };
 
@@ -193,23 +265,22 @@ export default function ContractSign() {
 
       const formData = new FormData();
 
-      if (signature.type === "image") {
-        // Upload image file
-        formData.append("signature_image", {
-          uri: signature.uri,
-          type: "image/jpeg",
-          name: "signature.jpg",
-        });
-      } else {
-        // Create a text file for text signatures
-        const textUri = FileSystem.documentDirectory + "signature.txt";
-        await FileSystem.writeAsStringAsync(textUri, signature.data);
-        formData.append("signature_image", {
-          uri: textUri,
-          type: "text/plain",
-          name: "signature.txt",
-        });
-      }
+      // Signature canvas returns base64 string with data:image/png;base64, prefix
+      const base64Data = signature.uri.replace(/^data:image\/\w+;base64,/, '');
+      const filename = `signature_${Date.now()}.png`;
+      const fileUri = `${FileSystem.documentDirectory}${filename}`;
+      
+      // Write base64 to file
+      await FileSystem.writeAsStringAsync(fileUri, base64Data, {
+        // Some environments don't expose EncodingType.Base64; the literal works universally
+        encoding: "base64",
+      });
+
+      formData.append("signature_image", {
+        uri: fileUri,
+        type: "image/png",
+        name: filename,
+      });
 
       const response = await fetch(`${baseUrl}/apply/contracts/${contract.id}/finalize/`, {
         method: "POST",
@@ -219,9 +290,15 @@ export default function ContractSign() {
         body: formData,
       });
 
+      const contentType = response.headers.get("content-type") || "";
       if (!response.ok) {
-        const error = await response.json();
-        Alert.alert("Error", error.detail || "Failed to finalize contract");
+        if (contentType.includes("application/json")) {
+          const error = await response.json();
+          Alert.alert("Error", error.detail || JSON.stringify(error));
+        } else {
+          const errorText = await response.text();
+          Alert.alert("Error", `Request failed (${response.status}). ${errorText.slice(0, 300)}`);
+        }
         setSubmitting(false);
         return;
       }
@@ -269,9 +346,12 @@ export default function ContractSign() {
     );
   }
 
+  const pricePerMonth = Number(contract.application?.block?.bedspace_price || 0);
+  const totalAmount = stayMonths && pricePerMonth ? (pricePerMonth * stayMonths).toFixed(2) : null;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={colors.textDark} />
         </TouchableOpacity>
@@ -279,7 +359,11 @@ export default function ContractSign() {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={!showSignatureCanvas}
+      >
         {/* Step Indicator */}
         <View style={styles.stepIndicator}>
           {[1, 2, 3].map((stepNum) => (
@@ -345,7 +429,21 @@ export default function ContractSign() {
               <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Phone Number</Text>
                 <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                  {contract.application?.applicant?.phone_number || "N/A"}
+                  {contract.application?.applicant?.phone || "N/A"}
+                </Text>
+              </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>University</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.applicant?.university || "N/A"}
+                </Text>
+              </View>
+
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Program</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {contract.application?.applicant?.study_program || "N/A"}
                 </Text>
               </View>
 
@@ -386,7 +484,7 @@ export default function ContractSign() {
               <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Caretaker Contact</Text>
                 <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                  {contract.application?.block?.caretaker_number || "N/A"}
+                  {contract.application?.block?.caretaker_number || contract.application?.block?.caretaker_phone || "N/A"}
                 </Text>
               </View>
 
@@ -394,18 +492,34 @@ export default function ContractSign() {
               {contract.application?.block?.hostel_terms && (
                 <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
                   <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Hostel Terms</Text>
-                  <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                    {contract.application?.block?.hostel_terms}
-                  </Text>
+                  <View style={{ marginTop: 8 }}>
+                    {contract.application.block.hostel_terms
+                      .replace(/[\[\]"]/g, '')
+                      .split(/[\n,;]+/)
+                      .filter(t => t.trim())
+                      .map((term, index) => (
+                        <Text key={index} style={[styles.listItem, { color: colors.textDark }]}>
+                          {index + 1}. {term.trim()}
+                        </Text>
+                      ))}
+                  </View>
                 </View>
               )}
 
-              {contract.application?.block?.hostel_rules && (
+              {contract.application?.block?.rules && (
                 <View style={styles.infoGroup}>
                   <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Hostel Rules</Text>
-                  <Text style={[styles.infoValue, { color: colors.textDark }]}>
-                    {contract.application?.block?.hostel_rules}
-                  </Text>
+                  <View style={{ marginTop: 8 }}>
+                    {contract.application.block.rules
+                      .replace(/[\[\]"]/g, '')
+                      .split(/[\n,;]+/)
+                      .filter(r => r.trim())
+                      .map((rule, index) => (
+                        <Text key={index} style={[styles.listItem, { color: colors.textDark }]}>
+                          {index + 1}. {rule.trim()}
+                        </Text>
+                      ))}
+                  </View>
                 </View>
               )}
 
@@ -431,39 +545,48 @@ export default function ContractSign() {
 
               <View style={styles.formGroup}>
                 <Text style={[styles.label, { color: colors.textDark }]}>Start Date (Check-in) *</Text>
-                <TextInput
+                <TouchableOpacity
                   style={[
-                    styles.input,
+                    styles.datePickerButton,
                     {
                       backgroundColor: colors.inputBackground,
-                      color: colors.textDark,
                       borderColor: colors.border,
                     },
                   ]}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={colors.textMuted}
-                  value={formData.start_date}
-                  onChangeText={(text) => handleInputChange("start_date", text)}
-                />
+                  onPress={() => setShowStartPicker(true)}
+                >
+                  <Text style={[styles.datePickerText, { color: formData.start_date ? colors.textDark : colors.textMuted }]}>
+                    {formData.start_date || "Select start date"}
+                  </Text>
+                  <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
+                </TouchableOpacity>
               </View>
 
               <View style={styles.formGroup}>
                 <Text style={[styles.label, { color: colors.textDark }]}>End Date (Check-out) *</Text>
-                <TextInput
+                <TouchableOpacity
                   style={[
-                    styles.input,
+                    styles.datePickerButton,
                     {
                       backgroundColor: colors.inputBackground,
-                      color: colors.textDark,
                       borderColor: colors.border,
                     },
                   ]}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={colors.textMuted}
-                  value={formData.end_date}
-                  onChangeText={(text) => handleInputChange("end_date", text)}
-                />
+                  onPress={() => setShowEndPicker(true)}
+                >
+                  <Text style={[styles.datePickerText, { color: formData.end_date ? colors.textDark : colors.textMuted }]}>
+                    {formData.end_date || "Select end date"}
+                  </Text>
+                  <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
+                </TouchableOpacity>
               </View>
+
+              {stayMonths && (
+                <View style={[styles.infoGroup, { borderBottomColor: colors.border, borderBottomWidth: 0 }]}> 
+                  <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Stay Duration</Text>
+                  <Text style={[styles.infoValue, { color: colors.textDark }]}>{stayMonths} month{stayMonths > 1 ? "s" : ""}</Text>
+                </View>
+              )}
 
               <TouchableOpacity
                 style={[styles.proceedButton, { backgroundColor: colors.primary }]}
@@ -480,37 +603,107 @@ export default function ContractSign() {
         {step === 3 && (
           <View style={styles.stepContent}>
             <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Sign Contract</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Summary</Text>
 
-              <View style={[styles.signatureBox, { borderColor: colors.border }]}>
-                {signature ? (
-                  <View style={styles.signatureDisplay}>
-                    {signature.type === "image" ? (
-                      <Image
-                        source={{ uri: signature.uri }}
-                        style={styles.signatureImage}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <Text style={[styles.signatureText, { color: colors.primary }]}>
-                        {signature.data}
-                      </Text>
-                    )}
-                  </View>
-                ) : (
-                  <Text style={[styles.signaturePlaceholder, { color: colors.textMuted }]}>
-                    Your signature will appear here
-                  </Text>
-                )}
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Total Months</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {stayMonths || "Select dates to calculate"}
+                </Text>
               </View>
 
-              <TouchableOpacity
-                style={[styles.signButton, { borderColor: colors.primary }]}
-                onPress={handleSignature}
-              >
-                <Ionicons name="pencil-outline" size={16} color={colors.primary} />
-                <Text style={[styles.signButtonText, { color: colors.primary }]}>Add Signature</Text>
-              </TouchableOpacity>
+              <View style={[styles.infoGroup, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Bedspace Price per Month</Text>
+                <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                  {pricePerMonth ? `ZMW ${pricePerMonth}` : "N/A"}
+                </Text>
+              </View>
+
+              {contract.application?.block?.bedspace_price && (
+                <View style={[styles.infoGroup, { borderBottomColor: colors.border, borderBottomWidth: 0 }]}>
+                  <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Estimated Total</Text>
+                  <Text style={[styles.infoValue, { color: colors.textDark }]}>
+                    {totalAmount && stayMonths ? `ZMW ${totalAmount}` : "Select dates"}
+                  </Text>
+                </View>
+              )}
+
+              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Sign Contract</Text>
+              <Text style={[styles.helpText, { color: colors.textMuted, marginBottom: 12 }]}>
+                Your signature will be used to finalize this contract
+              </Text>
+
+              {!showSignatureCanvas && !signature ? (
+                <TouchableOpacity
+                  style={[styles.signaturePlaceholder, { backgroundColor: colors.inputBackground }]}
+                  onPress={() => setShowSignatureCanvas(true)}
+                >
+                  <MaterialIcons name="draw" size={36} color={colors.textMuted} />
+                  <Text style={[styles.placeholderText, { color: colors.textMuted }]}>
+                    Tap to draw your signature
+                  </Text>
+                  <Text style={[styles.uploadSubtext, { color: colors.textMuted }]}>
+                    Draw your signature in the white area
+                  </Text>
+                </TouchableOpacity>
+              ) : showSignatureCanvas ? (
+                <View style={styles.signatureCanvasContainer}>
+                  <SignatureCanvas
+                    ref={signatureRef}
+                    onOK={handleSignatureDraw}
+                    onClear={() => setSignature(null)}
+                    descriptionText="Sign above"
+                    clearText="Clear"
+                    confirmText="Save"
+                    webStyle={`.m-signature-pad--footer {display: none; margin: 0px;}`}
+                    style={styles.signatureCanvas}
+                    backgroundColor={colors.inputBackground}
+                    penColor={colors.textDark}
+                  />
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", padding: 12 }}>
+                    <TouchableOpacity
+                      style={styles.signatureActionButton}
+                      onPress={() => {
+                        if (signatureRef.current) signatureRef.current.clearSignature();
+                        setSignature(null);
+                      }}
+                    >
+                      <MaterialIcons name="delete" size={18} color="#ef4444" />
+                      <Text style={[styles.signatureActionText, { color: "#ef4444" }]}>Clear</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.signatureActionButton}
+                      onPress={() => {
+                        if (signatureRef.current) signatureRef.current.readSignature();
+                      }}
+                    >
+                      <MaterialIcons name="check-circle" size={18} color={colors.primary} />
+                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Save</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.signatureActionButton}
+                      onPress={() => setShowSignatureCanvas(false)}
+                    >
+                      <MaterialIcons name="close" size={18} color={colors.textDark} />
+                      <Text style={[styles.signatureActionText, { color: colors.textDark }]}>Cancel</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.signaturePreviewContainer}>
+                  <Image source={{ uri: signature.uri }} style={styles.signaturePreview} resizeMode="contain" />
+                  <View style={styles.signatureActions}>
+                    <TouchableOpacity style={styles.signatureActionButton} onPress={() => setShowSignatureCanvas(true)}>
+                      <MaterialIcons name="edit" size={18} color={colors.primary} />
+                      <Text style={[styles.signatureActionText, { color: colors.primary }]}>Redraw</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.signatureActionButton} onPress={clearSignature}>
+                      <MaterialIcons name="delete" size={18} color="#ef4444" />
+                      <Text style={[styles.signatureActionText, { color: "#ef4444" }]}>Clear</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
 
               <Text style={[styles.agreementText, { color: colors.textMuted }]}>
                 By signing, you agree to all terms and conditions outlined in this contract. You will be required to
@@ -535,6 +728,26 @@ export default function ContractSign() {
           </View>
         )}
       </ScrollView>
+
+      {showStartPicker && (
+        <DateTimePicker
+          value={startDate || new Date()}
+          mode="date"
+          display="calendar"
+          minimumDate={new Date()}
+          onChange={(event, date) => handleDateChange("start", event, date)}
+        />
+      )}
+
+      {showEndPicker && (
+        <DateTimePicker
+          value={endDate || new Date()}
+          mode="date"
+          display="calendar"
+          minimumDate={addDays(startDate || new Date(), 30)}
+          onChange={(event, date) => handleDateChange("end", event, date)}
+        />
+      )}
 
       <BottomNav />
     </View>
@@ -641,6 +854,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
   },
+  datePickerButton: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  datePickerText: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
   signatureBox: {
     borderWidth: 2,
     borderStyle: "dashed",
@@ -727,5 +953,72 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
     fontWeight: "600",
+  },
+  listItem: {
+    fontSize: 14,
+    lineHeight: 22,
+    marginBottom: 6,
+    paddingLeft: 4,
+  },
+  signatureCanvasContainer: {
+    marginVertical: 16,
+    borderRadius: 8,
+    overflow: "hidden",
+    backgroundColor: "#fff",
+  },
+  signatureCanvas: {
+    width: "100%",
+    height: 250,
+  },
+  signatureActions: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    marginTop: 8,
+  },
+  signatureActionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 8,
+  },
+  signatureActionText: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginLeft: 4,
+  },
+  signaturePlaceholder: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: "#ccc",
+    borderRadius: 8,
+    padding: 40,
+    minHeight: 150,
+    justifyContent: "center",
+    alignItems: "center",
+    marginVertical: 16,
+  },
+  signaturePreviewContainer: {
+    marginVertical: 16,
+  },
+  signaturePreview: {
+    width: "100%",
+    height: 120,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    backgroundColor: "#f9fafb",
+  },
+  placeholderText: {
+    fontSize: 14,
+    marginTop: 12,
+    fontWeight: "600",
+  },
+  uploadSubtext: {
+    fontSize: 12,
+    marginTop: 4,
+    textAlign: "center",
+  },
+  helpText: {
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

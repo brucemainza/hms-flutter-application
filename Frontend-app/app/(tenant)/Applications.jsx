@@ -7,7 +7,7 @@ Overview:
 
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView, Image, Alert, Modal, TextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -40,6 +40,13 @@ export default function Applications() {
   useEffect(() => {
     fetchApplications();
   }, []);
+
+  // Refresh applications when screen gains focus (e.g., returning from contract signing)
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchApplications();
+    }, [])
+  );
 
   const fetchApplications = async () => {
     try {
@@ -168,12 +175,8 @@ export default function Applications() {
 
       const data = await response.json();
       
-      // Update local state
-      setApplications(
-        applications.map((app) =>
-          app.id === applicationId ? { ...app, status: "ACCEPTED" } : app
-        )
-      );
+      // Don't update status to ACCEPTED yet - it stays OFFERED until contract is signed
+      // Status will change to ACCEPTED after contract signing
 
       Alert.alert("Success", "Offer accepted! You'll now need to sign a contract.");
       
@@ -248,6 +251,16 @@ export default function Applications() {
     return new Date() > new Date(deadline);
   };
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  };
+
   const formatDateTime = (dateString) => {
     if (!dateString) return "Unknown";
     const date = new Date(dateString);
@@ -296,9 +309,9 @@ export default function Applications() {
         };
       case "accepted":
         return {
-          color: "#10b981",
-          bgColor: "#10b98120",
-          icon: "checkmark-circle-outline",
+          color: "#f59e0b",
+          bgColor: "#f59e0b20",
+          icon: "wallet-outline",
         };
       case "rejected":
         return {
@@ -327,6 +340,7 @@ export default function Applications() {
     const canCancel = item.status?.toLowerCase() === "pending";
     const isCancelled = item.status?.toLowerCase() === "cancelled";
     const isOffered = item.status?.toLowerCase() === "offered";
+    const isAccepted = item.status?.toLowerCase() === "accepted";
     const offerExpired = isOffered && checkOfferExpired(item.accept_deadline);
     const isProcessing = processingId === item.id;
 
@@ -369,36 +383,23 @@ export default function Applications() {
             <View style={[styles.infoBox, { backgroundColor: offerExpired ? "#ef444410" : "#3b82f610", borderColor: offerExpired ? "#ef444440" : "#3b82f640" }]}>
               <Ionicons name={offerExpired ? "alert-circle-outline" : "alarm-outline"} size={16} color={offerExpired ? "#ef4444" : "#3b82f6"} />
               <Text style={[styles.infoText, { color: offerExpired ? "#ef4444" : "#3b82f6" }]}>
-                {offerExpired ? "Offer expired!" : `Accept by: ${new Date(item.accept_deadline).toLocaleDateString()}`}
+                {offerExpired ? "Offer expired!" : `Accept by: ${formatDateShort(item.accept_deadline)}`}
               </Text>
             </View>
           )}
 
-          {item.status?.toLowerCase() === "accepted" && item.has_contract && (
-            <TouchableOpacity 
-              onPress={() => {
-                if (item.contract_id) {
-                  router.push({
-                    pathname: "/(tenant)/ContractSign",
-                    params: { 
-                      applicationId: item.id.toString(),
-                      contractId: item.contract_id.toString()
-                    }
-                  });
-                }
-              }}
-              style={[styles.infoBox, { backgroundColor: "#10b98110", borderColor: "#10b98140" }]}
-            >
-              <Ionicons name="document-text-outline" size={16} color="#10b981" />
-              <Text style={[styles.infoText, { color: "#10b981" }]}>Contract available - Tap to sign</Text>
-            </TouchableOpacity>
+          {item.status?.toLowerCase() === "accepted" && (
+            <View style={[styles.infoBox, { backgroundColor: "#f59e0b10", borderColor: "#f59e0b40" }]}>
+              <Ionicons name="wallet-outline" size={16} color="#f59e0b" />
+              <Text style={[styles.infoText, { color: "#f59e0b" }]}>Payment Required - Complete payment to secure your room</Text>
+            </View>
           )}
 
           {item.processed_at && (
             <View style={styles.detailRow}>
               <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
               <Text style={[styles.detailText, { color: colors.textMuted }]}>
-                Processed: {new Date(item.processed_at).toLocaleDateString()}
+                Processed: {formatDateShort(item.processed_at)}
               </Text>
             </View>
           )}
@@ -416,7 +417,7 @@ export default function Applications() {
                 {isOffered && !offerExpired ? (
                   <View style={{ flexDirection: "row", gap: 8, flex: 1 }}>
                     <TouchableOpacity
-                      style={[styles.acceptButton, { backgroundColor: "#10b981", flex: 1 }]}
+                      style={[styles.acceptButton, { backgroundColor: colors.primary, flex: 1 }]}
                       onPress={() => acceptOffer(item.id)}
                       disabled={isProcessing}
                     >
@@ -444,6 +445,21 @@ export default function Applications() {
                       )}
                     </TouchableOpacity>
                   </View>
+                ) : isAccepted ? (
+                  <TouchableOpacity
+                    style={[styles.paymentButton, { backgroundColor: "#f59e0b", flex: 1 }]}
+                    onPress={() => {
+                      router.push({
+                        pathname: "/(tenant)/Payment",
+                        params: {
+                          applicationId: item.id.toString(),
+                        },
+                      });
+                    }}
+                  >
+                    <Ionicons name="card-outline" size={16} color="#fff" />
+                    <Text style={styles.paymentButtonText}>Make Payment</Text>
+                  </TouchableOpacity>
                 ) : (
                   <>
                     <TouchableOpacity
@@ -836,6 +852,20 @@ const styles = StyleSheet.create({
   },
   rejectButtonText: {
     color: "#ef4444",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  paymentButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    gap: 8,
+  },
+  paymentButtonText: {
+    color: "#fff",
     fontSize: 14,
     fontWeight: "600",
   },

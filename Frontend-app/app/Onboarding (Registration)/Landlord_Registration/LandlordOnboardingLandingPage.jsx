@@ -11,6 +11,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-nati
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
 
 export default function LandlordOnboardingLandingPage() {
   const router = useRouter();
@@ -19,8 +20,9 @@ export default function LandlordOnboardingLandingPage() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.container}>
-      
+    <View style={styles.page}>
+      <HeaderBack onPress={() => router.back()} />
+      <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Ionicons name="business-outline" size={64} color={colors.primary} />
@@ -62,7 +64,8 @@ export default function LandlordOnboardingLandingPage() {
           <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -74,8 +77,9 @@ function createStyles(colors) {
     },
     container: {
       flexGrow: 1,
-      justifyContent: "center",
-      padding: 24,
+      justifyContent: "flex-start",
+      paddingHorizontal: 24,
+      paddingVertical: 80,
     },
     content: {
       alignItems: "center",

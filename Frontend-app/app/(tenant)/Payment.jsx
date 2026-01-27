@@ -1,4 +1,4 @@
-/*
+﻿/*
 Overview:
 - Tenant screen for making or reviewing payments.
 - Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
@@ -6,7 +6,7 @@ Overview:
 */
 
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Image } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,6 +25,7 @@ export default function Payment() {
   const [application, setApplication] = useState(null);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(null);
+  const [paymentPlan, setPaymentPlan] = useState("full"); // "monthly" or "full"
 
   useEffect(() => {
     fetchPaymentDetails();
@@ -41,12 +42,23 @@ export default function Payment() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      console.log("Contract fetch status", contractRes.status);
+
       if (contractRes.ok) {
         const contractData = await contractRes.json();
+        console.log("Contract payload", {
+          bedspace_price: contractData?.application?.block?.bedspace_price,
+          stay_duration_months: contractData?.stay_duration_months,
+          payment_deadline: contractData?.payment_deadline,
+          payment_made: contractData?.payment_made,
+        });
         setContract(contractData);
+      } else {
+        const errorText = await contractRes.text();
+        console.log("Contract fetch failed", contractRes.status, errorText?.slice(0, 300));
       }
 
-      // Fetch application details for bedspace and other info
+      // Fetch application details
       const appRes = await fetch(`${baseUrl}/apply/my-applications/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -57,8 +69,16 @@ export default function Payment() {
           ? applicationsData.find((a) => a.id === parseInt(applicationId))
           : null;
         if (app) {
+          console.log("Selected application payload", {
+            id: app.id,
+            bedspace_price: app?.bedspace_price,
+            block: app?.block,
+          });
           setApplication(app);
         }
+      } else {
+        const errorText = await appRes.text();
+        console.log("Applications fetch failed", appRes.status, errorText?.slice(0, 300));
       }
     } catch (e) {
       console.error("Failed to fetch payment details:", e);
@@ -69,8 +89,13 @@ export default function Payment() {
   };
 
   const handlePayment = async () => {
-    if (!paymentMethod) {
-      Alert.alert("Error", "Please select a payment method");
+    if (alreadyPaid) {
+      Alert.alert("Info", "Payment is already recorded for this contract.");
+      return;
+    }
+
+    if (isDeadlinePassed) {
+      Alert.alert("Error", "Payment deadline has passed. Please contact support.");
       return;
     }
 
@@ -79,7 +104,6 @@ export default function Payment() {
       const baseUrl = API_BASE || "http://localhost:8000";
       const token = await getAuthToken();
 
-      // Call the payment endpoint
       const response = await fetch(`${baseUrl}/apply/contracts/${contractId}/pay/`, {
         method: "POST",
         headers: {
@@ -87,7 +111,8 @@ export default function Payment() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          payment_method: paymentMethod,
+          payment_method: paymentMethod || "bank_transfer",
+          payment_plan: paymentPlan,
         }),
       });
 
@@ -127,9 +152,19 @@ export default function Payment() {
     );
   }
 
-  const monthlyRent = contract?.application?.hostel_block?.bedspace_price || 0;
-  const months = contract?.stay_duration_months || 1;
+  const monthlyRent = Number(
+    contract?.application?.block?.bedspace_price ??
+    application?.bedspace_price ??
+    application?.block?.bedspace_price ??
+    application?.hostel_block?.bedspace_price ??
+    0
+  );
+  const months = Number(contract?.stay_duration_months || application?.stay_duration_months || 1);
   const totalAmount = monthlyRent * months;
+  const amountToPay = paymentPlan === "monthly" ? monthlyRent : totalAmount;
+  const paymentDeadline = contract?.payment_deadline ? new Date(contract.payment_deadline) : null;
+  const isDeadlinePassed = paymentDeadline ? new Date() > paymentDeadline : false;
+  const alreadyPaid = !!contract?.payment_made;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -157,6 +192,24 @@ export default function Payment() {
         {/* Payment Summary */}
         <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Payment Summary</Text>
+
+          {/* Payment Status */}
+          {alreadyPaid && (
+            <View style={[styles.infoRow, { marginBottom: 8 }]}>
+              <Text style={[styles.label, { color: colors.textMuted }]}>Status</Text>
+              <Text style={[styles.value, { color: colors.primary }]}>Paid</Text>
+            </View>
+          )}
+
+          {!alreadyPaid && paymentDeadline && (
+            <View style={[styles.infoRow, { marginBottom: 8 }]}>
+              <Text style={[styles.label, { color: colors.textMuted }]}>Payment Deadline</Text>
+              <Text style={[styles.value, { color: isDeadlinePassed ? "#ef4444" : colors.textDark }]}>
+                {paymentDeadline.toLocaleDateString()}
+                {isDeadlinePassed ? " (Passed)" : ""}
+              </Text>
+            </View>
+          )}
 
           {/* Hostel Info */}
           {application && (
@@ -198,6 +251,11 @@ export default function Payment() {
             <Text style={[styles.value, { color: colors.textDark }]}>{months} month(s)</Text>
           </View>
 
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Total for Stay</Text>
+            <Text style={[styles.value, { color: colors.textDark }]}>{`K ${totalAmount}`}</Text>
+          </View>
+
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           {/* Total */}
@@ -207,28 +265,26 @@ export default function Payment() {
           </View>
         </View>
 
-        {/* Payment Methods */}
+        {/* Payment Plan */}
         <View style={[styles.methodsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Select Payment Method</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Choose Payment Plan</Text>
 
           <TouchableOpacity
             style={[
               styles.methodButton,
-              { borderColor: paymentMethod === "bank_transfer" ? colors.primary : colors.border },
-              paymentMethod === "bank_transfer" && { backgroundColor: colors.primary + "10" },
+              { borderColor: paymentPlan === "monthly" ? colors.primary : colors.border },
+              paymentPlan === "monthly" && { backgroundColor: colors.primary + "10" },
             ]}
-            onPress={() => setPaymentMethod("bank_transfer")}
+            onPress={() => setPaymentPlan("monthly")}
           >
             <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-              <Ionicons name="card-outline" size={24} color={colors.primary} />
+              <Ionicons name="calendar-outline" size={24} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.methodName, { color: colors.textDark }]}>Bank Transfer</Text>
-              <Text style={[styles.methodDesc, { color: colors.textMuted }]}>
-                Direct bank deposit
-              </Text>
+              <Text style={[styles.methodName, { color: colors.textDark }]}>Pay Monthly</Text>
+              <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Pay K {monthlyRent} each month</Text>
             </View>
-            {paymentMethod === "bank_transfer" && (
+            {paymentPlan === "monthly" && (
               <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
             )}
           </TouchableOpacity>
@@ -236,47 +292,90 @@ export default function Payment() {
           <TouchableOpacity
             style={[
               styles.methodButton,
-              { borderColor: paymentMethod === "mobile_money" ? colors.primary : colors.border },
-              paymentMethod === "mobile_money" && { backgroundColor: colors.primary + "10" },
+              { borderColor: paymentPlan === "full" ? colors.primary : colors.border },
+              paymentPlan === "full" && { backgroundColor: colors.primary + "10" },
             ]}
-            onPress={() => setPaymentMethod("mobile_money")}
+            onPress={() => setPaymentPlan("full")}
           >
             <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-              <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+              <Ionicons name="cash-outline" size={24} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.methodName, { color: colors.textDark }]}>Mobile Money</Text>
-              <Text style={[styles.methodDesc, { color: colors.textMuted }]}>
-                M-Pesa or similar services
-              </Text>
+              <Text style={[styles.methodName, { color: colors.textDark }]}>Pay Full Stay</Text>
+              <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Pay K {totalAmount} for {months} month(s)</Text>
             </View>
-            {paymentMethod === "mobile_money" && (
-              <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.methodButton,
-              { borderColor: paymentMethod === "card" ? colors.primary : colors.border },
-              paymentMethod === "card" && { backgroundColor: colors.primary + "10" },
-            ]}
-            onPress={() => setPaymentMethod("card")}
-          >
-            <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-              <Ionicons name="card-outline" size={24} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.methodName, { color: colors.textDark }]}>Credit/Debit Card</Text>
-              <Text style={[styles.methodDesc, { color: colors.textMuted }]}>
-                Visa, Mastercard, etc.
-              </Text>
-            </View>
-            {paymentMethod === "card" && (
+            {paymentPlan === "full" && (
               <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
             )}
           </TouchableOpacity>
         </View>
+
+        {/* Payment Methods */}
+        {!alreadyPaid && !isDeadlinePassed && (
+          <View style={[styles.methodsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Select Payment Method</Text>
+
+            <TouchableOpacity
+              style={[
+                styles.methodButton,
+                { borderColor: paymentMethod === "bank_transfer" ? colors.primary : colors.border },
+                paymentMethod === "bank_transfer" && { backgroundColor: colors.primary + "10" },
+              ]}
+              onPress={() => setPaymentMethod("bank_transfer")}
+            >
+              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="card-outline" size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodName, { color: colors.textDark }]}>Bank Transfer</Text>
+                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Direct bank deposit</Text>
+              </View>
+              {paymentMethod === "bank_transfer" && (
+                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.methodButton,
+                { borderColor: paymentMethod === "mobile_money" ? colors.primary : colors.border },
+                paymentMethod === "mobile_money" && { backgroundColor: colors.primary + "10" },
+              ]}
+              onPress={() => setPaymentMethod("mobile_money")}
+            >
+              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodName, { color: colors.textDark }]}>Mobile Money</Text>
+                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>M-Pesa or similar services</Text>
+              </View>
+              {paymentMethod === "mobile_money" && (
+                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.methodButton,
+                { borderColor: paymentMethod === "card" ? colors.primary : colors.border },
+                paymentMethod === "card" && { backgroundColor: colors.primary + "10" },
+              ]}
+              onPress={() => setPaymentMethod("card")}
+            >
+              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                <Ionicons name="card-outline" size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodName, { color: colors.textDark }]}>Credit/Debit Card</Text>
+                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Visa, Mastercard, etc.</Text>
+              </View>
+              {paymentMethod === "card" && (
+                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Info Note */}
         <View style={[styles.infoNote, { backgroundColor: colors.inputBackground }]}>
@@ -285,25 +384,27 @@ export default function Payment() {
             A confirmation email will be sent once your payment is processed successfully.
           </Text>
         </View>
-      </ScrollView>
 
-      {/* Pay Button */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-        <TouchableOpacity
-          style={[styles.payButton, { backgroundColor: colors.primary }]}
-          onPress={handlePayment}
-          disabled={processingPayment || !paymentMethod}
-        >
-          {processingPayment ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <>
-              <Ionicons name="wallet-outline" size={18} color="#fff" />
-              <Text style={styles.payButtonText}>Pay K {totalAmount}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
+        {/* Pay Button */}
+        <View style={[styles.footer, { backgroundColor: colors.background }]}>
+          <TouchableOpacity
+            style={[styles.payButton, { backgroundColor: colors.primary }]}
+            onPress={handlePayment}
+            disabled={processingPayment || alreadyPaid || isDeadlinePassed}
+          >
+            {processingPayment ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <>
+                <Ionicons name="wallet-outline" size={18} color="#fff" />
+                <Text style={styles.payButtonText}>
+                  {alreadyPaid ? "Payment Recorded" : isDeadlinePassed ? "Deadline Passed" : `Pay K ${amountToPay}`}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
 
       <BottomNav />
     </View>
@@ -445,11 +546,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: 1,
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
+    marginBottom: 80,
   },
   payButton: {
     flexDirection: "row",

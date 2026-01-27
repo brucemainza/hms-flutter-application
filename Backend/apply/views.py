@@ -270,7 +270,8 @@ class ContractFillView(generics.UpdateAPIView):
       applicant_name, start_date (YYYY-MM-DD), end_date (YYYY-MM-DD),
       stay_duration_months, signature_text
     """
-    permission_classes = [IsStudentUser]
+    # Applicants may fill; rely on applicant-id check below rather than role-based blocker
+    permission_classes = [IsAuthenticated]
     serializer_class = ContractFillSerializer
     queryset = Contract.objects.all()
 
@@ -396,9 +397,11 @@ class ContractFinalizeView(generics.GenericAPIView):
         if app_obj.status not in [STATUS_OFFERED, STATUS_ACCEPTED]:
             return Response({"detail": f"Applicant must be in OFFERED or ACCEPTED to finalizing contract. Current status: {app_obj.get_status_display()}"}, status=status.HTTP_400_BAD_REQUEST)
         
-        # Check deadline (convert DateField to datetime)
-        if app_obj.accept_deadline and timezone.now() > app_obj.accept_deadline:
-            return Response({"detail": "Offer has expired."}, status=status.HTTP_400_BAD_REQUEST)
+        # Check deadline (accept_deadline is a DateField)
+        if app_obj.accept_deadline:
+            today = timezone.now().date()
+            if today > app_obj.accept_deadline:
+                return Response({"detail": "Offer has expired."}, status=status.HTTP_400_BAD_REQUEST)
         
         # Expect signature_image upload (base64 or file)
         signature_image = request.FILES.get("signature_image")
@@ -441,8 +444,9 @@ class ContractFinalizeView(generics.GenericAPIView):
             # Generate and attach PDF/HTML
             html_to_pdf_and_attach(contract, html_string=html_string, sanitize=False) # sanitized during rendering
 
-            # Now finalize and assign room
-            contract.finalize_and_assign(by_user=user)
+            # Mark contract immutable (assignment is manual in MVP)
+            contract.immutable = True
+            contract.save(update_fields=["immutable"])
 
             # update application status to ACCEPTED
             app_obj.status = STATUS_ACCEPTED

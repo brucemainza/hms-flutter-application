@@ -12,6 +12,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from "rea
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../contexts/ThemeContext";
+import HeaderBack from "../../../components/HeaderBack";
 
 export default function TenantOnboardingLandingPage() {
   const router = useRouter();
@@ -20,7 +21,9 @@ export default function TenantOnboardingLandingPage() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.container}>
+    <View style={styles.page}>
+      <HeaderBack onPress={() => router.back()} />
+      <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Ionicons name="home-outline" size={64} color={colors.primary} />
@@ -62,7 +65,8 @@ export default function TenantOnboardingLandingPage() {
           <Text style={styles.ctaText}>Let's go!</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -78,8 +82,9 @@ function createStyles(colors) {
     },
     container: {
       flexGrow: 1,
-      justifyContent: "center",
-      padding: 24,
+      justifyContent: "flex-start",
+      paddingHorizontal: 24,
+      paddingVertical: 100,
     },
     content: {
       alignItems: "center",
