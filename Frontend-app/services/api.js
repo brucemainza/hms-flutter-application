@@ -600,8 +600,46 @@ export function finalizeContract(contractId) {
   return client.post(`/apply/contracts/${contractId}/finalize/`);
 }
 
+// Deprecated: Use initiatePayment instead
 export function payContract(contractId, payload) {
   return client.post(`/apply/contracts/${contractId}/pay/`, payload);
+}
+
+// Payments - new payment gateway integration
+export function initiatePayment(contractId, paymentData) {
+  /**
+   * Initiate a payment for a finalized contract.
+   * paymentData should contain:
+   * - contract_id: number
+   * - payment_method: 'mtn_momo' | 'airtel_money' | 'zamtel_kwacha' | 'bank_transfer' | 'card'
+   * - phone_number: string (required for mobile money methods)
+   */
+  return client.post('/api/payments/initiate/', {
+    contract_id: contractId,
+    ...paymentData,
+  });
+}
+
+export function verifyPayment(reference) {
+  /**
+   * Verify payment status after redirect from payment gateway.
+   * reference: payment reference from initiatePayment response
+   */
+  return client.get(`/api/payments/verify/${reference}/`);
+}
+
+export function getPaymentHistory(filters = {}) {
+  /**
+   * Get current tenant's payment history.
+   */
+  return client.get('/api/payments/history/', { params: filters });
+}
+
+export function getLandlordPaymentHistory(filters = {}) {
+  /**
+   * Get landlord's received payments history.
+   */
+  return client.get('/api/payments/landlord/history/', { params: filters });
 }
 
 // Wishlist endpoints

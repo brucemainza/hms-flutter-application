@@ -359,6 +359,50 @@ class ContractDetailView(generics.RetrieveAPIView):
         if obj.application.applicant_id != user.pk and not obj.application.block.landlord_id == user.pk and not user.groups.filter(name="Landlord").exists():
             self.permission_denied(self.request, message="Not authorized to create contract for this application.")
         return obj
+
+# Download contract PDF with proper headers
+class ContractDownloadView(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request, pk):
+        from django.http import FileResponse, Http404
+        import os
+        
+        try:
+            contract = Contract.objects.get(pk=pk)
+        except Contract.DoesNotExist:
+            raise Http404("Contract not found")
+        
+        # Check permissions
+        user = request.user
+        if (contract.application.applicant_id != user.pk and 
+            contract.application.block.landlord_id != user.pk and 
+            not user.groups.filter(name="Landlord").exists()):
+            return Response(
+                {"error": "Not authorized to download this contract"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if not contract.signed_document:
+            return Response(
+                {"error": "Contract PDF not available yet"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Serve the file
+        file_path = contract.signed_document.path
+        if not os.path.exists(file_path):
+            return Response(
+                {"error": "Contract file not found on server"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        response = FileResponse(
+            open(file_path, 'rb'),
+            content_type='application/pdf'
+        )
+        response['Content-Disposition'] = f'attachment; filename="contract_{contract.id}.pdf"'
+        return response
     
 class ContractCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
@@ -702,7 +746,7 @@ class PaymentWebhookView(APIView):
     
 class PaymentVerifyView(APIView):
     """
-    Manually verify payment ststus (called by frontend after redirect)
+    Manually verify payment status (called by frontend after redirect)
     """
     permission_classes = [IsAuthenticated]
 
@@ -725,6 +769,12 @@ class PaymentVerifyView(APIView):
                 payment.mark_failed(
                     message=gateway_result.get('message'),
                     gateway_response=gateway_result
+                )
+            # In test mode, auto-mark as success if gateway says it's processing
+            elif payment_gateway.test_mode and gateway_result.get('status') == 'processing':
+                payment.mark_success(
+                    gateway_reference=gateway_result.get('gateway_reference', f"TEST-{payment.reference}"),
+                    gateway_response={'test_mode': True, 'message': 'Auto-marked success in test mode'}
                 )
 
         return Response(PaymentSerializer(payment).data)

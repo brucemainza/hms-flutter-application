@@ -15,14 +15,17 @@ import {
   TouchableOpacity, 
   ActivityIndicator, 
   Alert,
-  RefreshControl
+  RefreshControl,
+  Platform
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as FileSystem from "expo-file-system/legacy";
+import FileViewer from 'react-native-file-viewer';
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getLandlordApplications, reviewApplication } from "../../services/api";
+import { getLandlordApplications, reviewApplication, getAuthToken, API_BASE } from "../../services/api";
 
 // Include all application statuses from the model
 const filterTabs = [
@@ -67,6 +70,50 @@ export default function Applications() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const downloadContract = async (contractId, hostelName) => {
+    try {
+      const baseUrl = API_BASE || "http://localhost:8000";
+      const token = await getAuthToken();
+      
+      // Use the dedicated download endpoint
+      const pdfUrl = `${baseUrl}/apply/contracts/${contractId}/download/`;
+      
+      // Download the PDF file
+      const filename = `${hostelName.replace(/\s+/g, '_')}_contract_${contractId}.pdf`;
+      const fileUri = FileSystem.documentDirectory + filename;
+
+      const downloadResult = await FileSystem.downloadAsync(pdfUrl, fileUri, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      console.log("Download result:", downloadResult);
+
+      if (downloadResult.status !== 200) {
+        Alert.alert("Error", `Failed to download contract (Status: ${downloadResult.status})`);
+        return;
+      }
+
+      // Verify file was downloaded
+      const fileInfo = await FileSystem.getInfoAsync(downloadResult.uri);
+      console.log("File info:", fileInfo);
+      
+      if (!fileInfo.exists) {
+        Alert.alert("Error", "Downloaded file does not exist");
+        return;
+      }
+
+      // Open the PDF directly with the default viewer
+      await FileViewer.open(downloadResult.uri, {
+        displayName: filename,
+        showOpenWithDialog: false, // Don't show "Open with" dialog
+        showAppsSuggestions: false, // Don't show app suggestions
+      });
+    } catch (e) {
+      console.error("Failed to open contract:", e);
+      Alert.alert("Error", "Failed to open contract: " + e.message);
     }
   };
 
@@ -133,13 +180,24 @@ export default function Applications() {
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={[styles.viewButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.push(`/(super_admin)/ApplicationDetails?id=${item.id}`)}
-        >
-          <Text style={styles.viewButtonText}>Review Application</Text>
-          <Ionicons name="arrow-forward" size={16} color="#fff" />
-        </TouchableOpacity>
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity 
+            style={[styles.viewButton, { backgroundColor: colors.primary, flex: 1 }]}
+            onPress={() => router.push(`/(super_admin)/ApplicationDetails?id=${item.id}`)}
+          >
+            <Text style={styles.viewButtonText}>Review</Text>
+            <Ionicons name="arrow-forward" size={16} color="#fff" />
+          </TouchableOpacity>
+          {item.has_contract && (
+            <TouchableOpacity 
+              style={[styles.contractButton, { backgroundColor: "#10b981", flex: 1 }]}
+              onPress={() => downloadContract(item.contract_id, item.hostel_name)}
+            >
+              <Ionicons name="download-outline" size={16} color="#fff" />
+              <Text style={styles.viewButtonText}>Contract</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </TouchableOpacity>
     );
   };
@@ -266,6 +324,7 @@ const styles = StyleSheet.create({
   iconBox: { width: 32, height: 32, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   detailText: { fontSize: 14, fontWeight: '600' },
 
+  buttonContainer: { flexDirection: 'row', gap: 10 },
   viewButton: { 
     flexDirection: 'row', 
     alignItems: 'center', 
@@ -273,6 +332,14 @@ const styles = StyleSheet.create({
     padding: 14, 
     borderRadius: 16, 
     gap: 8 
+  },
+  contractButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 14,
+    borderRadius: 16,
+    gap: 6,
   },
   viewButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 

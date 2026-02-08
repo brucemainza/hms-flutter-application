@@ -1,5 +1,6 @@
 /*
 Overview:
+ FEATURE WILL BE IMPLEMENTED IN A LATER ITERATION OF THE SYSTEM..
 - Tenant screen confirming group selection or formation.
 - Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
 - Summarizes group details and next steps; routed via Expo Router.

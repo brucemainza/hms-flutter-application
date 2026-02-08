@@ -3,6 +3,7 @@ Overview:
 - Tenant screen for searching and joining groups.
 - Rendered under global providers from `_layout.jsx` (Auth, Theme, Safe Area).
 - Provides search/filter and join actions; routed via Expo Router.
+FEATURE WILL BE IMPLEMENTED IN A LATER ITERATION OF THE SYSTEM..
 */
 
 import React, { useState } from "react";

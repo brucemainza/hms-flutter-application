@@ -395,12 +395,41 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         data = serializer.data
         
         # Add applications for occupancy checking
-        from apply.models import Application
+        from apply.models import Application, Contract, STATUS_ACCEPTED, STATUS_OFFERED
         from apply.API.serializers import ApplicationDetailSerializer
         
-        applications = Application.objects.filter(applicant=instance)
+        applications = Application.objects.filter(applicant=instance).select_related('block', 'block__landlord')
         app_serializer = ApplicationDetailSerializer(applications, many=True)
         data['applications'] = app_serializer.data
+
+        # Derive current hostel assignment for tenant dashboard
+        # Only show hostel if user has paid for the space
+        block = None
+        contract = Contract.objects.filter(
+            application__applicant=instance,
+            payment_made=True
+        ).select_related('application__block', 'application__block__landlord').order_by('-updated_at', '-created_at').first()
+
+        if contract and contract.application and contract.application.block:
+            block = contract.application.block
+
+        if block:
+            images = getattr(block, 'hostel_images', []) or []
+            first_image = images[0] if isinstance(images, list) and len(images) > 0 else None
+            landlord = getattr(block, 'landlord', None)
+            data['hostel'] = {
+                'id': block.id,
+                'name': getattr(block, 'name', None),
+                'address': getattr(block, 'location', None),
+                'location': getattr(block, 'location', None),
+                'image': first_image,
+                'manager_name': getattr(landlord, 'name', None),
+            }
+        else:
+            data['hostel'] = None
+
+        # Room assignment is not available in MVP (no Room/Bedspace models)
+        data['room_number'] = None
         
         return Response(data)
 

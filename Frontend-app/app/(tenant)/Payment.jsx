@@ -6,25 +6,30 @@ Overview:
 */
 
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getAuthToken, API_BASE } from "../../services/api";
+import { getAuthToken, API_BASE, initiatePayment, verifyPayment } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
 
 export default function Payment() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { applicationId, contractId } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const { applicationId, contractId } = params;
+
+  console.log("Payment screen RAW params:", params);
+  console.log("Payment screen params:", { applicationId, contractId, typeOfContractId: typeof contractId });
 
   const [loading, setLoading] = useState(true);
   const [contract, setContract] = useState(null);
   const [application, setApplication] = useState(null);
   const [processingPayment, setProcessingPayment] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [paymentPlan, setPaymentPlan] = useState("full"); // "monthly" or "full"
 
   useEffect(() => {
@@ -37,28 +42,7 @@ export default function Payment() {
       const baseUrl = API_BASE || "http://localhost:8000";
       const token = await getAuthToken();
 
-      // Fetch contract details
-      const contractRes = await fetch(`${baseUrl}/apply/contracts/${contractId}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      console.log("Contract fetch status", contractRes.status);
-
-      if (contractRes.ok) {
-        const contractData = await contractRes.json();
-        console.log("Contract payload", {
-          bedspace_price: contractData?.application?.block?.bedspace_price,
-          stay_duration_months: contractData?.stay_duration_months,
-          payment_deadline: contractData?.payment_deadline,
-          payment_made: contractData?.payment_made,
-        });
-        setContract(contractData);
-      } else {
-        const errorText = await contractRes.text();
-        console.log("Contract fetch failed", contractRes.status, errorText?.slice(0, 300));
-      }
-
-      // Fetch application details
+      // Fetch application details first
       const appRes = await fetch(`${baseUrl}/apply/my-applications/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -69,12 +53,37 @@ export default function Payment() {
           ? applicationsData.find((a) => a.id === parseInt(applicationId))
           : null;
         if (app) {
-          console.log("Selected application payload", {
-            id: app.id,
-            bedspace_price: app?.bedspace_price,
-            block: app?.block,
-          });
+          console.log("Selected application payload FULL:", JSON.stringify(app, null, 2).slice(0, 800));
+          console.log("Selected application contract_id field:", app?.contract_id);
           setApplication(app);
+
+          // If we have a contract ID from the application, fetch it
+          const activeContractId = contractId || app?.contract_id;
+          
+          if (activeContractId) {
+            const contractRes = await fetch(`${baseUrl}/apply/contracts/${activeContractId}/`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+
+            console.log("Contract fetch status", contractRes.status);
+
+            if (contractRes.ok) {
+              const contractData = await contractRes.json();
+              console.log("Contract payload", {
+                id: contractData?.id,
+                bedspace_price: contractData?.application?.block?.bedspace_price,
+                stay_duration_months: contractData?.stay_duration_months,
+                payment_deadline: contractData?.payment_deadline,
+                payment_made: contractData?.payment_made,
+              });
+              setContract(contractData);
+            } else {
+              const errorText = await contractRes.text();
+              console.log("Contract fetch failed", contractRes.status, errorText?.slice(0, 300));
+            }
+          } else {
+            console.log("No contract ID available for this application");
+          }
         }
       } else {
         const errorText = await appRes.text();
@@ -99,34 +108,127 @@ export default function Payment() {
       return;
     }
 
+    // Validate payment method selection
+    if (!paymentMethod) {
+      Alert.alert("Error", "Please select a payment method.");
+      return;
+    }
+
+    // Validate phone number for mobile money
+    const isMobileMoneyMethod = ["mtn_momo", "airtel_money", "zamtel_kwacha"].includes(paymentMethod);
+    if (isMobileMoneyMethod && !phoneNumber.trim()) {
+      Alert.alert("Error", "Phone number is required for mobile money payments.");
+      return;
+    }
+
+    const activeContractId = contractId || contract?.id;
+    
+    if (!activeContractId) {
+      Alert.alert("Error", "Contract ID is missing. Please try again.");
+      console.error("No contract ID available:", { contractId, contractFromState: contract?.id });
+      return;
+    }
+
+    console.log("Processing payment for contract:", activeContractId);
+    console.log("Payment details:", { method: paymentMethod, phone: phoneNumber || "N/A", plan: paymentPlan });
+
     setProcessingPayment(true);
     try {
-      const baseUrl = API_BASE || "http://localhost:8000";
-      const token = await getAuthToken();
-
-      const response = await fetch(`${baseUrl}/apply/contracts/${contractId}/pay/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          payment_method: paymentMethod || "bank_transfer",
-          payment_plan: paymentPlan,
-        }),
+      // Call the new payment initiation endpoint
+      const response = await initiatePayment(activeContractId, {
+        payment_method: paymentMethod,
+        phone_number: phoneNumber || null,
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        Alert.alert("Error", error.detail || "Payment failed");
-        setProcessingPayment(false);
-        return;
-      }
+      console.log("Payment initiation response:", response.data);
 
-      // Payment successful
+      if (response.status === 201 || response.status === 200) {
+        const { payment, payment_url, detail } = response.data;
+        
+        console.log("Payment initiated successfully:", {
+          reference: payment?.reference,
+          status: payment?.status,
+          paymentUrl: payment_url,
+        });
+
+        // If there's a payment URL, redirect to it (for test mode: simulate endpoint, for production: gateway)
+        if (payment_url) {
+          // Open the payment URL in WebView or browser
+          // For test mode, this will show a form to simulate payment success
+          Alert.alert(
+            "Complete Payment",
+            `Your payment has been initiated. Reference: ${payment?.reference}\n\nYou will be redirected to complete your payment.`,
+            [
+              {
+                text: "Proceed to Payment",
+                onPress: async () => {
+                  try {
+                    // Redirect to payment URL in a WebView or web browser
+                    const { Linking } = require('react-native');
+                    await Linking.openURL(payment_url);
+                    
+                    // After a delay, verify the payment status
+                    setTimeout(async () => {
+                      try {
+                        const verifyResponse = await verifyPayment(payment.reference);
+                        handlePaymentVerified(verifyResponse.data);
+                      } catch (err) {
+                        console.error("Payment verification failed:", err);
+                        Alert.alert("Verification Error", "Could not verify payment status. Please try again.");
+                      }
+                    }, 3000);
+                  } catch (err) {
+                    console.error("Failed to open payment URL:", err);
+                    Alert.alert("Error", "Failed to open payment page. Please try again.");
+                  }
+                },
+              },
+              {
+                text: "Cancel",
+                onPress: () => console.log("User cancelled payment"),
+                style: "cancel"
+              }
+            ]
+          );
+        } else {
+          // No payment URL means test mode success (direct payment)
+          Alert.alert(
+            "Payment Initiated",
+            `Reference: ${payment?.reference}\nStatus: ${payment?.status}`,
+            [
+              {
+                text: "OK",
+                onPress: () => handlePaymentVerified(payment),
+              },
+            ]
+          );
+        }
+      } else {
+        Alert.alert("Error", "Failed to initiate payment.");
+      }
+    } catch (error) {
+      console.error("Failed to initiate payment:", error);
+      
+      let errorMessage = "Payment initiation failed";
+      if (error.response?.data?.detail) {
+        errorMessage = error.response.data.detail;
+      } else if (error.response?.data?.phone_number) {
+        errorMessage = error.response.data.phone_number[0] || "Invalid phone number";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert("Error", errorMessage);
+    } finally {
+      setProcessingPayment(false);
+    }
+  };
+
+  const handlePaymentVerified = (paymentData) => {
+    if (paymentData?.status === "success" || paymentData?.payment_made) {
       Alert.alert(
         "Payment Successful",
-        "Your payment has been processed successfully! Your application is now complete.",
+        "Your payment has been processed successfully! Your accommodation is now confirmed.",
         [
           {
             text: "View Applications",
@@ -134,11 +236,11 @@ export default function Payment() {
           },
         ]
       );
-    } catch (e) {
-      console.error("Failed to process payment:", e);
-      Alert.alert("Error", "Payment processing failed: " + e.message);
-    } finally {
-      setProcessingPayment(false);
+    } else {
+      Alert.alert(
+        "Payment Status",
+        `Your payment is currently: ${paymentData?.status || "processing"}`
+      );
     }
   };
 
@@ -168,7 +270,8 @@ export default function Payment() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
@@ -312,69 +415,137 @@ export default function Payment() {
 
         {/* Payment Methods */}
         {!alreadyPaid && !isDeadlinePassed && (
-          <View style={[styles.methodsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Select Payment Method</Text>
+          <>
+            <View style={[styles.methodsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Select Payment Method</Text>
 
-            <TouchableOpacity
-              style={[
-                styles.methodButton,
-                { borderColor: paymentMethod === "bank_transfer" ? colors.primary : colors.border },
-                paymentMethod === "bank_transfer" && { backgroundColor: colors.primary + "10" },
-              ]}
-              onPress={() => setPaymentMethod("bank_transfer")}
-            >
-              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-                <Ionicons name="card-outline" size={24} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.methodName, { color: colors.textDark }]}>Bank Transfer</Text>
-                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Direct bank deposit</Text>
-              </View>
-              {paymentMethod === "bank_transfer" && (
-                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.methodButton,
+                  { borderColor: paymentMethod === "bank_transfer" ? colors.primary : colors.border },
+                  paymentMethod === "bank_transfer" && { backgroundColor: colors.primary + "10" },
+                ]}
+                onPress={() => setPaymentMethod("bank_transfer")}
+              >
+                <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                  <Ionicons name="card-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.methodName, { color: colors.textDark }]}>Bank Transfer</Text>
+                  <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Direct bank deposit</Text>
+                </View>
+                {paymentMethod === "bank_transfer" && (
+                  <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+                )}
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.methodButton,
-                { borderColor: paymentMethod === "mobile_money" ? colors.primary : colors.border },
-                paymentMethod === "mobile_money" && { backgroundColor: colors.primary + "10" },
-              ]}
-              onPress={() => setPaymentMethod("mobile_money")}
-            >
-              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-                <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.methodName, { color: colors.textDark }]}>Mobile Money</Text>
-                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>M-Pesa or similar services</Text>
-              </View>
-              {paymentMethod === "mobile_money" && (
-                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.methodButton,
+                  { borderColor: paymentMethod === "mtn_momo" ? colors.primary : colors.border },
+                  paymentMethod === "mtn_momo" && { backgroundColor: colors.primary + "10" },
+                ]}
+                onPress={() => setPaymentMethod("mtn_momo")}
+              >
+                <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                  <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.methodName, { color: colors.textDark }]}>MTN Mobile Money</Text>
+                  <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Fast and secure</Text>
+                </View>
+                {paymentMethod === "mtn_momo" && (
+                  <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+                )}
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.methodButton,
-                { borderColor: paymentMethod === "card" ? colors.primary : colors.border },
-                paymentMethod === "card" && { backgroundColor: colors.primary + "10" },
-              ]}
-              onPress={() => setPaymentMethod("card")}
-            >
-              <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
-                <Ionicons name="card-outline" size={24} color={colors.primary} />
+              <TouchableOpacity
+                style={[
+                  styles.methodButton,
+                  { borderColor: paymentMethod === "airtel_money" ? colors.primary : colors.border },
+                  paymentMethod === "airtel_money" && { backgroundColor: colors.primary + "10" },
+                ]}
+                onPress={() => setPaymentMethod("airtel_money")}
+              >
+                <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                  <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.methodName, { color: colors.textDark }]}>Airtel Money</Text>
+                  <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Quick payment option</Text>
+                </View>
+                {paymentMethod === "airtel_money" && (
+                  <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.methodButton,
+                  { borderColor: paymentMethod === "zamtel_kwacha" ? colors.primary : colors.border },
+                  paymentMethod === "zamtel_kwacha" && { backgroundColor: colors.primary + "10" },
+                ]}
+                onPress={() => setPaymentMethod("zamtel_kwacha")}
+              >
+                <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                  <Ionicons name="phone-portrait-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.methodName, { color: colors.textDark }]}>Zamtel Kwacha</Text>
+                  <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Via Zamtel network</Text>
+                </View>
+                {paymentMethod === "zamtel_kwacha" && (
+                  <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.methodButton,
+                  { borderColor: paymentMethod === "card" ? colors.primary : colors.border },
+                  paymentMethod === "card" && { backgroundColor: colors.primary + "10" },
+                ]}
+                onPress={() => setPaymentMethod("card")}
+              >
+                <View style={[styles.methodIcon, { backgroundColor: colors.inputBackground }]}>
+                  <Ionicons name="card-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.methodName, { color: colors.textDark }]}>Credit/Debit Card</Text>
+                  <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Visa, Mastercard, etc.</Text>
+                </View>
+                {paymentMethod === "card" && (
+                  <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {/* Phone Number Input for Mobile Money */}
+            {["mtn_momo", "airtel_money", "zamtel_kwacha"].includes(paymentMethod) && (
+              <View style={[styles.methodsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Mobile Money Details</Text>
+                <TextInput
+                  style={[
+                    styles.phoneInput,
+                    {
+                      backgroundColor: colors.inputBackground,
+                      color: colors.textDark,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  placeholder="Enter phone number (e.g., 0777123456)"
+                  placeholderTextColor={colors.textMuted}
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                  keyboardType="phone-pad"
+                  editable={!processingPayment}
+                />
+                <Text style={[styles.helperText, { color: colors.textMuted }]}>
+                  Enter the phone number associated with your {paymentMethod === "mtn_momo" ? "MTN" : paymentMethod === "airtel_money" ? "Airtel" : "Zamtel"} account
+                </Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.methodName, { color: colors.textDark }]}>Credit/Debit Card</Text>
-                <Text style={[styles.methodDesc, { color: colors.textMuted }]}>Visa, Mastercard, etc.</Text>
-              </View>
-              {paymentMethod === "card" && (
-                <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-              )}
-            </TouchableOpacity>
-          </View>
+            )}
+          </>
         )}
 
         {/* Info Note */}
@@ -405,6 +576,7 @@ export default function Payment() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <BottomNav />
     </View>
@@ -560,5 +732,17 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+  },
+  phoneInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  helperText: {
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

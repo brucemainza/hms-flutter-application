@@ -10,6 +10,8 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, 
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getMyApplications, getAuthToken, API_BASE } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
@@ -18,7 +20,7 @@ const statusDescriptions = {
   all: "View all your applications",
   pending: "Waiting for landlord review",
   offered: "Landlord offered you a bedspace - accept or reject",
-  accepted: "You accepted the offer - contract signing in progress",
+  accepted: "You accepted the offer and signed the contract, but just awaiting the rental payment",
   paid: "Payment completed - application finalized",
   rejected: "Application was rejected by landlord",
   expired: "Offer deadline has passed",
@@ -130,6 +132,75 @@ export default function Applications() {
         ]
       );
     });
+  };
+
+  const downloadContract = async (contractId, hostelName) => {
+    try {
+      const baseUrl = API_BASE || "http://localhost:8000";
+      const token = await getAuthToken();
+      
+      // Fetch contract details
+      const response = await fetch(`${baseUrl}/apply/contracts/${contractId}/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        Alert.alert("Error", "Failed to fetch contract details");
+        return;
+      }
+
+      const contractData = await response.json();
+      
+      if (!contractData.signed_document) {
+        Alert.alert("Error", "Contract PDF not available yet");
+        return;
+      }
+
+      const pdfUrl = contractData.signed_document.startsWith('http') 
+        ? contractData.signed_document 
+        : baseUrl + contractData.signed_document;
+
+      // Fetch the PDF file
+      const pdfResponse = await fetch(pdfUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!pdfResponse.ok) {
+        Alert.alert("Error", "Failed to download contract PDF");
+        return;
+      }
+
+      const blob = await pdfResponse.blob();
+      const filename = `${hostelName}_contract_${contractId}.pdf`;
+      const fileUri = FileSystem.documentDirectory + filename;
+      
+      // Convert blob to base64
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64data = reader.result.split(',')[1];
+          await FileSystem.writeAsStringAsync(fileUri, base64data, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+          
+          // Share/download the file
+          if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(fileUri, {
+              mimeType: 'application/pdf',
+              dialogTitle: 'Download Contract',
+            });
+          } else {
+            Alert.alert("Success", `Contract saved to: ${filename}`);
+          }
+        } catch (e) {
+          Alert.alert("Error", "Failed to save contract: " + e.message);
+        }
+      };
+      reader.readAsDataURL(blob);
+    } catch (e) {
+      console.error("Failed to download contract:", e);
+      Alert.alert("Error", "Failed to download contract: " + e.message);
+    }
   };
 
   const acceptOffer = async (applicationId) => {
@@ -251,6 +322,20 @@ export default function Applications() {
     return new Date() > new Date(deadline);
   };
 
+  const getStatusDisplayName = (status) => {
+    const displayNames = {
+      all: "All",
+      pending: "Pending",
+      offered: "Offered",
+      accepted: "Awaiting Payment",
+      paid: "Paid",
+      rejected: "Rejected",
+      expired: "Expired",
+      cancelled: "Cancelled",
+    };
+    return displayNames[status] || status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
   const formatDateShort = (dateString) => {
     if (!dateString) return "";
     const d = new Date(dateString);
@@ -341,6 +426,7 @@ export default function Applications() {
     const isCancelled = item.status?.toLowerCase() === "cancelled";
     const isOffered = item.status?.toLowerCase() === "offered";
     const isAccepted = item.status?.toLowerCase() === "accepted";
+    const isPaid = item.status?.toLowerCase() === "paid";
     const offerExpired = isOffered && checkOfferExpired(item.accept_deadline);
     const isProcessing = processingId === item.id;
 
@@ -446,20 +532,41 @@ export default function Applications() {
                     </TouchableOpacity>
                   </View>
                 ) : isAccepted ? (
-                  <TouchableOpacity
-                    style={[styles.paymentButton, { backgroundColor: "#f59e0b", flex: 1 }]}
-                    onPress={() => {
-                      router.push({
-                        pathname: "/(tenant)/Payment",
-                        params: {
-                          applicationId: item.id.toString(),
-                        },
-                      });
-                    }}
-                  >
-                    <Ionicons name="card-outline" size={16} color="#fff" />
-                    <Text style={styles.paymentButtonText}>Make Payment</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: "row", gap: 8, flex: 1 }}>
+                    <TouchableOpacity
+                      style={[styles.paymentButton, { backgroundColor: "#f59e0b", flex: 1 }]}
+                      onPress={() => {
+                        router.push({
+                          pathname: "/(tenant)/Payment",
+                          params: {
+                            applicationId: item.id.toString(),
+                          },
+                        });
+                      }}
+                    >
+                      <Ionicons name="card-outline" size={16} color="#fff" />
+                      <Text style={styles.paymentButtonText}>Make Payment</Text>
+                    </TouchableOpacity>
+                    {item.has_contract && (
+                      <TouchableOpacity
+                        style={[styles.downloadButton, { backgroundColor: "#10b981", flex: 1 }]}
+                        onPress={() => downloadContract(item.contract_id, item.hostel_name)}
+                      >
+                        <Ionicons name="download-outline" size={16} color="#fff" />
+                        <Text style={styles.paymentButtonText}>Contract</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ) : isPaid ? (
+                  item.has_contract && (
+                    <TouchableOpacity
+                      style={[styles.downloadButton, { backgroundColor: "#10b981", flex: 1 }]}
+                      onPress={() => downloadContract(item.contract_id, item.hostel_name)}
+                    >
+                      <Ionicons name="download-outline" size={16} color="#fff" />
+                      <Text style={styles.paymentButtonText}>Download Contract</Text>
+                    </TouchableOpacity>
+                  )
                 ) : (
                   <>
                     <TouchableOpacity
@@ -537,7 +644,7 @@ export default function Applications() {
                 { color: filterStatus === status ? colors.primary : colors.textMuted },
               ]}
             >
-              {status.charAt(0).toUpperCase() + status.slice(1)}
+              {getStatusDisplayName(status)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -682,16 +789,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   filterContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
+    gap: 4,
   },
   filterTab: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
     borderWidth: 1,
-    marginRight: 8,
+    marginRight: 4,
   },
   filterTabText: {
     fontSize: 13,
@@ -726,8 +834,9 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
+    justifyContent: "space-between",
     marginBottom: 12,
-    gap: 12,
+    gap: 8,
   },
   imagePlaceholder: {
     width: 60,
@@ -736,6 +845,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     overflow: 'hidden',
+    flexShrink: 0,
   },
   hostelImage: {
     width: '100%',
@@ -743,6 +853,7 @@ const styles = StyleSheet.create({
   },
   hostelInfo: {
     flex: 1,
+    marginRight: 8,
   },
   hostelName: {
     fontSize: 18,
@@ -751,8 +862,7 @@ const styles = StyleSheet.create({
   },
   hostelLocation: {
     fontSize: 12,
-    flexDirection: "row",
-    alignItems: "center",
+    marginTop: 2,
   },
   applicationDate: {
     fontSize: 11,
@@ -765,7 +875,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     gap: 4,
-    marginLeft: 12,
   },
   statusText: {
     fontSize: 12,
@@ -774,7 +883,7 @@ const styles = StyleSheet.create({
   infoBox: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 10,
+    padding: 12,
     borderRadius: 8,
     borderWidth: 1,
     marginBottom: 12,
@@ -788,15 +897,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 12,
-    gap: 6,
+    gap: 8,
   },
   detailText: {
     fontSize: 13,
   },
   cardFooter: {
     flexDirection: "row",
-    justifyContent: "flex-end",
     gap: 8,
+    marginTop: 8,
   },
   viewButton: {
     flexDirection: "row",
@@ -805,6 +914,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     gap: 6,
+    flex: 1,
+    justifyContent: "center",
   },
   viewButtonText: {
     color: "#fff",
@@ -814,11 +925,13 @@ const styles = StyleSheet.create({
   cancelButton: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
     borderWidth: 1,
     gap: 4,
+    flex: 1,
   },
   cancelButtonText: {
     color: "#ef4444",
@@ -863,6 +976,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     gap: 8,
+    minHeight: 48,
+  },
+  downloadButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    gap: 8,
+    minHeight: 48,
   },
   paymentButtonText: {
     color: "#fff",
@@ -876,6 +1000,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     gap: 6,
+    flex: 1,
+    justifyContent: "center",
   },
   emptyContainer: {
     flex: 1,
@@ -925,7 +1051,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 32,
   },
   modalTitle: {
     fontSize: 18,
@@ -942,7 +1068,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
     fontSize: 14,
-    minHeight: 100,
+    height: 120,
     textAlignVertical: "top",
   },
   modalButtons: {

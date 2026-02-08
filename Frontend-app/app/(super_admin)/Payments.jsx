@@ -6,7 +6,7 @@ Overview:
 */
 
 // app/(super_admin)/Payments.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   View, 
   Text, 
@@ -21,29 +21,80 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-
-// Mock data - replace with actual API data
-const paymentStats = [
-  { id: '1', label: 'Total Revenue', value: 'K 102,000', icon: 'wallet-outline', color: '#10b981' },
-  { id: '2', label: 'Pending', value: 'K 17,000', icon: 'time-outline', color: '#f59e0b' },
-  { id: '3', label: 'This Month', value: 'K 85,000', icon: 'calendar-outline', color: '#3b82f6' },
-];
-
-const recentPayments = [
-  { id: "1", tenantName: "John Doe", hostelName: "Zangalume BH", amount: "K 1,200", date: "Oct 15, 2024", status: "Paid", method: "Airtel Money" },
-  { id: "2", tenantName: "Jane Smith", hostelName: "Kalundu BH", amount: "K 1,900", date: "Oct 14, 2024", status: "Paid", method: "MTN Money" },
-  { id: "3", tenantName: "Robert Phiri", hostelName: "Zangalume BH", amount: "K 1,200", date: "Oct 12, 2024", status: "Pending", method: "Bank Transfer" },
-];
+import { getLandlordPaymentHistory } from "../../services/api";
 
 export default function Payments() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [paymentStats, setPaymentStats] = useState([
+    { id: '1', label: 'Total Revenue', value: 'K 0', icon: 'wallet-outline', color: '#10b981' },
+    { id: '2', label: 'Pending', value: 'K 0', icon: 'time-outline', color: '#f59e0b' },
+    { id: '3', label: 'This Month', value: 'K 0', icon: 'calendar-outline', color: '#3b82f6' },
+  ]);
 
-  const onRefresh = () => {
+  useEffect(() => {
+    fetchPayments();
+  }, []);
+
+  const fetchPayments = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getLandlordPaymentHistory({ limit: 50 });
+      const paymentData = Array.isArray(res?.data?.results) ? res.data.results : 
+                          Array.isArray(res?.data) ? res.data : [];
+      
+      console.log("Fetched payments:", paymentData);
+      setPayments(paymentData);
+      
+      // Calculate stats from payment data
+      calculateStats(paymentData);
+    } catch (err) {
+      console.error("Failed to fetch payments:", err);
+      setError(err.message || "Failed to load payments");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateStats = (paymentData) => {
+    // Calculate total revenue (sum of all successful payments)
+    const totalRevenue = paymentData
+      .filter(p => p.status?.toLowerCase() === 'success' || p.status?.toLowerCase() === 'paid')
+      .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    
+    // Calculate pending (sum of pending payments)
+    const pendingAmount = paymentData
+      .filter(p => p.status?.toLowerCase() === 'pending')
+      .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    
+    // Calculate this month (payments from current month)
+    const now = new Date();
+    const thisMonthRevenue = paymentData
+      .filter(p => {
+        const paymentDate = new Date(p.created_at || p.date);
+        return paymentDate.getMonth() === now.getMonth() && 
+               paymentDate.getFullYear() === now.getFullYear() &&
+               (p.status?.toLowerCase() === 'success' || p.status?.toLowerCase() === 'paid');
+      })
+      .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    
+    setPaymentStats([
+      { id: '1', label: 'Total Revenue', value: `K ${totalRevenue.toLocaleString()}`, icon: 'wallet-outline', color: '#10b981' },
+      { id: '2', label: 'Pending', value: `K ${pendingAmount.toLocaleString()}`, icon: 'time-outline', color: '#f59e0b' },
+      { id: '3', label: 'This Month', value: `K ${thisMonthRevenue.toLocaleString()}`, icon: 'calendar-outline', color: '#3b82f6' },
+    ]);
+  };
+
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1500); // Mock refresh
+    await fetchPayments();
+    setRefreshing(false);
   };
 
   const getStatusColor = (status) => {
@@ -95,6 +146,19 @@ export default function Payments() {
   const renderPaymentItem = ({ item }) => {
     const statusTheme = getStatusColor(item.status);
     
+    // Format the date
+    const formattedDate = new Date(item.created_at || item.date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+    
+    // Get applicant/tenant name
+    const tenantName = item.applicant?.name || item.applicant?.first_name || "Unknown";
+    const hostelName = item.contract?.block?.name || "Unknown Hostel";
+    const amount = `K ${parseFloat(item.amount).toLocaleString()}`;
+    const method = item.payment_method?.replace(/_/g, ' ') || "Unknown Method";
+    
     return (
       <TouchableOpacity 
         style={[styles.paymentCard, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -102,10 +166,10 @@ export default function Payments() {
       >
         <View style={styles.cardTop}>
           <View style={styles.tenantBox}>
-            <Text style={[styles.tenantName, { color: colors.textDark }]}>{item.tenantName}</Text>
-            <Text style={[styles.hostelName, { color: colors.textMuted }]}>{item.hostelName}</Text>
+            <Text style={[styles.tenantName, { color: colors.textDark }]}>{tenantName}</Text>
+            <Text style={[styles.hostelName, { color: colors.textMuted }]}>{hostelName}</Text>
           </View>
-          <Text style={[styles.amountText, { color: colors.primary }]}>{item.amount}</Text>
+          <Text style={[styles.amountText, { color: colors.primary }]}>{amount}</Text>
         </View>
 
         <View style={styles.divider} />
@@ -113,12 +177,12 @@ export default function Payments() {
         <View style={styles.cardBottom}>
           <View style={styles.metaInfo}>
             <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
-            <Text style={[styles.metaText, { color: colors.textMuted }]}>{item.date}</Text>
+            <Text style={[styles.metaText, { color: colors.textMuted }]}>{formattedDate}</Text>
             <View style={[styles.dot, { backgroundColor: colors.border }]} />
-            <Text style={[styles.metaText, { color: colors.textMuted }]}>{item.method}</Text>
+            <Text style={[styles.metaText, { color: colors.textMuted }]} numberOfLines={1}>{method}</Text>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusTheme.bg }]}>
-            <Text style={[styles.statusText, { color: statusTheme.text }]}>{item.status}</Text>
+            <Text style={[styles.statusText, { color: statusTheme.text }]}>{item.status_display || item.status}</Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -127,17 +191,45 @@ export default function Payments() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <FlatList
-        data={recentPayments}
-        renderItem={renderPaymentItem}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={renderHeader}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-        }
-      />
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 20 }}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.primary} />
+          <Text style={{ marginTop: 12, color: colors.textDark }}>{error}</Text>
+          <TouchableOpacity
+            style={[styles.retryButton, { backgroundColor: colors.primary }]}
+            onPress={fetchPayments}
+          >
+            <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={payments}
+          renderItem={renderPaymentItem}
+          keyExtractor={(item) => item.id.toString()}
+          ListHeaderComponent={renderHeader}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+          }
+          ListEmptyComponent={
+            <View style={{ alignItems: "center", paddingVertical: 40 }}>
+              <Ionicons name="wallet-outline" size={48} color={colors.textMuted} />
+              <Text style={{ marginTop: 12, fontSize: 16, color: colors.textDark, fontWeight: "600" }}>
+                No Payments
+              </Text>
+              <Text style={{ marginTop: 6, color: colors.textMuted, fontSize: 14 }}>
+                No payment transactions found
+              </Text>
+            </View>
+          }
+        />
+      )}
       <LandlordBottomNav />
     </View>
   );
@@ -206,4 +298,5 @@ const styles = StyleSheet.create({
   dot: { width: 4, height: 4, borderRadius: 2, marginHorizontal: 8 },
   statusBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
   statusText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+  retryButton: { marginTop: 16, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
 });

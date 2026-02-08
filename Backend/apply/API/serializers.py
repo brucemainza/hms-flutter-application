@@ -116,6 +116,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     applicant_id = serializers.IntegerField(source='applicant.id', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     has_contract = serializers.SerializerMethodField()
+    contract_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Application 
@@ -123,7 +124,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
             "id", "applicant", "applicant_id", "block", "block_id", 
             "hostel_name", "hostel_location", "hostel_image", "bedspace_price",
             "status", "status_display", "accept_deadline",
-            "created_at", "processed_at", "processed_by", "has_contract",
+            "created_at", "processed_at", "processed_by", "has_contract", "contract_id",
             # "room_assigned_id",  # MVP: Removed - Room model not available
         )
         read_only_fields = fields
@@ -139,6 +140,12 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     def get_has_contract(self, obj):
         """Check if applicant has an associated contract"""
         return hasattr(obj, 'contract')
+
+    def get_contract_id(self, obj):
+        """Get the contract ID if it exists"""
+        if hasattr(obj, 'contract'):
+            return obj.contract.id
+        return None
 
 class ContractTemplateSerializer(serializers.ModelSerializer):
     class Meta:

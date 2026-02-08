@@ -22,6 +22,7 @@ export default function QuickSettingsModal({ visible, onClose, settings, onSetti
       icon: "notifications-outline",
       type: "toggle",
       value: settings?.notificationsEnabled ?? true,
+      disabled: true,
     },
     {
       id: "emailUpdates",
@@ -29,13 +30,7 @@ export default function QuickSettingsModal({ visible, onClose, settings, onSetti
       icon: "mail-outline",
       type: "toggle",
       value: settings?.emailUpdates ?? true,
-    },
-    {
-      id: "smsAlerts",
-      title: "SMS Alerts",
-      icon: "chatbubbles-outline",
-      type: "toggle",
-      value: settings?.smsAlerts ?? false,
+      disabled: true,
     },
     {
       id: "isDarkMode",
@@ -92,15 +87,30 @@ export default function QuickSettingsModal({ visible, onClose, settings, onSetti
                     >
                       <Ionicons name={item.icon} size={20} color={colors.primary} />
                     </View>
-                    <Text style={[styles.settingTitle, { color: colors.textDark }]}>
+                    <Text
+                      style={[
+                        styles.settingTitle,
+                        { color: item.disabled ? colors.textMuted : colors.textDark },
+                      ]}
+                    >
                       {item.title}
                     </Text>
                   </View>
                   <Switch
                     value={item.value}
                     onValueChange={(value) => onSettingChange(item.id, value)}
-                    trackColor={{ false: colors.border, true: colors.primary }}
-                    thumbColor={isDarkMode ? colors.inputBackground : "#fff"}
+                    trackColor={{
+                      false: colors.border,
+                      true: item.disabled ? colors.border : colors.primary,
+                    }}
+                    thumbColor={
+                      item.disabled
+                        ? colors.textMuted
+                        : isDarkMode
+                        ? colors.inputBackground
+                        : "#fff"
+                    }
+                    disabled={item.disabled}
                   />
                 </View>
               ))}

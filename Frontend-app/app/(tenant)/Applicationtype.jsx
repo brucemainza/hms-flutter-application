@@ -24,7 +24,7 @@ export default function ApplicationType() {
 
   const handleApplyGroup = () => {
     // Navigate to group application flow with hostel ID
-    router.push({ pathname: "/Groupsearch", params: { hostelId: id } });
+    router.push("/(tenant)/ComingSoon");
   };
 
   return (

@@ -241,7 +241,7 @@ export default function Home() {
     <TouchableOpacity
       activeOpacity={0.8}
       style={[styles.serviceCard, { backgroundColor: colors.card }]}
-      onPress={() => router.push(`/Services/${item.id}`)}
+      onPress={() => router.push("/(tenant)/ComingSoon")}
     >
       <View style={[styles.serviceIconContainer, { backgroundColor: item.color + "15" }]}>
         <Ionicons name={item.icon} size={24} color={item.color} />
@@ -258,7 +258,7 @@ export default function Home() {
     <TouchableOpacity
       activeOpacity={0.7}
       style={[styles.maintenanceCard, { backgroundColor: colors.card }]}
-      onPress={() => router.push({ pathname: "/MaintenanceReport", params: { category: item.name } })}
+      onPress={() => router.push("/(tenant)/ComingSoon")}
     >
        <LinearGradient colors={[item.color + "15", item.color + "05"]} style={styles.maintenanceGradient}>
         <View style={styles.maintenanceHeader}>
@@ -276,7 +276,7 @@ export default function Home() {
   const renderQuickAction = ({ item }) => (
     <TouchableOpacity
       style={styles.quickActionItem}
-      onPress={() => router.push(`/${item.screen}`)}
+      onPress={() => router.push("/(tenant)/ComingSoon")}
     >
       <View style={[styles.quickActionIconCircle, { backgroundColor: item.color + "15" }]}>
         <Ionicons name={item.icon} size={22} color={item.color} />

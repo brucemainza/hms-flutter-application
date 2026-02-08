@@ -24,7 +24,6 @@ export default function Profile() {
   // Preference states
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(true);
-  const [smsAlerts, setSmsAlerts] = useState(false);
   const [dataSync, setDataSync] = useState(true);
   
   // Quick settings modal state
@@ -97,9 +96,6 @@ export default function Profile() {
       case "emailUpdates":
         setEmailUpdates(value);
         break;
-      case "smsAlerts":
-        setSmsAlerts(value);
-        break;
       case "isDarkMode":
         toggleTheme();
         break;
@@ -133,10 +129,11 @@ export default function Profile() {
     {
       id: "notifications",
       title: "Push Notifications",
-      subtitle: "Receive alerts for payments, maintenance, and events",
+      subtitle: "Receive alerts for payments, maintenance & events (Coming soon)",
       type: "toggle",
       icon: "notifications-outline",
       value: notificationsEnabled,
+      disabled: true,
       action: () => setNotificationsEnabled(!notificationsEnabled),
     },
     {
@@ -149,57 +146,23 @@ export default function Profile() {
       action: toggleTheme,
     },
     {
-      id: "language",
-      title: "Language",
-      subtitle: "English (US)",
-      type: "chevron",
-      icon: "language-outline",
-      action: () => console.log("Change language"),
-    },
-    {
       id: "emailUpdates",
       title: "Email Updates",
-      subtitle: "Receive marketing and service updates",
+      subtitle: "Receive marketing and service updates (Coming soon)",
       type: "toggle",
       icon: "mail-outline",
       value: emailUpdates,
+      disabled: true,
       action: () => setEmailUpdates(!emailUpdates),
-    },
-    {
-      id: "smsAlerts",
-      title: "SMS Alerts",
-      subtitle: "Get critical alerts via SMS (fees may apply)",
-      type: "toggle",
-      icon: "phone-portrait-outline",
-      value: smsAlerts,
-      action: () => setSmsAlerts(!smsAlerts),
     },
   ];
 
   const supportItems = [
     {
-      id: "help",
-      title: "Help Center",
-      icon: "help-circle-outline",
-      action: () => console.log("Help Center"),
-    },
-    {
       id: "contact",
       title: "Contact Support",
       icon: "chatbubble-outline",
       action: () => console.log("Contact Support"),
-    },
-    {
-      id: "privacy",
-      title: "Privacy & Security",
-      icon: "shield-checkmark-outline",
-      action: () => console.log("Privacy settings"),
-    },
-    {
-      id: "terms",
-      title: "Terms of Service",
-      icon: "document-text-outline",
-      action: () => console.log("Terms"),
     },
     {
       id: "about",
@@ -232,8 +195,23 @@ export default function Profile() {
       </View>
       
       <View style={styles.settingsItemLeft}>
-        <Text style={[styles.settingsTitle, { color: colors.textDark }]}>{item.title}</Text>
-        <Text style={[styles.settingsSubtitle, { color: colors.textMuted }]} numberOfLines={1}>{item.subtitle}</Text>
+        <Text
+          style={[
+            styles.settingsTitle,
+            { color: item.disabled ? colors.textMuted : colors.textDark },
+          ]}
+        >
+          {item.title}
+        </Text>
+        <Text
+          style={[
+            styles.settingsSubtitle,
+            { color: colors.textMuted },
+          ]}
+          numberOfLines={2}
+        >
+          {item.subtitle}
+        </Text>
       </View>
       
       <View style={styles.settingsItemRight}>
@@ -242,8 +220,18 @@ export default function Profile() {
             value={item.value}
             onValueChange={item.action}
             // Use dynamic colors for switch
-            trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={isDarkMode ? colors.inputBackground : "#fff"}
+            trackColor={{
+              false: colors.border,
+              true: item.disabled ? colors.border : colors.primary,
+            }}
+            thumbColor={
+              item.disabled
+                ? colors.textMuted
+                : isDarkMode
+                ? colors.inputBackground
+                : "#fff"
+            }
+            disabled={item.disabled}
           />
         ) : (
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
@@ -404,7 +392,7 @@ export default function Profile() {
         {/* App Version */}
         <View style={styles.versionContainer}>
           <Text style={[styles.versionText, { color: colors.textMuted }]}>Hostel Management System v1.0.0</Text>
-          <Text style={[styles.copyrightText, { color: colors.textMuted }]}>© 2025 GladTidings Software Ltd. All rights reserved.</Text>
+          <Text style={[styles.copyrightText, { color: colors.textMuted }]}>© 2026 GladTidings Software Ltd. All rights reserved.</Text>
         </View>
           </>
         )}
@@ -419,7 +407,6 @@ export default function Profile() {
         settings={{
           notificationsEnabled,
           emailUpdates,
-          smsAlerts,
           isDarkMode,
         }}
         onSettingChange={handleQuickSettingChange}
