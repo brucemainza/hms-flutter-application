@@ -669,6 +669,13 @@ class PaymentInitiateView(APIView):
             payment_status = 'processing'
             payment.save(update_fields=['gateway_reference', 'status', 'updated_at'])
 
+            # In test mode, mark payment successful immediately.
+            if payment_gateway.test_mode:
+                payment.mark_success(
+                    gateway_reference=gateway_result.get('gateway_reference', f"TEST-{payment.reference}"),
+                    gateway_response={'test_mode': True, 'message': 'Auto-marked success on initiate'}
+                )
+
             return Response({
                 "detail": "Payment initiated successfully.",
                 "payment": PaymentSerializer(payment).data,

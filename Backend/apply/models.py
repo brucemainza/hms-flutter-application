@@ -363,6 +363,10 @@ class Contract(models.Model):
         with transaction.atomic():
             self.payment_made = True
             self.save(update_fields=['payment_made'])
+            # Mark the application as paid once payment is recorded.
+            self.application.status = STATUS_PAID
+            self.application.processed_at = timezone.now()
+            self.application.save(update_fields=["status", "processed_at"])
 
         # Cancel other applications
         Application.objects.filter(
