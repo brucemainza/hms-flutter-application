@@ -53,6 +53,17 @@ export default function Applications() {
     fetchApplications();
   }, []);
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "N/A";
+    const dd = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mmm = months[date.getMonth()];
+    const yyyy = date.getFullYear();
+    return `${dd}-${mmm}-${yyyy}`;
+  };
+
   const fetchApplications = async () => {
     try {
       const res = await getLandlordApplications();
@@ -62,7 +73,7 @@ export default function Applications() {
         tenant_name: app.applicant?.name || 'Unknown Tenant',
         tenant_phone: app.applicant?.phone || 'N/A',
         hostel_name: app.block || 'Unknown Hostel',
-        applied_date: app.created_at ? new Date(app.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'
+        applied_date: formatDateShort(app.created_at)
       }));
       setApplications(mappedData);
     } catch (e) {

@@ -17,7 +17,8 @@ const { width } = Dimensions.get('window');
 
 export default function SearchView() {
   const router = useRouter();
-  const { id, min_price, available_bedspaces } = useLocalSearchParams();
+  const { id, min_price, available_bedspaces, showcase } = useLocalSearchParams();
+  const isShowcase = showcase === "true";
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -29,6 +30,7 @@ export default function SearchView() {
   const [isSaved, setIsSaved] = useState(false);
   const [savingToWishlist, setSavingToWishlist] = useState(false);
   const [hasApplied, setHasApplied] = useState(false);
+  const [hasPaidSpace, setHasPaidSpace] = useState(false);
   const [existingApplication, setExistingApplication] = useState(null);
 
   const nextImage = () => {
@@ -105,10 +107,18 @@ export default function SearchView() {
         const imgs = Array.isArray(data?.hostel_images) ? data.hostel_images : [];
         setImages(imgs);
 
-        // Check if user has already applied to this hostel
+        // Check if user has already applied to this hostel or has a paid space
         try {
           const applicationsRes = await getMyApplications();
           const applications = Array.isArray(applicationsRes?.data) ? applicationsRes.data : [];
+          
+          // Check if user has any PAID application
+          const paidApp = applications.find(app => app.status?.toUpperCase() === 'PAID');
+          if (paidApp) {
+            setHasPaidSpace(true);
+          }
+          
+          // Check if user has already applied to this specific hostel
           const existingApp = applications.find(app => app.block_id === blockId && 
             ['PENDING', 'OFFERED', 'ACCEPTED'].includes(app.status?.toUpperCase()));
           
@@ -269,33 +279,35 @@ export default function SearchView() {
       </ScrollView>
       )}
 
-      {/* Bottom Action Buttons */}
-      <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-        <TouchableOpacity 
-          style={[styles.applyButton, { backgroundColor: hasApplied ? colors.inputBackground : colors.primary }]}
-          onPress={() => {
-            if (!hasApplied) {
-              router.push({ pathname: "/Applicationtype", params: { id: hostel?.id } });
-            }
-          }}
-          disabled={hasApplied}
-        >
-          <Text style={[styles.applyButtonText, { color: hasApplied ? colors.textMuted : "#fff" }]}>
-            {hasApplied ? "Already Applied To" : "Apply"}
-          </Text>
+      {/* Bottom Action Buttons - Hidden in Showcase Mode */}
+      {!isShowcase && (
+        <View style={[styles.actionButtons, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          <TouchableOpacity 
+            style={[styles.applyButton, { backgroundColor: hasPaidSpace || hasApplied ? colors.inputBackground : colors.primary }]}
+            onPress={() => {
+              if (!hasPaidSpace && !hasApplied) {
+                router.push({ pathname: "/Applicationtype", params: { id: hostel?.id } });
+              }
+            }}
+            disabled={hasPaidSpace || hasApplied}
+          >
+            <Text style={[styles.applyButtonText, { color: hasPaidSpace || hasApplied ? colors.textMuted : "#fff" }]}>
+              {hasPaidSpace ? "Space Already Booked" : hasApplied ? "Already Applied To" : "Apply"}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.saveButton, { backgroundColor: isSaved ? colors.primary : colors.inputBackground }]}
+            onPress={toggleWishlist}
+            disabled={savingToWishlist}
+          >
+            <Ionicons 
+              name={isSaved ? "bookmark" : "bookmark-outline"} 
+              size={24} 
+              color={isSaved ? "#fff" : colors.textDark} 
+            />
         </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.saveButton, { backgroundColor: isSaved ? colors.primary : colors.inputBackground }]}
-          onPress={toggleWishlist}
-          disabled={savingToWishlist}
-        >
-          <Ionicons 
-            name={isSaved ? "bookmark" : "bookmark-outline"} 
-            size={24} 
-            color={isSaved ? "#fff" : colors.textDark} 
-          />
-      </TouchableOpacity>
-      </View>
+        </View>
+      )}
     </View>
   );
 }

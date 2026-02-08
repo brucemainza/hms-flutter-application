@@ -31,6 +31,17 @@ export default function ApplicationDetails() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "N/A";
+    const dd = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mmm = months[date.getMonth()];
+    const yyyy = date.getFullYear();
+    return `${dd}-${mmm}-${yyyy}`;
+  };
+
   const resolveGender = (app) => {
     const candidates = [
       app.applicant?.gender,
@@ -81,7 +92,7 @@ export default function ApplicationDetails() {
           tenant_university: app.applicant?.university || 'N/A',
           tenant_program: app.applicant?.study_program || app.applicant?.program || 'N/A',
           hostel_name: app.block?.name || app.block || 'Unknown Hostel',
-          applied_date: app.created_at ? new Date(app.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A',
+          applied_date: formatDateShort(app.created_at),
           app_type: app.application_type || 'individual',
         });
       } else {
@@ -349,7 +360,7 @@ export default function ApplicationDetails() {
                 </Text>
                 <Text style={[styles.infoValue, { color: colors.textDark }]}>
                   {application.tenant_dob !== 'N/A' 
-                    ? new Date(application.tenant_dob).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                    ? formatDateShort(application.tenant_dob)
                     : 'N/A'}
                 </Text>
               </View>

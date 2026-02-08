@@ -117,6 +117,8 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     has_contract = serializers.SerializerMethodField()
     contract_id = serializers.SerializerMethodField()
+    contract_start_date = serializers.SerializerMethodField()
+    contract_end_date = serializers.SerializerMethodField()
 
     class Meta:
         model = Application 
@@ -124,7 +126,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
             "id", "applicant", "applicant_id", "block", "block_id", 
             "hostel_name", "hostel_location", "hostel_image", "bedspace_price",
             "status", "status_display", "accept_deadline",
-            "created_at", "processed_at", "processed_by", "has_contract", "contract_id",
+            "created_at", "processed_at", "processed_by", "has_contract", "contract_id", "contract_start_date", "contract_end_date",
             # "room_assigned_id",  # MVP: Removed - Room model not available
         )
         read_only_fields = fields
@@ -145,6 +147,18 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
         """Get the contract ID if it exists"""
         if hasattr(obj, 'contract'):
             return obj.contract.id
+        return None
+
+    def get_contract_end_date(self, obj):
+        """Get the contract end date if it exists"""
+        if hasattr(obj, 'contract') and obj.contract.end_date:
+            return obj.contract.end_date
+        return None
+
+    def get_contract_start_date(self, obj):
+        """Get the contract start date if it exists"""
+        if hasattr(obj, 'contract') and obj.contract.start_date:
+            return obj.contract.start_date
         return None
 
 class ContractTemplateSerializer(serializers.ModelSerializer):

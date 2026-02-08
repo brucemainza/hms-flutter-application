@@ -105,6 +105,17 @@ export default function Payments() {
     }
   };
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "";
+    const dd = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mmm = months[date.getMonth()];
+    const yyyy = date.getFullYear();
+    return `${dd}-${mmm}-${yyyy}`;
+  };
+
   const renderHeader = () => (
     <View>
       {/* Header Title */}
@@ -147,11 +158,7 @@ export default function Payments() {
     const statusTheme = getStatusColor(item.status);
     
     // Format the date
-    const formattedDate = new Date(item.created_at || item.date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
+    const formattedDate = formatDateShort(item.created_at || item.date);
     
     // Get applicant/tenant name
     const tenantName = item.applicant?.name || item.applicant?.first_name || "Unknown";

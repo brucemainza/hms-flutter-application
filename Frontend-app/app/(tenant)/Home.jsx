@@ -89,6 +89,7 @@ export default function Home() {
   const [currentHostel, setCurrentHostel] = useState(null);
   const [notificationCount, setNotificationCount] = useState(0);
   const [recentActivity, setRecentActivity] = useState([]);
+  const [paidApplication, setPaidApplication] = useState(null);
   
   useFocusEffect(
     React.useCallback(() => {
@@ -118,9 +119,16 @@ export default function Home() {
         setCurrentHostel(hostelRes.data.results[0]);
       }
 
+      // Find paid application
+      const apps = Array.isArray(appRes?.data) ? appRes.data : appRes?.data?.results || [];
+      const paid = apps.find(app => app.status?.toLowerCase() === 'paid');
+      if (paid) {
+        setPaidApplication(paid);
+      }
+
       // Combine applications and notifications into recent activity
       const activity = constructRecentActivity(
-        Array.isArray(appRes?.data) ? appRes.data : appRes?.data?.results || [],
+        apps,
         Array.isArray(allNotifRes?.data) ? allNotifRes.data : allNotifRes?.data?.results || []
       );
       setRecentActivity(activity);
@@ -208,6 +216,35 @@ export default function Home() {
       .slice(0, 10);
   };
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "";
+    const dd = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mmm = months[date.getMonth()];
+    const yyyy = date.getFullYear();
+    return `${dd}-${mmm}-${yyyy}`;
+  };
+
+  const calculateStayDuration = (startDate, endDate) => {
+    if (!startDate || !endDate) return "";
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const months = Math.floor(diffDays / 30);
+    const remainingDays = diffDays % 30;
+    
+    if (months > 0 && remainingDays > 0) {
+      return `${months}m ${remainingDays}d`;
+    } else if (months > 0) {
+      return `${months} month${months > 1 ? 's' : ''}`;
+    } else {
+      return `${diffDays} day${diffDays > 1 ? 's' : ''}`;
+    }
+  };
+
   const formatRelativeTime = (dateString) => {
     if (!dateString) return "Just now";
     const date = new Date(dateString);
@@ -222,7 +259,7 @@ export default function Home() {
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
     if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
-    return date.toLocaleDateString();
+    return formatDateShort(dateString);
   };
 
   const onRefresh = React.useCallback(() => {
@@ -337,13 +374,13 @@ export default function Home() {
         <Ionicons name="business" size={32} color={colors.textMuted} />
       </View>
       <View style={styles.featuredContent}>
-        <div style={styles.featuredHeader}>
+        <View style={styles.featuredHeader}>
           <Text style={[styles.featuredName, { color: colors.textDark }]}>{item.name}</Text>
           <View style={styles.ratingBadge}>
             <Ionicons name="star" size={10} color="#FFD700" />
             <Text style={styles.ratingText}>{item.rating}</Text>
           </View>
-        </div>
+        </View>
         <Text style={[styles.featuredDistance, { color: colors.textMuted }]}>{item.distance} away</Text>
         <Text style={[styles.featuredPrice, { color: colors.primary }]}>{item.price}/month</Text>
         <View style={styles.amenityRow}>
@@ -397,7 +434,10 @@ export default function Home() {
         
         <View style={styles.heroContainer}>
           {currentHostel ? (
-            <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/HostelDetails")}>
+            <TouchableOpacity activeOpacity={0.95} onPress={() => router.push({
+              pathname: "/(tenant)/Searchview",
+              params: { id: currentHostel.id, showcase: "true" }
+            })}>
               <ImageBackground source={{ uri: currentHostel.image || "https://via.placeholder.com/400x210" }} style={styles.heroCard} imageStyle={{ borderRadius: 24 }}>
                 <LinearGradient colors={["rgba(0,0,0,0.1)", "rgba(0,0,0,0.7)"]} style={styles.heroGradient}>
                   <View style={styles.heroTopRow}>
@@ -451,17 +491,67 @@ export default function Home() {
 
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: colors.textDark }]}>Rent & Lease</Text></View>
-          <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/Payments")}>
-            <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
-              <View style={styles.rentHeader}>
-                <View><Text style={styles.rentLabel}>Current Balance</Text><Text style={styles.rentAmount}>{profileData?.balance || "K 0"}</Text></View>
-              </View>
-              <TouchableOpacity style={[styles.payNowBtn, { backgroundColor: colors.card }]} onPress={() => router.push("/MakePayment")}>
-                <Text style={styles.payNowText}>Make Payment</Text>
-                <Ionicons name="flash-sharp" size={16} color="#4F46E5" />
-              </TouchableOpacity>
-            </LinearGradient>
-          </TouchableOpacity>
+          {paidApplication ? (
+            <TouchableOpacity activeOpacity={0.9} onPress={() => router.push({
+              pathname: "/(tenant)/Payment",
+              params: {
+                applicationId: paidApplication.id.toString(),
+                contractId: paidApplication.contract_id?.toString(),
+              },
+            })}>
+              <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
+                <View style={styles.paymentStatusHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rentLabel}>Current Stay</Text>
+                    <Text style={styles.rentAmount}>{paidApplication.hostel_name}</Text>
+                  </View>
+                  <View style={[styles.statusBadgeGreen, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
+                    <Text style={styles.statusBadgeText}>PAID</Text>
+                  </View>
+                </View>
+
+                <View style={styles.paymentDetailsRow}>
+                  <View style={styles.paymentDetail}>
+                    <Text style={styles.paymentLabel}>Payment Made</Text>
+                    <Text style={styles.paymentDate}>{paidApplication.processed_at ? formatDateShort(paidApplication.processed_at) : 'N/A'}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.paymentDetail}>
+                    <Text style={styles.paymentLabel}>Valid Till</Text>
+                    <Text style={styles.paymentDate}>{paidApplication.contract_end_date ? formatDateShort(paidApplication.contract_end_date) : 'N/A'}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.paymentDetail}>
+                    <Text style={styles.paymentLabel}>Duration</Text>
+                    <Text style={styles.paymentDate}>{calculateStayDuration(paidApplication.contract_start_date, paidApplication.contract_end_date)}</Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity style={[styles.payNowBtn, { backgroundColor: colors.card }]} onPress={() => router.push({
+                  pathname: "/(tenant)/Payment",
+                  params: {
+                    applicationId: paidApplication.id.toString(),
+                    contractId: paidApplication.contract_id?.toString(),
+                  },
+                })}>
+                  <Text style={styles.payNowText}>View Stay Details</Text>
+                  <Ionicons name="arrow-forward-sharp" size={16} color="#4F46E5" />
+                </TouchableOpacity>
+              </LinearGradient>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/Payments")}>
+              <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
+                <View style={styles.rentHeader}>
+                  <View><Text style={styles.rentLabel}>Current Balance</Text><Text style={styles.rentAmount}>{profileData?.balance || "K 0"}</Text></View>
+                </View>
+                <TouchableOpacity style={[styles.payNowBtn, { backgroundColor: colors.card }]} onPress={() => router.push("/MakePayment")}>
+                  <Text style={styles.payNowText}>Make Payment</Text>
+                  <Ionicons name="flash-sharp" size={16} color="#4F46E5" />
+                </TouchableOpacity>
+              </LinearGradient>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.tabWrapper}>
@@ -629,4 +719,12 @@ const styles = StyleSheet.create({
   emptyState: { padding: 32, borderRadius: 16, alignItems: 'center', marginBottom: 12 },
   emptyStateTitle: { fontSize: 16, fontWeight: '700', marginTop: 12 },
   emptyStateText: { fontSize: 12, marginTop: 8, textAlign: 'center' },
+  paymentStatusHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 },
+  statusBadgeGreen: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
+  statusBadgeText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  paymentDetailsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20, paddingVertical: 16, borderTopWidth: 1, borderBottomWidth: 1, borderTopColor: "rgba(255,255,255,0.2)", borderBottomColor: "rgba(255,255,255,0.2)" },
+  paymentDetail: { flex: 1, alignItems: "center" },
+  paymentLabel: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontWeight: "500", marginBottom: 6 },
+  paymentDate: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  divider: { width: 1, height: 40, backgroundColor: "rgba(255,255,255,0.2)" },
 });

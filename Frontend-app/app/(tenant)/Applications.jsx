@@ -341,35 +341,15 @@ export default function Applications() {
     const d = new Date(dateString);
     if (Number.isNaN(d.getTime())) return "";
     const dd = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mmm = months[d.getMonth()];
     const yyyy = d.getFullYear();
-    return `${dd}-${mm}-${yyyy}`;
+    return `${dd}-${mmm}-${yyyy}`;
   };
 
   const formatDateTime = (dateString) => {
     if (!dateString) return "Unknown";
-    const date = new Date(dateString);
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    
-    const dayName = days[date.getDay()];
-    const day = date.getDate();
-    const month = months[date.getMonth()];
-    const year = date.getFullYear();
-    
-    const getOrdinalSuffix = (n) => {
-      const s = ["th", "st", "nd", "rd"];
-      const v = n % 100;
-      return n + (s[(v - 20) % 10] || s[v] || s[0]);
-    };
-    
-    let hours = date.getHours();
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'pm' : 'am';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    
-    return `${dayName}, ${getOrdinalSuffix(day)} ${month}, ${year} at ${hours}:${minutes}${ampm}`;
+    return formatDateShort(dateString);
   };
 
   const filteredApplications = applications.filter((app) => {
@@ -437,6 +417,16 @@ export default function Applications() {
         <TouchableOpacity
           disabled={isCancelled}
           onPress={() => {
+            if (isPaid) {
+              router.push({
+                pathname: "/(tenant)/Payment",
+                params: {
+                  applicationId: item.id.toString(),
+                  contractId: item.contract_id?.toString(),
+                },
+              });
+              return;
+            }
             if (item.block_id) {
               router.push({ pathname: "/(tenant)/Searchview", params: { id: item.block_id } });
             }
@@ -486,6 +476,15 @@ export default function Applications() {
               <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
               <Text style={[styles.detailText, { color: colors.textMuted }]}>
                 Processed: {formatDateShort(item.processed_at)}
+              </Text>
+            </View>
+          )}
+
+          {isPaid && item.contract_end_date && (
+            <View style={styles.detailRow}>
+              <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
+              <Text style={[styles.detailText, { color: colors.textMuted }]}>
+                Valid till: {formatDateShort(item.contract_end_date)}
               </Text>
             </View>
           )}
@@ -549,7 +548,7 @@ export default function Applications() {
                     </TouchableOpacity>
                     {item.has_contract && (
                       <TouchableOpacity
-                        style={[styles.downloadButton, { backgroundColor: "#10b981", flex: 1 }]}
+                        style={[styles.downloadButton, { backgroundColor: colors.primary, flex: 1 }]}
                         onPress={() => downloadContract(item.contract_id, item.hostel_name)}
                       >
                         <Ionicons name="download-outline" size={16} color="#fff" />
@@ -560,7 +559,7 @@ export default function Applications() {
                 ) : isPaid ? (
                   item.has_contract && (
                     <TouchableOpacity
-                      style={[styles.downloadButton, { backgroundColor: "#10b981", flex: 1 }]}
+                      style={[styles.downloadButton, { backgroundColor: colors.primary, flex: 1 }]}
                       onPress={() => downloadContract(item.contract_id, item.hostel_name)}
                     >
                       <Ionicons name="download-outline" size={16} color="#fff" />
