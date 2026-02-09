@@ -50,7 +50,7 @@ class PaymentGatewayService:
             if self.test_mode:
                 return {
                     'success': True,
-                    'payment_url': f"http://localhost:8000/api/payments/simulate/{payment.reference}/",
+                    'payment_url': f"{settings.BASE_URL}/api/payments/simulate/{payment.reference}/",
                     'gateway_reference': f"GW-{payment.reference}",
                     'message': 'Payment Initiated (test mode)',
                 }

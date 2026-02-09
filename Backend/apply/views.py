@@ -705,9 +705,12 @@ class PaymentWebhookView(APIView):
         
         # Parse webhook payload
         try:
-            payload = json.loads(raw_body) if isinstance(raw_body, bytes) else request.data
+            if request.content_type == 'application/x-www-form-urlencoded':
+                payload = request.POST.dict()
+            else:
+                payload = json.loads(raw_body) if isinstance(raw_body, bytes) else request.data
         except json.JSONDecodeError:
-            return Response({"detail": "Invalid JSON"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Invalid JSON payload"}, status=status.HTTP_400_BAD_REQUEST)
         
         reference = payload.get('reference') or payload.get('data', {}).get('reference')
         gateway_status = payload.get('status') or payload.get('data', {}).get('status')
@@ -803,19 +806,31 @@ class PaymentSimulateView(APIView):
 
         html = f"""
         <html>
-        <head><title>Simulate Payment Success</title></head>
+        <head>
+            <title>Simulate Payment</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+                body {{ font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }}
+                .card {{ border: 1px solid #ccc; padding: 20px; border-radius: 8px; }}
+                .btn {{ padding: 10px 20px; color: white; border: none; border-radius: 4px; cursor: pointer; display: block; width: 100%; margin: 10px 0; font-size: 16px; }}
+                .btn-success {{ background-color: #28a745; }}
+                .btn-danger {{ background-color: #dc3545; }}
+            </style>
+        </head>
         <body>
-            <h1>Test Payment Gateway</h1>
-            <p>Reference: {payment.reference}</p>
-            <p>Amount: {payment.amount} {payment.currency}</p>
-            <p>Hostel: {payment.hostel_block.name}</p>
-            <form method="post" action="/api/payments/webhook/">
-                <input type="hidden" name="reference" value="{payment.reference}">
-                <input type="hidden" name="status" value="success">
-                <input type="hidden" name="gateway_reference" value="SIMULATED-{payment.reference}">
-                <button type="submit" value="success">Simulate Successful Payment</button>
-                <button type="submit" value="fail">Simulate Failed Payment</button>
-            </form>
+            <div class="card">
+                <h1>Test Payment Gateway</h1>
+                <p><strong>Reference:</strong> {payment.reference}</p>
+                <p><strong>Amount:</strong> {payment.amount} {payment.currency}</p>
+                <p><strong>Hostel:</strong> {payment.hostel_block.name}</p>
+                <form method="post" action="/api/payments/webhook/">
+                    <input type="hidden" name="reference" value="{payment.reference}">
+                    <input type="hidden" name="gateway_reference" value="SIMULATED-{payment.reference}">
+                    <!-- Buttons send their value as 'status' when clicked -->
+                    <button type="submit" name="status" value="success" class="btn btn-success">Simulate Successful Payment</button>
+                    <button type="submit" name="status" value="failed" class="btn btn-danger">Simulate Failed Payment</button>
+                </form>
+            </div>
         </body>
         </html>
         """

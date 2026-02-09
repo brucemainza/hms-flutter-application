@@ -46,7 +46,7 @@ PAYMENT_GATEWAY_SECRET = os.getenv('PAYMENT_GATEWAY_SECRET', default='')
 PAYMENT_GATEWAY_URL = os.getenv('PAYMENT_GATEWAY_URL', default='https://api.paymentgateway.com')
 WEBHOOK_SECRET = os.getenv('PAYMENT_WEBHOOK_SECRET', default='')
 
-BASE_URL = os.getenv('BASE_URL', default='http://localhost:8000')
+BASE_URL = os.getenv('BASE_URL', default='http://192.168.1.165:8000')
 FRONTEND_URL = os.getenv('FRONTEND_URL', default='http://localhost:3000')
 
 ALLOWED_HOSTS = [
