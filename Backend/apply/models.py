@@ -151,7 +151,26 @@ class Application(models.Model):
         # Note: do Not auto-cancel other offered applications here.
         # Cancellation of other offers should occour when payment is confirmed.
         # TODO: enqueue notification to landlord and applicant
-        return self       
+        return self
+    
+    def increment_bedspace(self):
+        """Increase available bedspaces when someone leaves (future use)"""
+        if self.available_bedspaces < self.total_bedspaces:
+            self.available_bedspaces += 1
+            self.save(update_fields=['available_bedspaces'])
+            return True
+        return False
+    
+    def get_active_tenants(self):
+        """
+        Helper for landlord: Get all users who have PAID applications (Tenants) for this block.
+        """
+        # Import dynamically to avoid circular import errors
+        from apply.models import Application, STATUS_PAID
+        return self.applications.filter(status=STATUS_PAID).select_related('applicant')
+    
+    def __str__(self):
+        return f"{self.name} ({self.available_bedspaces}/{self.total_bedspaces} available)"
 # --- Contract templates and contracts models ---
 class ContractTemplate(models.Model):
     """
