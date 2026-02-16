@@ -12,6 +12,8 @@ from .serializers import *
 from ..permissions import *
 # MVP NOTE: service is commented out - simple bedspace tracking at block level
 # from ..service import assign_bedspace_to_user as assign_bedspace
+from django.core import mail
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.apps import apps
@@ -135,7 +137,33 @@ class PasswordResetConfirmView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"detail": "Password has been reset successfully."}, status=status.HTTP_200_OK)
-        
+
+class MailOutboxView(APIView):
+    """
+    GET /api/debug/mail-outbox/
+    Returns all emails currently in django.core.mail.outbox.
+    Only works when DEBUG=True and EMAIL_BEACKEND is set to 'django.core.mail.backends.locmem.EmailBackend'.
+    """  
+    permission_classes = [AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        if not settings.DEBUG:
+            return Response(
+                {"detail": "Mail outbox view is only available in DEBUG mode."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        outbox = getattr(mail, "outbox", [])
+        data = []
+        for msg in outbox:
+            data.append(
+                {
+                    "subject": msg.subject,
+                    "body": msg.body,
+                    "from_email": msg.from_email,
+                    "to": msg.to,
+                }
+            )
+        return Response(data, status=status.HTTP_200_OK)
     
     
 class HostelBlockListCreateView(generics.ListCreateAPIView):
