@@ -24,7 +24,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getHostelBlock, getLandlordApplications } from "../../services/api";
+import { getHostelBlock, getLandlordApplications, getActiveTenants } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 
@@ -93,32 +93,13 @@ export default function HostelDetails() {
   const fetchOccupants = async (blockId) => {
     try {
       setLoadingOccupants(true);
-      const res = await getLandlordApplications({ block: blockId });
-      const apps = res?.data?.results || res?.data || [];
-
-      // Only show occupants that have a signed contract and have paid
-      const filtered = apps.filter((app) => {
-        const status = (app.status || "").toLowerCase();
-        const paymentStatus = (app.payment_status || app.payment_status_display || "").toLowerCase();
-        const contractStatus = (app.contract_status || "").toLowerCase();
-
-        const hasSignedContract =
-          app.contract_signed === true ||
-          contractStatus === "signed" ||
-          contractStatus === "completed" ||
-          app.has_contract === true;
-
-        const hasPaid =
-          app.is_paid === true ||
-          status === "paid" ||
-          paymentStatus === "paid";
-
-        return hasSignedContract && hasPaid;
-      });
-
-      setOccupants(filtered);
+      // Fetch active (PAID) tenants for this block
+      const res = await getActiveTenants(blockId);
+      const tenants = res?.data || [];
+      setOccupants(tenants);
     } catch (e) {
-      console.log("Failed to fetch occupants", e);
+      console.log("Failed to fetch active tenants", e);
+      setOccupants([]);
     } finally {
       setLoadingOccupants(false);
     }
@@ -150,9 +131,10 @@ export default function HostelDetails() {
     setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
-  const availableBedspaces = hostel?.available_bedspaces ?? 0;
   const totalBedspaces = hostel?.total_bedspaces ?? hostel?.bedspace_count ?? 0;
-  const occupiedBedspaces = hostel?.occupied_bedspaces ?? Math.max(0, totalBedspaces - availableBedspaces);
+  // Use specific occupants count for this block (PAID applications)
+  const occupiedBedspaces = occupants.length;
+  const availableBedspaces = Math.max(0, totalBedspaces - occupiedBedspaces);
   const occupancyRate = totalBedspaces > 0 ? Math.round((occupiedBedspaces / totalBedspaces) * 100) : 0;
 
   return (
@@ -364,25 +346,25 @@ export default function HostelDetails() {
                     <View style={styles.occupantLeft}>
                       <View style={[styles.occupantAvatar, { backgroundColor: colors.primary }]}>
                         <Text style={styles.occupantAvatarText}>
-                          {(occupant.applicant_name || occupant.user?.name || "U").charAt(0).toUpperCase()}
+                          {(occupant.applicant?.name || occupant.applicant_name || "U").charAt(0).toUpperCase()}
                         </Text>
                       </View>
                       <View style={styles.occupantInfo}>
                         <Text style={[styles.occupantName, { color: colors.textDark }]}>
-                          {occupant.applicant_name || occupant.user?.name || "Unknown"}
+                          {occupant.applicant?.name || occupant.applicant_name || "Unknown Tenant"}
                         </Text>
                         <Text style={[styles.occupantDetail, { color: colors.textMuted }]}>
-                          {occupant.user?.email || "No email"}
+                          {occupant.applicant?.email || "No email"}
                         </Text>
                         <Text style={[styles.occupantDetail, { color: colors.textMuted }]}>
-                          {occupant.user?.phone || "No phone"}
+                          {occupant.applicant?.phone || occupant.applicant?.phone_number || "No phone"}
                         </Text>
                       </View>
                     </View>
                     <View style={styles.occupantRight}>
                       <View style={[styles.statusBadgeSmall, { backgroundColor: "#10b98120" }]}>
                         <Text style={[styles.statusBadgeTextSmall, { color: "#10b981" }]}>
-                          {occupant.status}
+                          PAID
                         </Text>
                       </View>
                     </View>

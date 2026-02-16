@@ -188,6 +188,37 @@ class HostelBlock(models.Model):
             return True
         return False
 
+    def save(self, *args, **kwargs):
+        """
+        Override save to handle bedspace logic:
+        - On creation: set available_bedspaces = total_bedspaces
+        - On update of total_bedspaces: recalculate available_bedspaces = total_bedspaces - occupied_bedspaces
+        """
+        is_new = self.pk is None
+        
+        if is_new:
+            # On creation: if available_bedspaces is not set, initialize it to total_bedspaces
+            if self.available_bedspaces == 0 and self.total_bedspaces > 0:
+                self.available_bedspaces = self.total_bedspaces
+        else:
+            # On update: if total_bedspaces changed, recalculate available_bedspaces
+            try:
+                old = HostelBlock.objects.get(pk=self.pk)
+                if old.total_bedspaces != self.total_bedspaces:
+                    # Calculate occupied bedspaces (count of PAID applications)
+                    from apply.models import Application, STATUS_PAID
+                    occupied = Application.objects.filter(
+                        block=self,
+                        status=STATUS_PAID
+                    ).count()
+                    # Recalculate available: total minus occupied, but don't exceed total
+                    new_available = max(0, self.total_bedspaces - occupied)
+                    self.available_bedspaces = new_available
+            except HostelBlock.DoesNotExist:
+                pass
+        
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.name} ({self.available_bedspaces}/{self.total_bedspaces} available)"
     

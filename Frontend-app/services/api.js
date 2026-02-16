@@ -14,7 +14,7 @@ export let API_BASE =
   EXPO_EXTRA.apiUrl || 
   global.API_URL || 
   process.env.EXPO_PUBLIC_API_BASE_URL || 
-  "http://192.168.1.165:8000"; // fallback if env not loaded
+  "http://localhost:8000"; // fallback if env not loaded
 
 // Helper to change the API base at runtime (useful for testing emulators/devices)
 export function setApiBase(url) {
@@ -494,6 +494,22 @@ export function updateHostelBlock(blockId, payload) {
 
 export function deleteHostelBlock(blockId) {
   return client.delete(`/api/hostel_block/${blockId}/`);
+}
+
+// Landlord Hostel Management - Active Tenants and Bedspace Management
+export function getActiveTenants(blockId) {
+  /**
+   * Get all PAID tenants (active occupants) for a specific hostel block.
+   * Fetches landlord applications and filters for PAID status.
+   */
+  return getLandlordApplications({ block_id: blockId }).then(res => {
+    const apps = res?.data?.results || res?.data || [];
+    const activeTenants = apps.filter(app => {
+      const status = (app.status || "").toLowerCase();
+      return status === "paid";
+    });
+    return { data: activeTenants };
+  });
 }
 
 // Rooms

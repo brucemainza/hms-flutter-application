@@ -70,8 +70,9 @@ export default function Hostels() {
   const renderHostelCard = ({ item }) => {
     console.log("Rendering hostel:", item.name, "bedspace_price:", item.bedspace_price, "price:", item.price);
     const totalBedspaces = item.total_bedspaces || item.bedspace_count || 0;
-    const occupiedBedspaces = totalBedspaces - (item.available_bedspaces || 0);
-    const occupancyRate = totalBedspaces > 0 ? (occupiedBedspaces / totalBedspaces) : 0;
+    const availableBedspaces = item.available_bedspaces || 0;
+    const occupiedBedspaces = Math.max(0, totalBedspaces - availableBedspaces);
+    const occupancyRate = totalBedspaces > 0 ? Math.round((occupiedBedspaces / totalBedspaces) * 100) : 0;
     const firstImage = Array.isArray(item.hostel_images) && item.hostel_images.length > 0 
       ? item.hostel_images[0] 
       : null;
@@ -117,7 +118,7 @@ export default function Hostels() {
             </View>
             <View style={styles.statCard}>
               <Ionicons name="checkmark-circle-outline" size={18} color="#10b981" />
-              <Text style={styles.statValue}>{item.available_bedspaces || 0}</Text>
+              <Text style={styles.statValue}>{availableBedspaces}</Text>
               <Text style={styles.statLabel}>Available</Text>
             </View>
             <View style={styles.statCard}>

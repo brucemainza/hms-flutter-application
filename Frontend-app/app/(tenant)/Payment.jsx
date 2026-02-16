@@ -5,11 +5,12 @@ Overview:
 - Handles payment UI, history, and actions; routed via Expo Router.
 */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getAuthToken, API_BASE, initiatePayment, verifyPayment } from "../../services/api";
 import BottomNav from "../../components/BottomNav";
@@ -31,6 +32,7 @@ export default function Payment() {
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [paymentPlan, setPaymentPlan] = useState("full"); // "monthly" or "full"
+  const [pendingReference, setPendingReference] = useState(null);
 
   useEffect(() => {
     fetchPaymentDetails();
@@ -164,6 +166,7 @@ export default function Payment() {
 
         // If there's a payment URL, redirect to it (for test mode: simulate endpoint, for production: gateway)
         if (payment_url) {
+          setPendingReference(payment?.reference || null);
           // Open the payment URL in WebView or browser
           // For test mode, this will show a form to simulate payment success
           Alert.alert(
@@ -177,26 +180,19 @@ export default function Payment() {
                     // Redirect to payment URL in a WebView or web browser
                     const { Linking } = require('react-native');
                     await Linking.openURL(payment_url);
-                    
-                    // After a delay, verify the payment status
-                    setTimeout(async () => {
-                      try {
-                        const verifyResponse = await verifyPayment(payment.reference);
-                        handlePaymentVerified(verifyResponse.data);
-                      } catch (err) {
-                        console.error("Payment verification failed:", err);
-                        Alert.alert("Verification Error", "Could not verify payment status. Please try again.");
-                      }
-                    }, 3000);
                   } catch (err) {
                     console.error("Failed to open payment URL:", err);
+                    setPendingReference(null);
                     Alert.alert("Error", "Failed to open payment page. Please try again.");
                   }
                 },
               },
               {
                 text: "Cancel",
-                onPress: () => console.log("User cancelled payment"),
+                onPress: () => {
+                  setPendingReference(null);
+                  console.log("User cancelled payment");
+                },
                 style: "cancel"
               }
             ]
@@ -236,7 +232,8 @@ export default function Payment() {
   };
 
   const handlePaymentVerified = (paymentData) => {
-    if (paymentData?.status === "success" || paymentData?.payment_made) {
+    const status = String(paymentData?.status || "").toLowerCase();
+    if (status === "success" || paymentData?.payment_made) {
       Alert.alert(
         "Payment Successful",
         "Your payment has been processed successfully! Your accommodation is now confirmed.",
@@ -247,6 +244,12 @@ export default function Payment() {
           },
         ]
       );
+    } else if (status === "failed") {
+      Alert.alert(
+        "Payment Failed",
+        "Your payment was not completed. Please try again.",
+        [{ text: "OK" }]
+      );
     } else {
       Alert.alert(
         "Payment Status",
@@ -254,6 +257,35 @@ export default function Payment() {
       );
     }
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const verifyPendingPayment = async () => {
+        if (!pendingReference) return;
+        try {
+          const verifyResponse = await verifyPayment(pendingReference);
+          if (!isActive) return;
+
+          const data = verifyResponse?.data;
+          const status = String(data?.status || "").toLowerCase();
+          if (status === "success" || status === "failed" || data?.payment_made) {
+            setPendingReference(null);
+            handlePaymentVerified(data);
+          }
+        } catch (err) {
+          console.error("Payment verification failed:", err);
+        }
+      };
+
+      verifyPendingPayment();
+
+      return () => {
+        isActive = false;
+      };
+    }, [pendingReference, handlePaymentVerified])
+  );
 
   if (loading) {
     return (

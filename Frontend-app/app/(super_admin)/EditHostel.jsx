@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getHostelBlock, updateHostelBlock } from "../../services/api"; 
+import { getHostelBlock, updateHostelBlock, getActiveTenants, deleteHostelBlock } from "../../services/api"; 
 
 const GENDER_OPTIONS = ["Male", "Female", "Co-boarding"];
 const GENDER_MAPPING = {
@@ -62,7 +62,9 @@ export default function EditHostel() {
   // --- State Management ---
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [genderDropdownOpen, setGenderDropdownOpen] = useState(false);
+  const [hasOccupants, setHasOccupants] = useState(false);
 
   // Basic Info
   const [formData, setFormData] = useState({
@@ -99,6 +101,18 @@ export default function EditHostel() {
         const blockId = parseInt(id, 10);
         const res = await getHostelBlock(blockId);
         const data = res?.data;
+
+        try {
+          const occupantsRes = await getActiveTenants(blockId);
+          const occupants = (occupantsRes?.data || []).filter((app) => {
+            const status = (app.status || "").toLowerCase();
+            const blockValue = app.block?.id ?? app.block;
+            return status === "paid" && blockValue === blockId;
+          });
+          setHasOccupants(occupants.length > 0);
+        } catch (e) {
+          console.log("Failed to check occupants", e);
+        }
 
         if (data) {
           setFormData({
@@ -150,6 +164,37 @@ export default function EditHostel() {
 
     fetchHostelData();
   }, [id]);
+
+  const handleDeleteHostel = () => {
+    Alert.alert(
+      "Delete Hostel Block",
+      "Are you sure you want to permanently delete this hostel block? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              const blockId = parseInt(id, 10);
+              await deleteHostelBlock(blockId);
+              Alert.alert("Success", "Hostel block deleted successfully", [
+                { text: "OK", onPress: () => router.back() }
+              ]);
+            } catch (error) {
+              setDeleting(false);
+              console.error("Delete error:", error.response?.data || error.message);
+              Alert.alert(
+                "Error",
+                error.response?.data?.detail || error.message || "Failed to delete hostel block."
+              );
+            }
+          }
+        }
+      ]
+    );
+  };
 
   // --- Handlers ---
 
@@ -553,6 +598,24 @@ export default function EditHostel() {
           </SectionCard>
 
           {/* Submit Button */}
+          {!hasOccupants && (
+            <TouchableOpacity 
+              style={[styles.deleteBtn, { backgroundColor: "#ef4444" }]}
+              onPress={handleDeleteHostel}
+              disabled={deleting}
+            >
+              {deleting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Ionicons name="trash-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
+                  <Text style={styles.submitText}>Delete Hostel Block</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+
+          {/* Submit Button */}
           <TouchableOpacity 
             style={[styles.submitBtn, { backgroundColor: colors.primary }]}
             onPress={handleSubmit}
@@ -665,6 +728,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
     marginBottom: 30,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 }
+  },
+  deleteBtn: {
+    paddingVertical: 18,
+    borderRadius: 24,
+    alignItems: 'center',
+    marginBottom: 10,
+    flexDirection: 'row',
+    justifyContent: 'center',
     elevation: 4,
     shadowColor: "#000",
     shadowOpacity: 0.2,

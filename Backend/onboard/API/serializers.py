@@ -288,7 +288,7 @@ class HostelBlockSerializer(serializers.ModelSerializer):
             "caretaker_name", "caretaker_phone", "proof_of_ownership", "hostel_terms",
             "rules"
         ]
-        read_only_fields = ['id', 'landlord']
+        read_only_fields = ['id', 'landlord', 'available_bedspaces']
 
     def validate_name(self, value):
         # Allow keeping the same name on update; otherwise ensure uniqueness

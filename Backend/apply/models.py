@@ -153,6 +153,27 @@ class Application(models.Model):
         # TODO: enqueue notification to landlord and applicant
         return self
     
+    def leave_hostel(self, reason=None):
+        """
+        Tenant leaves hostel (cancels a PAID/ACCEPTED application and frees up bedspace).
+        This should only be called for ACCEPTED or PAID applications.
+        """
+        if self.status not in (STATUS_ACCEPTED, STATUS_PAID):
+            raise ValidationError("Only accepted or paid applications can be cancelled through this method.")
+        
+        with transaction.atomic():
+            # Increment available bedspace when tenant leaves
+            self.block.increment_bedspace()
+            
+            # Mark application as cancelled
+            self.status = STATUS_CANCELLED
+            self.processed_at = timezone.now()
+            self.processed_by = self.applicant
+            self.save(update_fields=["status", "processed_at", "processed_by"])
+        
+        # TODO: enqueue notification to landlord and applicant
+        return self
+    
     def increment_bedspace(self):
         """Increase available bedspaces when someone leaves (future use)"""
         if self.available_bedspaces < self.total_bedspaces:

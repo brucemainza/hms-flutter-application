@@ -53,7 +53,7 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
         return value
     
     def validate(self, data):
-        """Check if user already has an active application for this block"""
+        """Check if user already has an active application for this block and if block has available bedspaces"""
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         block = data.get('block')
@@ -67,6 +67,10 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             
             if active_application:
                 raise serializers.ValidationError("You have already applied to this hostel block.")
+            
+            # Check if hostel has available bedspaces
+            if not block.has_available_space():
+                raise serializers.ValidationError("This hostel block is fully booked. No available bedspaces.")
         
         return data
     
