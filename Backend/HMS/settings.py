@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'onboard',
     'apply',
+    'reports',
     'drf_yasg',
     'django_filters',
 ]
