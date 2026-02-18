@@ -138,6 +138,15 @@ class PasswordResetConfirmView(APIView):
         serializer.save()
         return Response({"detail": "Password has been reset successfully."}, status=status.HTTP_200_OK)
 
+class PasswordResetVerifyView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = PasswordResetVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "Code verified."}, status=status.HTTP_200_OK)
+
 class MailOutboxView(APIView):
     """
     GET /api/debug/mail-outbox/

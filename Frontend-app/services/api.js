@@ -461,8 +461,17 @@ export function resetPasswordRequest(email) {
   return client.post(`/api/auth/password-reset/`, { email });
 }
 
-export function resetPasswordConfirm(uid, token, newPassword) {
-  return client.post(`/api/auth/password-reset/confirm/`, { uid, token, new_password: newPassword });
+export function resetPasswordVerify(email, code) {
+  return client.post(`/api/auth/password-reset/verify/`, { email, code });
+}
+
+export function resetPasswordConfirm(email, code, newPassword, confirmPassword) {
+  return client.post(`/api/auth/password-reset/confirm/`, {
+    email,
+    code,
+    new_password: newPassword,
+    confirm_password: confirmPassword,
+  });
 }
 
 // Hostel Blocks

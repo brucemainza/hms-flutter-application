@@ -276,6 +276,33 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         # Optional: cleanup old codes
         PasswordResetCode.objects.filter(user=user, used=False, expires_at__lt=timezone.now()).delete()
         return user
+
+class PasswordResetVerifySerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(max_length=16)
+
+    def validate(self, attrs):
+        try:
+            user = User.objects.get(email__iexact=attrs["email"])
+        except User.DoesNotExist:
+            raise serializers.ValidationError({"email": "Invalid code or email."})
+
+        pr = PasswordResetCode.objects.filter(
+            user=user,
+            code=attrs["code"],
+            used=False
+        ).order_by('-created_at').first()
+
+        if not pr or not pr.is_valid():
+            raise serializers.ValidationError({"code": "Invalid or expired code."})
+
+        attrs["user_obj"] = user
+        attrs["pr_obj"] = pr
+        return attrs
+
+    def save(self):
+        # No state change here; just verify code
+        return self.validated_data
     
 class HostelBlockSerializer(serializers.ModelSerializer):
     class Meta:

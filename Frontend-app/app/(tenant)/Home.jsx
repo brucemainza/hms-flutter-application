@@ -540,12 +540,12 @@ export default function Home() {
               </LinearGradient>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/Payments")}>
+            <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/(tenant)/ComingSoon")}>
               <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
                 <View style={styles.rentHeader}>
                   <View><Text style={styles.rentLabel}>Current Balance</Text><Text style={styles.rentAmount}>{profileData?.balance || "K 0"}</Text></View>
                 </View>
-                <TouchableOpacity style={[styles.payNowBtn, { backgroundColor: colors.card }]} onPress={() => router.push("/MakePayment")}>
+                <TouchableOpacity style={[styles.payNowBtn, { backgroundColor: colors.card }]} onPress={() => router.push("/(tenant)/ComingSoon")}>
                   <Text style={styles.payNowText}>Make Payment</Text>
                   <Ionicons name="flash-sharp" size={16} color="#4F46E5" />
                 </TouchableOpacity>
