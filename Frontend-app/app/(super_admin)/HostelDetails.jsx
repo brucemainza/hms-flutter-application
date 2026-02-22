@@ -136,6 +136,7 @@ export default function HostelDetails() {
   const occupiedBedspaces = occupants.length;
   const availableBedspaces = Math.max(0, totalBedspaces - occupiedBedspaces);
   const occupancyRate = totalBedspaces > 0 ? Math.round((occupiedBedspaces / totalBedspaces) * 100) : 0;
+  const genderLabel = hostel?.gender_policy_label || (hostel?.gender_policy === "male" ? "Male only" : hostel?.gender_policy === "female" ? "Female only" : "Co-boarding");
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -147,7 +148,7 @@ export default function HostelDetails() {
         <Text style={[styles.headerTitle, { color: colors.textDark }]}>Hostel Details</Text>
         <TouchableOpacity 
           style={[styles.editBtn, { backgroundColor: colors.card }]}
-          onPress={() => router.push(`/(super_admin)/EditHostel?id=${id}`)}
+          onPress={() => router.push(`/(super_admin)/EditHostel?id=${id}&hasOccupants=${occupiedBedspaces > 0}`)}
         >
           <Ionicons name="pencil" size={18} color={colors.primary} />
         </TouchableOpacity>
@@ -267,8 +268,44 @@ export default function HostelDetails() {
                 <Text style={[styles.statValue, { color: colors.textDark }]}>{occupancyRate}%</Text>
                 <Text style={[styles.statLabel, { color: colors.textMuted }]}>Occupancy</Text>
               </View>
+
+              <View style={styles.statBlock}>
+                <View style={[styles.statIcon, { backgroundColor: "#93c5fd20" }]}>
+                  <Ionicons name="people-outline" size={20} color="#60a5fa" />
+                </View>
+                <Text style={[styles.statValue, { color: colors.textDark }]}>{genderLabel}</Text>
+                <Text style={[styles.statLabel, { color: colors.textMuted }]}>Gender Type</Text>
+              </View>
             </View>
           </View>
+
+          {/* Caretaker Information */}
+          {(hostel?.caretaker_name || hostel?.caretaker_phone) && (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.textDark }]}>Caretaker</Text>
+              <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.caretakerRow}>
+                  <View style={[styles.caretakerIcon, { backgroundColor: colors.primary + "20" }]}>
+                    <Ionicons name="person-outline" size={20} color={colors.primary} />
+                  </View>
+                  <View style={styles.caretakerInfo}>
+                    {hostel.caretaker_name && (
+                      <View style={styles.caretakerItem}>
+                        <Ionicons name="person" size={14} color={colors.textMuted} />
+                        <Text style={[styles.caretakerText, { color: colors.textDark }]}>{hostel.caretaker_name}</Text>
+                      </View>
+                    )}
+                    {hostel.caretaker_phone && (
+                      <View style={styles.caretakerItem}>
+                        <Ionicons name="call" size={14} color={colors.textMuted} />
+                        <Text style={[styles.caretakerText, { color: colors.textDark }]}>{hostel.caretaker_phone}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
 
           {/* Features Section */}
           {hostel?.hostel_features && (
@@ -587,5 +624,31 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 13,
     fontWeight: "500",
+  },
+  // Caretaker styles
+  caretakerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  caretakerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  caretakerInfo: {
+    flex: 1,
+    gap: 8,
+  },
+  caretakerItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  caretakerText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

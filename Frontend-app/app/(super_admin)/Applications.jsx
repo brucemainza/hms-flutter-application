@@ -6,7 +6,7 @@ Overview:
 */
 
 // app/(super_admin)/Applications.jsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { 
   View, 
   Text, 
@@ -18,7 +18,7 @@ import {
   RefreshControl,
   Platform
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as FileSystem from "expo-file-system/legacy";
@@ -52,6 +52,13 @@ export default function Applications() {
   useEffect(() => {
     fetchApplications();
   }, []);
+
+  // Refresh when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchApplications();
+    }, [])
+  );
 
   const formatDateShort = (dateString) => {
     if (!dateString) return "N/A";
@@ -199,7 +206,7 @@ export default function Applications() {
             <Text style={styles.viewButtonText}>Review</Text>
             <Ionicons name="arrow-forward" size={16} color="#fff" />
           </TouchableOpacity>
-          {item.has_contract && (
+          {item.has_contract && ['accepted', 'paid'].includes((item.status || '').toLowerCase()) && (
             <TouchableOpacity 
               style={[styles.contractButton, { backgroundColor: "#10b981", flex: 1 }]}
               onPress={() => downloadContract(item.contract_id, item.hostel_name)}

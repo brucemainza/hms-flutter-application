@@ -55,7 +55,7 @@ const SectionCard = ({ title, icon, children, colors }) => (
 
 export default function EditHostel() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
+  const { id, hasOccupants: hasOccupantsParam } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   
@@ -109,9 +109,11 @@ export default function EditHostel() {
             const blockValue = app.block?.id ?? app.block;
             return status === "paid" && blockValue === blockId;
           });
-          setHasOccupants(occupants.length > 0);
+          const hasOccupantsValue = occupants.length > 0;
+          setHasOccupants(hasOccupantsParam === 'true' || hasOccupantsValue);
         } catch (e) {
           console.log("Failed to check occupants", e);
+          setHasOccupants(hasOccupantsParam === 'true');
         }
 
         if (data) {
@@ -427,17 +429,43 @@ export default function EditHostel() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: colors.textDark }]}>Gender Policy</Text>
                 <TouchableOpacity
-                  style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, justifyContent: 'center' }]}
-                  onPress={() => setGenderDropdownOpen(!genderDropdownOpen)}
+                  style={[styles.input, { 
+                    backgroundColor: hasOccupants ? colors.border : colors.inputBackground, 
+                    borderColor: colors.border, 
+                    justifyContent: 'center',
+                    opacity: hasOccupants ? 0.6 : 1 
+                  }]}
+                  onPress={() => {
+                    if (!hasOccupants) {
+                      setGenderDropdownOpen(!genderDropdownOpen);
+                    } else {
+                      Alert.alert(
+                        "Cannot Change Gender",
+                        "You cannot change the gender policy when there are occupied bedspaces.",
+                        [{ text: "OK" }]
+                      );
+                    }
+                  }}
+                  disabled={hasOccupants}
                 >
                   <Text style={{ color: formData.gender_policy ? colors.textDark : colors.textMuted }}>
                     {formData.gender_policy || "Select"}
                   </Text>
+                  {hasOccupants && (
+                    <View style={[styles.lockedBadge, { backgroundColor: colors.primary + '20' }]}>
+                      <Ionicons name="lock-closed" size={12} color={colors.primary} />
+                    </View>
+                  )}
                 </TouchableOpacity>
+                {hasOccupants && (
+                  <Text style={[styles.warningText, { color: colors.primary }]}>
+                    ⚠️ Gender locked - bedspaces occupied
+                  </Text>
+                )}
               </View>
             </View>
 
-            {genderDropdownOpen && (
+            {genderDropdownOpen && !hasOccupants && (
               <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 {GENDER_OPTIONS.map((opt) => (
                   <TouchableOpacity 
@@ -748,4 +776,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 }
   },
   submitText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  lockedBadge: {
+    position: 'absolute',
+    right: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  warningText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
+  },
 });

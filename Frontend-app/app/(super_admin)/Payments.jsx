@@ -160,9 +160,27 @@ export default function Payments() {
     // Format the date
     const formattedDate = formatDateShort(item.created_at || item.date);
     
-    // Get applicant/tenant name
-    const tenantName = item.applicant?.name || item.applicant?.first_name || "Unknown";
-    const hostelName = item.contract?.block?.name || "Unknown Hostel";
+    // Extract tenant name with fallback chain
+    let tenantName = "Unknown Tenant";
+    if (item.payer_name) {
+      tenantName = item.payer_name;
+    } else if (item.contract?.application?.applicant) {
+      const applicant = item.contract.application.applicant;
+      const firstName = applicant.first_name || applicant.name || "";
+      const lastName = applicant.last_name || "";
+      tenantName = `${firstName} ${lastName}`.trim() || "Unknown Tenant";
+    } else if (item.applicant) {
+      const firstName = item.applicant.first_name || item.applicant.name || "";
+      const lastName = item.applicant.last_name || "";
+      tenantName = `${firstName} ${lastName}`.trim() || "Unknown Tenant";
+    }
+    
+    // Extract hostel name with fallback chain
+    const hostelName = item.hostel_name || 
+                       item.contract?.application?.block?.name || 
+                       item.contract?.block?.name || 
+                       "Unknown Hostel";
+    
     const amount = `K ${parseFloat(item.amount).toLocaleString()}`;
     const method = item.payment_method?.replace(/_/g, ' ') || "Unknown Method";
     

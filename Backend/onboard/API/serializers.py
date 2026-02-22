@@ -305,17 +305,22 @@ class PasswordResetVerifySerializer(serializers.Serializer):
         return self.validated_data
     
 class HostelBlockSerializer(serializers.ModelSerializer):
+    landlord_name = serializers.CharField(source='landlord.name', read_only=True)
+    landlord_email = serializers.CharField(source='landlord.email', read_only=True)
+    landlord_phone = serializers.CharField(source='landlord.phone', read_only=True)
+    
     class Meta:
         model = HostelBlock
         fields = [
             "id", "name", "location", "room_count", 
             "total_bedspaces", "available_bedspaces", "bedspace_price", # New MVP fields
             "gender_policy",
-            "landlord", "hostel_images", "hostel_features", "hostel_feature_tags",
+            "landlord", "landlord_name", "landlord_email", "landlord_phone",
+            "hostel_images", "hostel_features", "hostel_feature_tags",
             "caretaker_name", "caretaker_phone", "proof_of_ownership", "hostel_terms",
             "rules"
         ]
-        read_only_fields = ['id', 'landlord', 'available_bedspaces']
+        read_only_fields = ['id', 'landlord', 'available_bedspaces', 'landlord_name', 'landlord_email', 'landlord_phone']
 
     def validate_name(self, value):
         # Allow keeping the same name on update; otherwise ensure uniqueness

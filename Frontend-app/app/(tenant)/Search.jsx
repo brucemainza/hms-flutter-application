@@ -6,7 +6,7 @@ Overview:
 */
 
 // app/Search.jsx
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { 
   View, 
   Text, 
@@ -17,12 +17,11 @@ import {
   Modal, // Added for Filter Modal
   TouchableWithoutFeedback, // Added for Modal
   Keyboard, // Added for Modal
-  ScrollView, // Added for Modal
   ActivityIndicator, // Added for loading state
   Image, // Added for hostel images
   RefreshControl, // Added for pull-to-refresh
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -37,6 +36,13 @@ const filterStatusOptions = [
   { label: "Full", value: "full", color: "#ef4444" },
 ];
 
+const genderFilterOptions = [
+  { label: "All", value: "all" },
+  { label: "Male", value: "male" },
+  { label: "Female", value: "female" },
+  { label: "Mixed", value: "mixed" },
+];
+
 // Helper to calculate bedspace status and availability
 function calculateBedspaceStatus(hostel) {
   const availableBeds = hostel.available_bedspaces || 0;
@@ -49,6 +55,20 @@ function calculateBedspaceStatus(hostel) {
   } else {
     return { bedspaceStatus: "available", availableBeds: availableBeds };
   }
+}
+
+function normalizeGenderType(value) {
+  if (!value) return "unknown";
+  const normalized = String(value).toLowerCase();
+  if (normalized.includes("male") || normalized.includes("boys")) return "male";
+  if (normalized.includes("female") || normalized.includes("girls")) return "female";
+  if (normalized.includes("mixed") || normalized.includes("both") || normalized.includes("co")) return "mixed";
+  return normalized;
+}
+
+function toNumber(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
 }
 
 export default function Search() {
@@ -67,12 +87,27 @@ export default function Search() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterVisible, setFilterVisible] = useState(false);
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [minBeds, setMinBeds] = useState("");
+  const [locationQuery, setLocationQuery] = useState("");
+
+  const availableServices = ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"];
 
   // Fetch hostels from backend
   useEffect(() => {
     fetchHostels();
     fetchNotificationCount();
   }, []);
+
+  // Refresh when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchHostels();
+    }, [])
+  );
 
   const fetchHostels = async () => {
     try {
@@ -88,11 +123,21 @@ export default function Search() {
           id: block.id,
           name: block.name || "Unknown Hostel",
           price: block.min_price ? `K ${block.min_price}` : "N/A",
+          numericPrice: toNumber(block.min_price ?? block.bedspace_price),
           beds: block.total_bedspaces || 0,
           availableBeds: availableBeds,
+          location: block.location || "",
           rating: 0, // Not available from backend
           reviews: 0, // Not available from backend
           bedspaceStatus: bedspaceStatus,
+          genderType: normalizeGenderType(block.gender_policy ?? block.gender_policy_label ?? block.gender_type ?? block.gender ?? block.hostel_type ?? block.occupancy_type),
+          amenities: Array.isArray(block.amenities)
+            ? block.amenities
+            : Array.isArray(block.services)
+              ? block.services
+              : Array.isArray(block.facilities)
+                ? block.facilities
+                : [],
           image: Array.isArray(block.hostel_images) && block.hostel_images.length > 0 ? block.hostel_images[0] : null,
         };
       });
@@ -131,74 +176,178 @@ export default function Search() {
       list = list.filter((hostel) => hostel.bedspaceStatus === availabilityFilter);
     }
 
+    if (genderFilter !== "all") {
+      list = list.filter((hostel) => hostel.genderType === genderFilter);
+    }
+
+    if (minPrice) {
+      const min = parseFloat(minPrice);
+      if (!Number.isNaN(min)) {
+        list = list.filter((hostel) => {
+          const price = typeof hostel.numericPrice === "number" ? hostel.numericPrice : toNumber((hostel.price || "").replace(/[^\d.]/g, ""));
+          return price !== null && price >= min;
+        });
+      }
+    }
+
+    if (maxPrice) {
+      const max = parseFloat(maxPrice);
+      if (!Number.isNaN(max)) {
+        list = list.filter((hostel) => {
+          const price = typeof hostel.numericPrice === "number" ? hostel.numericPrice : toNumber((hostel.price || "").replace(/[^\d.]/g, ""));
+          return price !== null && price <= max;
+        });
+      }
+    }
+
+    if (minBeds) {
+      const min = parseInt(minBeds, 10);
+      if (!Number.isNaN(min)) {
+        list = list.filter((hostel) => typeof hostel.availableBeds === "number" && hostel.availableBeds >= min);
+      }
+    }
+
+    if (selectedServices.length > 0) {
+      list = list.filter((hostel) => {
+        const amenities = Array.isArray(hostel.amenities) ? hostel.amenities : [];
+        return selectedServices.every((service) => amenities.includes(service));
+      });
+    }
+
+    if (locationQuery) {
+      const q = locationQuery.toLowerCase();
+      list = list.filter((hostel) => {
+        const name = (hostel.name || "").toLowerCase();
+        const location = (hostel.location || "").toLowerCase();
+        return name.includes(q) || location.includes(q);
+      });
+    }
+
     // No sort logic implemented to strictly keep all information and not add complexity beyond requested filter/search logic
     return list;
-  }, [hostels, searchQuery, availabilityFilter]);
+  }, [hostels, searchQuery, availabilityFilter, genderFilter, minPrice, maxPrice, minBeds, selectedServices, locationQuery]);
 
+  const toggleService = (service) => {
+    setSelectedServices((prev) =>
+      prev.includes(service) ? prev.filter((item) => item !== service) : [...prev, service]
+    );
+  };
 
-  // Helper to get status colors (copied from modernized screens)
-  const getStatusColors = (status) => {
-    switch (status) {
-      case "available":
-        return { color: "#10b981", background: "#10b98120", text: "Available" };
-      case "limited":
-        return { color: "#f59e0b", background: "#f59e0b20", text: "Limited" };
-      case "full":
-        return { color: "#ef4444", background: "#ef444420", text: "Full" };
+  const getGenderLabel = (genderType) => {
+    switch (genderType) {
+      case "male":
+        return "Male only";
+      case "female":
+        return "Female only";
+      case "mixed":
+        return "Co-boarding";
       default:
-        return { color: colors.textMuted, background: colors.inputBackground, text: "Unknown" };
+        return "Not specified";
     }
   };
 
-
   const renderModalContent = () => (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <View style={[modalStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <ScrollView contentContainerStyle={modalStyles.scrollContent}>
-          <Text style={[modalStyles.heading, { color: colors.textDark }]}>Filter Hostels</Text>
-          
-          {/* Availability Filter */}
-          <Text style={[modalStyles.label, { color: colors.textDark, marginTop: 12 }]}>Availability Status</Text>
-          <View style={modalStyles.row}>
-            {filterStatusOptions.map((opt) => {
-              const status = getStatusColors(opt.value);
-              const isActive = availabilityFilter === opt.value;
-              const bgColor = isActive ? status.background : colors.inputBackground;
-              const textColor = isActive ? status.color : colors.textDark;
+    <View style={[modalStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text style={[modalStyles.heading, { color: colors.textDark }]}>Filter Hostels</Text>
 
-              return (
-                <TouchableOpacity
-                  key={opt.value}
-                  style={[
-                    modalStyles.pill,
-                    { 
-                        backgroundColor: bgColor, 
-                        borderColor: isActive ? status.color : colors.border,
-                        borderWidth: 1, // Added border to pill style
-                    },
-                  ]}
-                  onPress={() => setAvailabilityFilter(opt.value)}
-                >
-                  <Text style={[modalStyles.pillText, { color: textColor, textTransform: "capitalize" }]}>{opt.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* Apply Button */}
-          <View style={modalStyles.actions}>
-            <TouchableOpacity 
-                style={[modalStyles.btnPrimary, { backgroundColor: colors.primary }]} 
-                onPress={() => setFilterVisible(false)}
-            >
-              <Text style={modalStyles.btnTextPrimary}>
-                Apply Filters ({filteredHostels.length} results)
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
+      <Text style={[modalStyles.label, { color: colors.textMuted }]}>Availability</Text>
+      <View style={modalStyles.row}>
+        {filterStatusOptions.map((opt) => (
+          <TouchableOpacity
+            key={opt.value}
+            style={[
+              modalStyles.pill,
+              availabilityFilter === opt.value && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
+            ]}
+            onPress={() => setAvailabilityFilter(opt.value)}
+          >
+            <Text style={{ color: availabilityFilter === opt.value ? colors.primary : colors.textMuted, textTransform: "capitalize" }}>{opt.label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
-    </TouchableWithoutFeedback>
+
+      <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Gender Type</Text>
+      <View style={modalStyles.row}>
+        {genderFilterOptions.map((opt) => (
+          <TouchableOpacity
+            key={opt.value}
+            style={[
+              modalStyles.pill,
+              genderFilter === opt.value && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
+            ]}
+            onPress={() => setGenderFilter(opt.value)}
+          >
+            <Text style={{ color: genderFilter === opt.value ? colors.primary : colors.textMuted, textTransform: "capitalize" }}>{opt.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Price Range (K)</Text>
+      <View style={modalStyles.priceInputsRow}>
+        <TextInput
+          value={minPrice}
+          onChangeText={setMinPrice}
+          keyboardType="number-pad"
+          placeholder="Min"
+          placeholderTextColor={colors.textMuted}
+          style={[modalStyles.input, modalStyles.halfInput, { borderColor: colors.border, color: colors.textDark }]}
+        />
+        <TextInput
+          value={maxPrice}
+          onChangeText={setMaxPrice}
+          keyboardType="number-pad"
+          placeholder="Max"
+          placeholderTextColor={colors.textMuted}
+          style={[modalStyles.input, modalStyles.halfInput, { borderColor: colors.border, color: colors.textDark }]}
+        />
+      </View>
+
+      <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Services</Text>
+      <View style={modalStyles.servicesWrap}>
+        {availableServices.map((service) => {
+          const selected = selectedServices.includes(service);
+          return (
+            <TouchableOpacity
+              key={service}
+              onPress={() => toggleService(service)}
+              style={[modalStyles.serviceItem, selected && { borderColor: colors.primary, backgroundColor: colors.primary + "12" }]}
+            >
+              <Text style={{ color: selected ? colors.primary : colors.textMuted }}>{service}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Min available beds</Text>
+      <TextInput
+        value={minBeds}
+        onChangeText={setMinBeds}
+        keyboardType="number-pad"
+        placeholder="e.g. 1"
+        placeholderTextColor={colors.textMuted}
+        style={[modalStyles.input, { borderColor: colors.border, color: colors.textDark }]}
+      />
+
+      <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Location / Name</Text>
+      <TextInput
+        value={locationQuery}
+        onChangeText={setLocationQuery}
+        placeholder="e.g. Lusaka, Zangalume"
+        placeholderTextColor={colors.textMuted}
+        style={[modalStyles.input, { borderColor: colors.border, color: colors.textDark }]}
+      />
+
+      <View style={modalStyles.actions}>
+        <TouchableOpacity
+          style={[modalStyles.btnPrimary, { backgroundColor: colors.primary }]}
+          onPress={() => setFilterVisible(false)}
+        >
+          <Text style={{ color: "#fff", fontWeight: "600" }}>
+            Apply Filters ({filteredHostels.length} results)
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
   return (
@@ -311,6 +460,11 @@ export default function Search() {
               
               {/* Bedspaces */}
               <Text style={[styles.beds, { color: colors.textMuted }]}>{item.beds} total bedspaces</Text>
+
+              <View style={styles.genderRow}>
+                <Ionicons name="people-outline" size={12} color={colors.textMuted} />
+                <Text style={[styles.genderText, { color: colors.textMuted }]}>{getGenderLabel(item.genderType)}</Text>
+              </View>
               
               {/* Rating and View Button Row */}
               <View style={styles.bottomRow}>
@@ -339,19 +493,22 @@ export default function Search() {
         visible={filterVisible}
         animationType="slide"
         transparent={true}
-        onRequestClose={() => setFilterVisible(false)}
+        onRequestClose={() => {
+          setFilterVisible(false);
+        }}
       >
-        <TouchableOpacity
-          style={modalStyles.backdrop}
-          activeOpacity={1}
+        <TouchableWithoutFeedback
           onPress={() => {
             Keyboard.dismiss();
             setFilterVisible(false);
           }}
         >
-          {/* Prevent touches inside the sheet from closing the modal */}
-          <TouchableWithoutFeedback>{renderModalContent()}</TouchableWithoutFeedback>
-        </TouchableOpacity>
+          <View style={modalStyles.backdrop}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+              {renderModalContent()}
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
       </Modal>
 
       <BottomNav />
@@ -462,6 +619,16 @@ const styles = StyleSheet.create({
     fontSize: 12, 
     marginBottom: 8,
   },
+  genderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+    gap: 4,
+  },
+  genderText: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
   bottomRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -551,27 +718,23 @@ const modalStyles = StyleSheet.create({ // Added for Modal structure
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.4)",
   },
   sheet: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    padding: 16,
     borderWidth: 1,
-    maxHeight: '80%',
-  },
-  scrollContent: {
-    paddingBottom: 20,
   },
   heading: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "700",
-    marginBottom: 16,
+    marginBottom: 8,
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    marginBottom: 8,
+    marginBottom: 6,
   },
   row: { 
     flexDirection: "row", 
@@ -579,30 +742,50 @@ const modalStyles = StyleSheet.create({ // Added for Modal structure
     marginBottom: 8, 
     flexWrap: "wrap" 
   },
-  pill: { 
-    paddingVertical: 8, 
-    paddingHorizontal: 16, 
-    borderRadius: 20, 
-    // border is added inline
+  priceInputsRow: {
+    flexDirection: "row",
+    gap: 8,
   },
-  pillText: {
-    fontSize: 14,
-    fontWeight: '600',
+  input: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 6,
+  },
+  halfInput: {
+    flex: 1,
+  },
+  pill: { 
+    paddingVertical: 6, 
+    paddingHorizontal: 10, 
+    borderRadius: 16, 
+    borderWidth: 1,
+    borderColor: "transparent",
+    marginRight: 6,
+  },
+  servicesWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  serviceItem: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "transparent",
+    marginRight: 8,
+    marginBottom: 8,
   },
   actions: { 
     flexDirection: "row", 
-    justifyContent: "center", 
-    marginTop: 24, 
+    justifyContent: "space-between", 
+    marginTop: 12, 
   },
   btnPrimary: { 
     flex: 1, 
-    padding: 16, 
+    padding: 12, 
     borderRadius: 8, 
     alignItems: "center",
-  },
-  btnTextPrimary: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: '700',
   },
 });

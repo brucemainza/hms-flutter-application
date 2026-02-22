@@ -21,6 +21,7 @@ import {
   Platform,
   Alert,
   RefreshControl,
+  Linking,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -56,10 +57,9 @@ const maintenanceCategories = [
 const hostelQuickActions = [
   { id: "1", name: "Report Issue", icon: "alert-circle-sharp", screen: "MaintenanceReport", color: "#ef4444" },
   { id: "2", name: "Book Service", icon: "calendar-clear-sharp", screen: "Services", color: "#8b5cf6" },
-  { id: "3", name: "Change Room", icon: "repeat-sharp", screen: "RoomChange", color: "#f97316" },
+  { id: "3", name: "Contact Landlord", icon: "chatbubbles-sharp", screen: "ContactManager", color: "#f59e0b" },
   { id: "4", name: "Visitor Pass", icon: "shield-checkmark-sharp", screen: "VisitorPass", color: "#10b981" },
   { id: "5", name: "Extend Lease", icon: "time-sharp", screen: "LeaseExtension", color: "#06b6d4" },
-  { id: "6", name: "Contact Mgr", icon: "chatbubbles-sharp", screen: "ContactManager", color: "#f59e0b" },
 ];
 
 const recentAlerts = [
@@ -70,15 +70,25 @@ const recentAlerts = [
 ];
 
 const featuredHostels = [
-  { id: "1", name: "Kalundu BH", price: "K 1,900", rating: 5.0, distance: "10 mins", amenities: ["WiFi", "Gym", "Pool"] },
-  { id: "2", name: "Kamloops BH", price: "K 1,100", rating: 3.9, distance: "20 mins", amenities: ["WiFi", "Parking"] },
-  { id: "3", name: "Kalingalinga BH", price: "K 900", rating: 4.2, distance: "25 mins", amenities: ["WiFi", "Study Room"] },
+  { id: "1", name: "Kalundu BH", price: "K 1,900", rating: 5.0, distance: "10 mins", amenities: ["WiFi", "Gym", "Pool"], genderType: "mixed" },
+  { id: "2", name: "Kamloops BH", price: "K 1,100", rating: 3.9, distance: "20 mins", amenities: ["WiFi", "Parking"], genderType: "male" },
+  { id: "3", name: "Kalingalinga BH", price: "K 900", rating: 4.2, distance: "25 mins", amenities: ["WiFi", "Study Room"], genderType: "female" },
 ];
 
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  
+  // Helper function to convert hex color to rgba with transparency
+  const hexToRgba = (hex, alpha = 0.1) => {
+    if (!hex || typeof hex !== 'string') return `rgba(30, 136, 255, ${alpha})`;
+    const h = hex.replace('#', '');
+    const r = parseInt(h.substring(0, 2), 16);
+    const g = parseInt(h.substring(2, 4), 16);
+    const b = parseInt(h.substring(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
   
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
@@ -274,6 +284,23 @@ export default function Home() {
     return 'Good Evening';
   };
 
+  const normalizeGenderType = (value) => {
+    if (!value) return "unknown";
+    const normalized = String(value).toLowerCase();
+    if (normalized.includes("male") || normalized.includes("boys")) return "male";
+    if (normalized.includes("female") || normalized.includes("girls")) return "female";
+    if (normalized.includes("mixed") || normalized.includes("both") || normalized.includes("co")) return "mixed";
+    return normalized;
+  };
+
+  const getGenderLabel = (value) => {
+    const genderType = normalizeGenderType(value);
+    if (genderType === "male") return "Male only";
+    if (genderType === "female") return "Female only";
+    if (genderType === "mixed") return "Co-boarding";
+    return "Not specified";
+  };
+
   const renderServiceCard = ({ item }) => (
     <TouchableOpacity
       activeOpacity={0.8}
@@ -297,7 +324,7 @@ export default function Home() {
       style={[styles.maintenanceCard, { backgroundColor: colors.card }]}
       onPress={() => router.push("/(tenant)/ComingSoon")}
     >
-       <LinearGradient colors={[item.color + "15", item.color + "05"]} style={styles.maintenanceGradient}>
+       <LinearGradient colors={[hexToRgba(item.color, 0.1), hexToRgba(item.color, 0.05)]} style={styles.maintenanceGradient}>
         <View style={styles.maintenanceHeader}>
           <Ionicons name={item.icon} size={28} color={item.color} />
           <Ionicons name="add-circle" size={20} color={item.color} style={{ opacity: 0.5 }} />
@@ -313,7 +340,17 @@ export default function Home() {
   const renderQuickAction = ({ item }) => (
     <TouchableOpacity
       style={styles.quickActionItem}
-      onPress={() => router.push("/(tenant)/ComingSoon")}
+      onPress={() => {
+        if (item.id === "1") {
+          // Report Issue -> DamageReport
+          router.push("/(tenant)/DamageReport");
+        } else if (item.id === "3") {
+          // Contact Manager
+          router.push("/(tenant)/ContactManager");
+        } else {
+          router.push("/(tenant)/ComingSoon");
+        }
+      }}
     >
       <View style={[styles.quickActionIconCircle, { backgroundColor: item.color + "15" }]}>
         <Ionicons name={item.icon} size={22} color={item.color} />
@@ -383,6 +420,12 @@ export default function Home() {
         </View>
         <Text style={[styles.featuredDistance, { color: colors.textMuted }]}>{item.distance} away</Text>
         <Text style={[styles.featuredPrice, { color: colors.primary }]}>{item.price}/month</Text>
+        <View style={[styles.featuredGenderBadge, { backgroundColor: colors.primary + "18" }]}>
+          <Ionicons name="people-outline" size={10} color={colors.primary} />
+          <Text style={[styles.featuredGenderText, { color: colors.primary }]}>
+            {getGenderLabel(item.genderType ?? item.gender_policy ?? item.gender_policy_label)}
+          </Text>
+        </View>
         <View style={styles.amenityRow}>
           {item.amenities.slice(0, 2).map((a, i) => (
              <Text key={i} style={[styles.miniAmenity, { color: colors.textMuted, backgroundColor: colors.inputBackground }]}>{a}</Text>
@@ -461,7 +504,7 @@ export default function Home() {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity activeOpacity={0.95} onPress={() => router.push("/Search")}>
-              <LinearGradient colors={[colors.primary, "#7C3AED"]} style={styles.heroCard}>
+              <LinearGradient colors={[colors.primary || "#1E88FF", "#7C3AED"]} style={styles.heroCard}>
                 <View style={styles.heroGradient}>
                   <View style={styles.heroTopRow}>
                     <View style={styles.liveBadge}><Ionicons name="search-sharp" size={12} color="#fff" /><Text style={styles.liveText}>Available</Text></View>
@@ -591,19 +634,56 @@ export default function Home() {
                   </View>
                 )}
               </View>
-              {currentHostel && (
+              {currentHostel && (currentHostel.caretaker_name || currentHostel.caretaker_phone) && (
               <View style={[styles.managerBanner, { backgroundColor: colors.card }]}>
                 <View style={styles.managerInfo}>
-                    <Image source={{ uri: `https://ui-avatars.com/api/?name=${currentHostel.manager_name}&background=random` }} style={styles.managerAvatar} />
-                    <View><Text style={[styles.managerTitle, { color: colors.textDark }]}>{currentHostel.manager_name}</Text><Text style={[styles.managerSubtitle, { color: colors.textMuted }]}>Hostel Manager</Text></View>
+                    <Image 
+                      source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(currentHostel.caretaker_name || 'Caretaker')}&background=random` }} 
+                      style={styles.managerAvatar} 
+                    />
+                    <View>
+                      <Text style={[styles.managerTitle, { color: colors.textDark }]}>
+                        {currentHostel.caretaker_name || "Caretaker"}
+                      </Text>
+                      <Text style={[styles.managerSubtitle, { color: colors.textMuted }]}>
+                        Hostel Caretaker
+                      </Text>
+                      {currentHostel.caretaker_phone && (
+                        <Text style={[styles.managerPhone, { color: colors.primary }]}>
+                          {currentHostel.caretaker_phone}
+                        </Text>
+                      )}
+                    </View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <TouchableOpacity style={[styles.actionCircle, { backgroundColor: colors.primary + "15" }]}>
+                  <TouchableOpacity 
+                    style={[styles.actionCircle, { backgroundColor: colors.primary + "15" }]}
+                    onPress={() => router.push("/(tenant)/ComingSoon")}
+                  >
                     <Ionicons name="chatbubble-ellipses-sharp" size={18} color={colors.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.actionCircle, { backgroundColor: "#10b98120" }]}>
-                    <Ionicons name="call-sharp" size={18} color="#10b981" />
-                  </TouchableOpacity>
+                  {currentHostel.caretaker_phone && (
+                    <TouchableOpacity 
+                      style={[styles.actionCircle, { backgroundColor: "#10b98120" }]}
+                      onPress={() => {
+                        const phoneNumber = currentHostel.caretaker_phone.replace(/\s+/g, '');
+                        if (Platform.OS === 'android') {
+                          Alert.alert(
+                            "Call Caretaker",
+                            `Call ${currentHostel.caretaker_name || 'caretaker'} at ${currentHostel.caretaker_phone}?`,
+                            [
+                              { text: "Cancel", style: "cancel" },
+                              { text: "Call", onPress: () => Linking.openURL(`tel:${phoneNumber}`) }
+                            ]
+                          );
+                        } else {
+                          Linking.openURL(`tel:${phoneNumber}`);
+                        }
+                      }}
+                    >
+                      <Ionicons name="call-sharp" size={18} color="#10b981" />
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
               )}
@@ -708,6 +788,21 @@ const styles = StyleSheet.create({
   ratingText: { fontSize: 10, fontWeight: "700", color: "#854D0E" },
   featuredDistance: { fontSize: 12, marginBottom: 6 },
   featuredPrice: { fontSize: 14, fontWeight: "700" },
+  featuredGenderBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    gap: 4,
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  featuredGenderText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
   amenityRow: { flexDirection: 'row', gap: 6 },
   miniAmenity: { fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   managerBanner: { marginHorizontal: 20, padding: 16, borderRadius: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "center", elevation: 2 },
@@ -715,6 +810,7 @@ const styles = StyleSheet.create({
   managerAvatar: { width: 44, height: 44, borderRadius: 22 },
   managerTitle: { fontSize: 14, fontWeight: "700" },
   managerSubtitle: { fontSize: 12 },
+  managerPhone: { fontSize: 11, fontWeight: "600", marginTop: 2 },
   actionCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: "center", alignItems: "center" },
   emptyState: { padding: 32, borderRadius: 16, alignItems: 'center', marginBottom: 12 },
   emptyStateTitle: { fontSize: 16, fontWeight: '700', marginTop: 12 },

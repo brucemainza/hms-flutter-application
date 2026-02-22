@@ -22,12 +22,10 @@ export default function Payment() {
   const params = useLocalSearchParams();
   const { applicationId, contractId } = params;
 
-  console.log("Payment screen RAW params:", params);
-  console.log("Payment screen params:", { applicationId, contractId, typeOfContractId: typeof contractId });
-
   const [loading, setLoading] = useState(true);
   const [contract, setContract] = useState(null);
   const [application, setApplication] = useState(null);
+  const [payment, setPayment] = useState(null);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -44,6 +42,8 @@ export default function Payment() {
       const baseUrl = API_BASE || "http://localhost:8000";
       const token = await getAuthToken();
 
+      console.log("📄 Fetching payment details for application:", applicationId);
+
       // Fetch application details first
       const appRes = await fetch(`${baseUrl}/apply/my-applications/`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -54,45 +54,71 @@ export default function Payment() {
         const app = Array.isArray(applicationsData)
           ? applicationsData.find((a) => a.id === parseInt(applicationId))
           : null;
+        
         if (app) {
-          console.log("Selected application payload FULL:", JSON.stringify(app, null, 2).slice(0, 800));
-          console.log("Selected application contract_id field:", app?.contract_id);
+          console.log("✅ Found application:", app.id, "-", app.hostel_name);
           setApplication(app);
 
           // If we have a contract ID from the application, fetch it
           const activeContractId = contractId || app?.contract_id;
           
           if (activeContractId) {
+            console.log("📜 Fetching contract:", activeContractId);
             const contractRes = await fetch(`${baseUrl}/apply/contracts/${activeContractId}/`, {
               headers: { Authorization: `Bearer ${token}` },
             });
 
-            console.log("Contract fetch status", contractRes.status);
-
             if (contractRes.ok) {
               const contractData = await contractRes.json();
-              console.log("Contract payload", {
-                id: contractData?.id,
-                bedspace_price: contractData?.application?.block?.bedspace_price,
-                stay_duration_months: contractData?.stay_duration_months,
-                payment_deadline: contractData?.payment_deadline,
-                payment_made: contractData?.payment_made,
-              });
+              console.log("✅ Found contract:", contractData.id, "- Payment made:", contractData?.payment_made);
               setContract(contractData);
+              
+              // Try to fetch associated payment if contract has been paid
+              if (contractData?.payment_made) {
+                console.log("💰 Fetching payment records...");
+                try {
+                  const paymentsRes = await fetch(`${baseUrl}/api/payments/history/`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                  });
+                  
+                  if (paymentsRes.ok) {
+                    const paymentsData = await paymentsRes.json();
+                    console.log("✅ Fetched", paymentsData.length, "payment(s)");
+                    
+                    // Find payment for this contract
+                    const contractPayment = Array.isArray(paymentsData)
+                      ? paymentsData.find(p => p.contract === parseInt(activeContractId))
+                      : null;
+                    
+                    if (contractPayment) {
+                      console.log("✅ Found payment:", contractPayment.reference);
+                      setPayment(contractPayment);
+                    } else {
+                      console.warn("⚠️ No payment found for contract:", activeContractId);
+                    }
+                  } else {
+                    console.error("❌ Failed to fetch payments, status:", paymentsRes.status);
+                  }
+                } catch (paymentErr) {
+                  console.error("❌ Failed to fetch payment:", paymentErr);
+                }
+              }
             } else {
               const errorText = await contractRes.text();
-              console.log("Contract fetch failed", contractRes.status, errorText?.slice(0, 300));
+              console.error("❌ Contract fetch failed:", contractRes.status, errorText?.slice(0, 300));
             }
           } else {
-            console.log("No contract ID available for this application");
+            console.log("⚠️ No contract ID available");
           }
+        } else {
+          console.warn("⚠️ Application not found:", applicationId);
         }
       } else {
         const errorText = await appRes.text();
-        console.log("Applications fetch failed", appRes.status, errorText?.slice(0, 300));
+        console.error("❌ Applications fetch failed:", appRes.status, errorText?.slice(0, 300));
       }
     } catch (e) {
-      console.error("Failed to fetch payment details:", e);
+      console.error("❌ Failed to fetch payment details:", e);
       Alert.alert("Error", "Failed to load payment details");
     } finally {
       setLoading(false);
@@ -292,24 +318,90 @@ export default function Payment() {
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[{ marginTop: 12, color: colors.textMuted }]}>Loading payment details...</Text>
         </View>
       </View>
     );
   }
 
+  // Show error if application wasn't found
+  if (!loading && !application) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={colors.textDark} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: colors.textDark }]}>Payment</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <View style={styles.centerContent}>
+          <Ionicons name="alert-circle-outline" size={60} color={colors.primary} />
+          <Text style={[{ marginTop: 16, fontSize: 16, fontWeight: '600', color: colors.textDark }]}>Application Not Found</Text>
+          <Text style={[{ marginTop: 8, textAlign: 'center', paddingHorizontal: 40, color: colors.textMuted }]}>
+            Unable to load payment details for this application.
+          </Text>
+          <TouchableOpacity 
+            style={[styles.payButton, { backgroundColor: colors.primary, marginTop: 20, width: 200 }]}
+            onPress={fetchPaymentDetails}
+          >
+            <Ionicons name="refresh-outline" size={18} color="#fff" />
+            <Text style={styles.payButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+        <BottomNav />
+      </View>
+    );
+  }
+
+  // Extract data with correct field paths from backend serializer
   const monthlyRent = Number(
-    contract?.application?.block?.bedspace_price ??
-    application?.bedspace_price ??
-    application?.block?.bedspace_price ??
-    application?.hostel_block?.bedspace_price ??
+    payment?.amount ??                                // Payment record has the actual paid amount
+    contract?.application?.block?.bedspace_price ??   // ContractSerializer -> ApplicationNestedSerializer -> HostelBlockNestedSerializer
+    application?.bedspace_price ??                    // ApplicationDetailSerializer
     0
   );
-  const months = Number(contract?.stay_duration_months || application?.stay_duration_months || 1);
-  const totalAmount = monthlyRent * months;
+  
+  const hostelName = 
+    payment?.hostel_name ??                           // Payment record has hostel_name directly
+    contract?.application?.block?.name ?? 
+    application?.hostel_name ?? 
+    application?.block ?? 
+    "Not Available";
+  
+  // Handle tenant name extraction
+  let tenantName = "Not Available";
+  if (payment?.payer_name) {
+    tenantName = payment.payer_name;
+  } else if (contract?.application?.applicant) {
+    const applicant = contract.application.applicant;
+    const firstName = applicant.first_name || '';
+    const lastName = applicant.last_name || '';
+    tenantName = `${firstName} ${lastName}`.trim() || "Not Available";
+  } else if (contract?.applicant_name) {
+    tenantName = contract.applicant_name;
+  } else if (application?.applicant?.name) {
+    tenantName = application.applicant.name;
+  }
+    
+  const months = Number(contract?.stay_duration_months ?? 1);
+  const totalAmount = payment?.amount ?? (monthlyRent * months);
   const amountToPay = paymentPlan === "monthly" ? monthlyRent : totalAmount;
   const paymentDeadline = contract?.payment_deadline ? new Date(contract.payment_deadline) : null;
   const isDeadlinePassed = paymentDeadline ? new Date() > paymentDeadline : false;
   const alreadyPaid = !!contract?.payment_made;
+
+  // Simplified logging
+  console.log("💳 Payment Screen Data:", {
+    hostelName,
+    tenantName,
+    monthlyRent,
+    totalAmount,
+    alreadyPaid,
+    hasPayment: !!payment,
+    hasContract: !!contract,
+    hasApplication: !!application
+  });
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -331,7 +423,9 @@ export default function Payment() {
             <Text style={[styles.bannerTitle, { color: colors.textDark }]}>Payment {alreadyPaid ? "Confirmed" : "Required"}!</Text>
             <Text style={[styles.bannerText, { color: colors.textMuted }]}>
               {alreadyPaid
-                ? "Your payment has been received. Your stay is now confirmed."
+                ? payment?.status === "success" 
+                  ? `Your payment has been received. Reference: ${payment.reference || "N/A"}`
+                  : "Your payment has been received. Your stay is now confirmed."
                 : "Now complete your payment to finalize your booking"}
             </Text>
           </View>
@@ -343,10 +437,35 @@ export default function Payment() {
 
           {/* Payment Status */}
           {alreadyPaid && (
-            <View style={[styles.infoRow, { marginBottom: 8 }]}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>Status</Text>
-              <Text style={[styles.value, { color: colors.primary }]}>Paid</Text>
-            </View>
+            <>
+              <View style={[styles.infoRow, { marginBottom: 8 }]}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Status</Text>
+                <Text style={[styles.value, { color: colors.primary, fontWeight: '700' }]}>Paid</Text>
+              </View>
+              
+              {payment && (
+                <>
+                  <View style={[styles.infoRow, { marginBottom: 8 }]}>
+                    <Text style={[styles.label, { color: colors.textMuted }]}>Payment Reference</Text>
+                    <Text style={[styles.value, { color: colors.textDark, fontSize: 11 }]}>{payment.reference || "N/A"}</Text>
+                  </View>
+                  
+                  <View style={[styles.infoRow, { marginBottom: 8 }]}>
+                    <Text style={[styles.label, { color: colors.textMuted }]}>Payment Method</Text>
+                    <Text style={[styles.value, { color: colors.textDark, textTransform: 'capitalize' }]}>
+                      {payment.payment_method?.replace(/_/g, ' ') || "N/A"}
+                    </Text>
+                  </View>
+                  
+                  {payment.paid_at && (
+                    <View style={[styles.infoRow, { marginBottom: 8 }]}>
+                      <Text style={[styles.label, { color: colors.textMuted }]}>Paid On</Text>
+                      <Text style={[styles.value, { color: colors.textDark }]}>{formatDateShort(payment.paid_at)}</Text>
+                    </View>
+                  )}
+                </>
+              )}
+            </>
           )}
 
           {!alreadyPaid && paymentDeadline && (
@@ -360,10 +479,16 @@ export default function Payment() {
           )}
 
           {/* Hostel Info */}
-          {application && (
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Hostel</Text>
+            <Text style={[styles.value, { color: colors.textDark }]}>{hostelName}</Text>
+          </View>
+          
+          {/* Tenant/Payer Info */}
+          {(payment?.payer_name || tenantName !== "Not Available") && (
             <View style={styles.infoRow}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>Hostel</Text>
-              <Text style={[styles.value, { color: colors.textDark }]}>{application.hostel_name}</Text>
+              <Text style={[styles.label, { color: colors.textMuted }]}>Tenant</Text>
+              <Text style={[styles.value, { color: colors.textDark }]}>{tenantName}</Text>
             </View>
           )}
 
@@ -391,27 +516,53 @@ export default function Payment() {
           {/* Pricing Breakdown */}
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          <View style={styles.infoRow}>
-            <Text style={[styles.label, { color: colors.textMuted }]}>Monthly Rent</Text>
-            <Text style={[styles.value, { color: colors.textDark }]}>K {monthlyRent}</Text>
-          </View>
+          {payment ? (
+            // Show actual payment details if payment exists
+            <>
+              <View style={styles.infoRow}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Amount Paid</Text>
+                <Text style={[styles.value, { color: colors.textDark }]}>K {Number(payment.amount).toFixed(2)}</Text>
+              </View>
+              
+              {payment.payment_period_start && payment.payment_period_end && (
+                <View style={styles.infoRow}>
+                  <Text style={[styles.label, { color: colors.textMuted }]}>Payment Period</Text>
+                  <Text style={[styles.value, { color: colors.textDark, fontSize: 11 }]}>
+                    {formatDateShort(payment.payment_period_start)} - {formatDateShort(payment.payment_period_end)}
+                  </Text>
+                </View>
+              )}
+            </>
+          ) : (
+            // Show calculation if no payment yet
+            <>
+              <View style={styles.infoRow}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Monthly Rent</Text>
+                <Text style={[styles.value, { color: colors.textDark }]}>K {monthlyRent}</Text>
+              </View>
 
-          <View style={styles.infoRow}>
-            <Text style={[styles.label, { color: colors.textMuted }]}>Duration</Text>
-            <Text style={[styles.value, { color: colors.textDark }]}>{months} month(s)</Text>
-          </View>
+              <View style={styles.infoRow}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Duration</Text>
+                <Text style={[styles.value, { color: colors.textDark }]}>{months} month(s)</Text>
+              </View>
 
-          <View style={styles.infoRow}>
-            <Text style={[styles.label, { color: colors.textMuted }]}>Total for Stay</Text>
-            <Text style={[styles.value, { color: colors.textDark }]}>{`K ${totalAmount}`}</Text>
-          </View>
+              <View style={styles.infoRow}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Total for Stay</Text>
+                <Text style={[styles.value, { color: colors.textDark }]}>{`K ${totalAmount}`}</Text>
+              </View>
+            </>
+          )}
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           {/* Total */}
           <View style={[styles.totalRow, { backgroundColor: colors.inputBackground }]}>
-            <Text style={[styles.totalLabel, { color: colors.textDark }]}>Total Amount Due</Text>
-            <Text style={[styles.totalAmount, { color: colors.primary }]}>K {totalAmount}</Text>
+            <Text style={[styles.totalLabel, { color: colors.textDark }]}>
+              {alreadyPaid ? "Total Amount Paid" : "Total Amount Due"}
+            </Text>
+            <Text style={[styles.totalAmount, { color: colors.primary }]}>
+              K {payment ? Number(payment.amount).toFixed(2) : totalAmount}
+            </Text>
           </View>
         </View>
 

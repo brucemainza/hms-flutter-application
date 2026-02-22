@@ -19,6 +19,38 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.apps import apps
 from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 
+
+def _normalize_gender(value):
+    if not value:
+        return ""
+    normalized = str(value).strip().lower()
+    if normalized in ("m", "male", "boys", "boy"):
+        return "male"
+    if normalized in ("f", "female", "girls", "girl"):
+        return "female"
+    return normalized
+
+
+def _allowed_gender_policies_for_user(user):
+    if not user or not getattr(user, "is_authenticated", False):
+        return None
+    if getattr(user, "role", None) != "student":
+        return None
+    user_gender = _normalize_gender(getattr(user, "gender", None))
+    allowed = {"co"}
+    if user_gender in {"male", "female"}:
+        allowed.add(user_gender)
+    return allowed
+
+
+def _gender_policy_label(policy):
+    policy = _normalize_gender(policy)
+    if policy == "male":
+        return "Male only"
+    if policy == "female":
+        return "Female only"
+    return "Co-boarding"
+
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
@@ -198,6 +230,7 @@ class HostelBlockListView(generics.ListAPIView):
           - available_bedspaces (from block-level tracking for MVP)
           - has_vacancy (boolean)
           - bedspace_price (from block model for MVP)
+          - landlord contact info
           - is_in_wishlist (bool) if authenticated user
           - wishlist_count (total number of wishlists containing this block)
         """
@@ -208,11 +241,22 @@ class HostelBlockListView(generics.ListAPIView):
             Wishlist = None
 
         blocks = HostelBlock.objects.all().order_by('name')
+        allowed_policies = _allowed_gender_policies_for_user(request.user)
+        if allowed_policies is not None:
+            blocks = blocks.filter(gender_policy__in=allowed_policies)
+        
+        # Get Application model to count paid applications
+        try:
+            Application = apps.get_model('apply', 'Application')
+        except (LookupError, ValueError):
+            Application = None
+        
         data = []
         for block in blocks:
-            # MVP: Use simple bedspace tracking at block level
-            available_count = block.available_bedspaces
+            # MVP: Calculate available bedspaces dynamically based on paid applications
             total_beds = block.total_bedspaces
+            paid_count = Application.objects.filter(block=block, status='PAID').count() if Application else 0
+            available_count = max(0, total_beds - paid_count)
             min_price = block.bedspace_price
 
             # Wishlist info
@@ -220,6 +264,9 @@ class HostelBlockListView(generics.ListAPIView):
             is_in_wishlist = False
             if Wishlist is not None and request.user.is_authenticated:
                 is_in_wishlist = Wishlist.objects.filter(block=block, user=request.user).exists()
+
+            # Get landlord info
+            landlord = getattr(block, 'landlord', None)
 
             data.append({
                 "id": block.id,
@@ -232,9 +279,14 @@ class HostelBlockListView(generics.ListAPIView):
                 "has_vacancy": available_count > 0,
                 "min_price": min_price,
                 "bedspace_price": min_price,  # Add bedspace_price for consistency
+                "gender_policy": getattr(block, "gender_policy", "co"),
+                "gender_policy_label": _gender_policy_label(getattr(block, "gender_policy", "co")),
+                "landlord_name": getattr(landlord, 'name', None) if landlord else None,
+                "landlord_email": getattr(landlord, 'email', None) if landlord else None,
+                "landlord_phone": getattr(landlord, 'phone', None) if landlord else None,
                 "wishlist_count": wishlist_count,
                 "is_in_wishlist": is_in_wishlist,
-                    "hostel_images": getattr(block, "hostel_images", []),
+                "hostel_images": getattr(block, "hostel_images", []),
             })
         return Response(data, status=status.HTTP_200_OK)
 
@@ -263,10 +315,19 @@ class LandlordHostelBlockListView(generics.ListAPIView):
           - hostel_images, hostel_feature_tags
         """
         blocks = self.get_queryset()
+        
+        # Get Application model to count paid applications
+        try:
+            Application = apps.get_model('apply', 'Application')
+        except (LookupError, ValueError):
+            Application = None
+        
         data = []
         for block in blocks:
-            available_count = block.available_bedspaces
+            # Calculate available bedspaces dynamically based on paid applications
             total_beds = block.total_bedspaces
+            paid_count = Application.objects.filter(block=block, status='PAID').count() if Application else 0
+            available_count = max(0, total_beds - paid_count)
             min_price = block.bedspace_price
 
             data.append({
@@ -278,6 +339,8 @@ class LandlordHostelBlockListView(generics.ListAPIView):
                 "available_bedspaces": available_count,
                 "occupied_bedspaces": max(0, total_beds - available_count),
                 "bedspace_price": min_price,
+                "gender_policy": getattr(block, "gender_policy", "co"),
+                "gender_policy_label": _gender_policy_label(getattr(block, "gender_policy", "co")),
                 "hostel_images": getattr(block, "hostel_images", []),
                 "hostel_feature_tags": getattr(block, "hostel_feature_tags", []),
             })
@@ -390,8 +453,13 @@ class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
     def retrieve(self, request, *args, **kwargs):
         """Override to include is_in_wishlist field"""
         instance = self.get_object()
+        allowed_policies = _allowed_gender_policies_for_user(request.user)
+        if allowed_policies is not None and getattr(instance, "gender_policy", "co") not in allowed_policies:
+            return Response({"detail": "Hostel block not found"}, status=status.HTTP_404_NOT_FOUND)
+
         serializer = self.get_serializer(instance)
         data = serializer.data
+        data['gender_policy_label'] = _gender_policy_label(data.get('gender_policy'))
         
         # Add wishlist status
         try:
@@ -461,6 +529,11 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
                 'location': getattr(block, 'location', None),
                 'image': first_image,
                 'manager_name': getattr(landlord, 'name', None),
+                'landlord_name': getattr(landlord, 'name', None),
+                'landlord_email': getattr(landlord, 'email', None),
+                'landlord_phone': getattr(landlord, 'phone', None),
+                'caretaker_name': getattr(block, 'caretaker_name', None),
+                'caretaker_phone': getattr(block, 'caretaker_phone', None),
             }
         else:
             data['hostel'] = None
@@ -545,6 +618,10 @@ class WishlistAddView(APIView):
             block = HostelBlock.objects.get(id=block_id)
         except HostelBlock.DoesNotExist:
             return Response({"detail": "Hostel block not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        allowed_policies = _allowed_gender_policies_for_user(request.user)
+        if allowed_policies is not None and getattr(block, 'gender_policy', 'co') not in allowed_policies:
+            return Response({"detail": "This hostel does not match your gender policy."}, status=status.HTTP_400_BAD_REQUEST)
         
         try:
             Wishlist = apps.get_model('onboard', 'Wishlist')
@@ -585,6 +662,9 @@ class WishlistListView(APIView):
             wishlist_items = Wishlist.objects.filter(user=request.user).select_related('block')
             
             blocks = [item.block for item in wishlist_items]
+            allowed_policies = _allowed_gender_policies_for_user(request.user)
+            if allowed_policies is not None:
+                blocks = [block for block in blocks if getattr(block, 'gender_policy', 'co') in allowed_policies]
             
             # Build response similar to HostelBlockListView
             # MVP NOTE: Using simple block-level bedspace tracking (no Room/Bedspace models)
@@ -605,6 +685,8 @@ class WishlistListView(APIView):
                     "has_vacancy": available_count > 0,
                     "min_price": min_price,
                     "bedspace_price": min_price,
+                    "gender_policy": getattr(block, "gender_policy", "co"),
+                    "gender_policy_label": _gender_policy_label(getattr(block, "gender_policy", "co")),
                     "is_in_wishlist": True,  # Always true for wishlist items
                     "hostel_images": getattr(block, "hostel_images", []),
                 })

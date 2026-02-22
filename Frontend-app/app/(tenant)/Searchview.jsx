@@ -5,9 +5,9 @@ Overview:
 - Displays results and allows further actions; routed via Expo Router.
 */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Image, Alert } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -32,6 +32,23 @@ export default function SearchView() {
   const [hasApplied, setHasApplied] = useState(false);
   const [hasPaidSpace, setHasPaidSpace] = useState(false);
   const [existingApplication, setExistingApplication] = useState(null);
+
+  const normalizeGenderType = (value) => {
+    if (!value) return "unknown";
+    const normalized = String(value).toLowerCase();
+    if (normalized.includes("male") || normalized.includes("boys")) return "male";
+    if (normalized.includes("female") || normalized.includes("girls")) return "female";
+    if (normalized.includes("mixed") || normalized.includes("both") || normalized.includes("co")) return "mixed";
+    return normalized;
+  };
+
+  const getGenderLabel = (value) => {
+    const genderType = normalizeGenderType(value);
+    if (genderType === "male") return "Male only";
+    if (genderType === "female") return "Female only";
+    if (genderType === "mixed") return "Co-boarding";
+    return "Not specified";
+  };
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -65,13 +82,12 @@ export default function SearchView() {
     }
   };
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        setLoading(true);
-        setError(null);
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
 
-        let blockId = id ? parseInt(id, 10) : null;
+      let blockId = id ? parseInt(id, 10) : null;
 
         // If no id provided, fall back to first block
         if (!blockId) {
@@ -133,12 +149,21 @@ export default function SearchView() {
         setIsSaved(!!data?.is_in_wishlist);
       } catch (e) {
         setError("Failed to load hostel details.");
-      } finally {
-        setLoading(false);
-      }
+    } finally {
+      setLoading(false);
     }
-    fetchData();
   }, [id, min_price, available_bedspaces]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Refresh when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
@@ -233,6 +258,13 @@ export default function SearchView() {
             <TouchableOpacity>
               <Text style={[styles.mapLink, { color: colors.primary }]}>View Map</Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={[styles.bedspacesRow, { marginTop: 6 }]}> 
+            <Ionicons name="people-outline" size={16} color={colors.textMuted} />
+            <Text style={[styles.bedspacesText, { color: colors.textMuted }]}>
+              {getGenderLabel(hostel?.gender_policy ?? hostel?.gender_policy_label)}
+            </Text>
           </View>
 
           {/* Feature Tags */}

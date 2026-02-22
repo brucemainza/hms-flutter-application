@@ -11,7 +11,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from ..models import User, HostelBlock, PasswordResetCode
+from ..models import User, HostelBlock, PasswordResetCode, Wishlist
 
 
 class BaseTestCase(TestCase):
@@ -24,6 +24,7 @@ class BaseTestCase(TestCase):
             email="tenant@test.com",
             password="TenantPass123!",
             name="Test Tenant",
+            gender="male",
             phone="260977111111",
             nrc_number="111111/11/1",
             role="student",
@@ -433,6 +434,37 @@ class HostelBlockListViewTests(BaseTestCase):
         self.assertIn("available_bedspaces", block)
         self.assertIn("has_vacancy", block)
         self.assertIn("bedspace_price", block)
+        self.assertIn("gender_policy", block)
+
+    def test_tenant_only_sees_matching_gender_and_co(self):
+        HostelBlock.objects.create(
+            name="Female Block",
+            location="Female Lane",
+            room_count=3,
+            total_bedspaces=9,
+            available_bedspaces=9,
+            bedspace_price=1400.00,
+            gender_policy="female",
+            landlord=self.landlord,
+        )
+        HostelBlock.objects.create(
+            name="Male Block",
+            location="Male Lane",
+            room_count=3,
+            total_bedspaces=9,
+            available_bedspaces=9,
+            bedspace_price=1400.00,
+            gender_policy="male",
+            landlord=self.landlord,
+        )
+
+        self.auth_as("tenant@test.com", "TenantPass123!")
+        resp = self.client.get("/api/hostels/")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        names = {row["name"] for row in resp.data}
+        self.assertIn("Alpha Block", names)  # co
+        self.assertIn("Male Block", names)
+        self.assertNotIn("Female Block", names)
 
 
 class HostelBlockDetailViewTests(BaseTestCase):
@@ -460,6 +492,21 @@ class HostelBlockDetailViewTests(BaseTestCase):
             format="json",
         )
         self.assertIn(resp.status_code, [status.HTTP_403_FORBIDDEN])
+
+    def test_tenant_cannot_view_non_matching_gender_hostel(self):
+        female_hostel = HostelBlock.objects.create(
+            name="Female Detail Block",
+            location="Female Detail Lane",
+            room_count=2,
+            total_bedspaces=8,
+            available_bedspaces=8,
+            bedspace_price=1200.00,
+            gender_policy="female",
+            landlord=self.landlord,
+        )
+        self.auth_as("tenant@test.com", "TenantPass123!")
+        resp = self.client.get(f"/api/hostel/{female_hostel.id}/")
+        self.assertEqual(resp.status_code, status.HTTP_404_NOT_FOUND)
 
 
 class LandlordHostelBlockListViewTests(BaseTestCase):
@@ -516,6 +563,44 @@ class WishlistViewTests(BaseTestCase):
     def test_wishlist_unauthenticated(self):
         resp = self.client.get("/api/wishlist/")
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_cannot_add_non_matching_gender_hostel_to_wishlist(self):
+        female_hostel = HostelBlock.objects.create(
+            name="Female Wishlist Block",
+            location="Wishlist Lane",
+            room_count=2,
+            total_bedspaces=6,
+            available_bedspaces=6,
+            bedspace_price=1100.00,
+            gender_policy="female",
+            landlord=self.landlord,
+        )
+        self.auth_as("tenant@test.com", "TenantPass123!")
+        resp = self.client.post(
+            "/api/wishlist/add/", {"block_id": female_hostel.id}, format="json"
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_wishlist_list_hides_non_matching_gender_hostels(self):
+        female_hostel = HostelBlock.objects.create(
+            name="Female Hidden Block",
+            location="Hidden Lane",
+            room_count=2,
+            total_bedspaces=6,
+            available_bedspaces=6,
+            bedspace_price=1100.00,
+            gender_policy="female",
+            landlord=self.landlord,
+        )
+        self.auth_as("tenant@test.com", "TenantPass123!")
+
+        # Force insert incompatible wishlist item to validate list-side filtering
+        Wishlist.objects.create(user=self.tenant, block=female_hostel)
+
+        resp = self.client.get("/api/wishlist/")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        names = {row["name"] for row in resp.data}
+        self.assertNotIn("Female Hidden Block", names)
 
 
 # =============================================================================

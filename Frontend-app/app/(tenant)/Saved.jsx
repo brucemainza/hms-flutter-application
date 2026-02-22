@@ -27,11 +27,28 @@ export default function Saved() {
   // filter UI state
   const [filterVisible, setFilterVisible] = useState(false);
   const [availabilityFilter, setAvailabilityFilter] = useState("all"); // all, available, limited, full
+  const [genderFilter, setGenderFilter] = useState("all");
   const [selectedServices, setSelectedServices] = useState([]);
   const [locationQuery, setLocationQuery] = useState("");
   const [minBeds, setMinBeds] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
   const availableServices = ["WiFi", "Parking", "24/7 Security", "Laundry", "Study Room"];
+
+  const normalizeGenderType = (value) => {
+    if (!value) return "unknown";
+    const normalized = String(value).toLowerCase();
+    if (normalized.includes("male") || normalized.includes("boys")) return "male";
+    if (normalized.includes("female") || normalized.includes("girls")) return "female";
+    if (normalized.includes("mixed") || normalized.includes("both") || normalized.includes("co")) return "mixed";
+    return normalized;
+  };
+
+  const toNumber = (value) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  };
 
   // Fetch saved hostels from backend
   useEffect(() => {
@@ -46,11 +63,13 @@ export default function Saved() {
           id: h.id.toString(),
           name: h.name || "Unknown Hostel",
           price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+          numericPrice: toNumber(h.min_price ?? h.bedspace_price),
           beds: h.total_bedspaces || h.room_count || 0,
           availableBeds: h.available_bedspaces || 0,
           rating: h.rating || 0,
           reviews: h.review_count || h.reviews || 0,
           distance: h.location || "Unknown",
+          genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
           savedDate: "Recently",
           bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
           image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
@@ -79,9 +98,12 @@ export default function Saved() {
 
   const clearFilters = () => {
     setAvailabilityFilter("all");
+    setGenderFilter("all");
     setSelectedServices([]);
     setLocationQuery("");
     setMinBeds("");
+    setMinPrice("");
+    setMaxPrice("");
   };
 
   const applyFilters = () => {
@@ -92,10 +114,22 @@ export default function Saved() {
     return savedItems.filter((item) => {
       // availability
       if (availabilityFilter !== "all" && item.bedspaceStatus !== availabilityFilter) return false;
+      // gender type
+      if (genderFilter !== "all" && item.genderType !== genderFilter) return false;
       // min beds
       if (minBeds) {
         const min = parseInt(minBeds, 10);
         if (!isNaN(min) && (typeof item.availableBeds !== "number" || item.availableBeds < min)) return false;
+      }
+      // min/max price
+      const itemPrice = typeof item.numericPrice === "number" ? item.numericPrice : toNumber((item.price || "").replace(/[^\d.]/g, ""));
+      if (minPrice) {
+        const min = parseFloat(minPrice);
+        if (!Number.isNaN(min) && (itemPrice === null || itemPrice < min)) return false;
+      }
+      if (maxPrice) {
+        const max = parseFloat(maxPrice);
+        if (!Number.isNaN(max) && (itemPrice === null || itemPrice > max)) return false;
       }
       // services (assumes item.amenities or item.services)
       if (selectedServices.length > 0) {
@@ -112,7 +146,7 @@ export default function Saved() {
       }
       return true;
     });
-  }, [savedItems, availabilityFilter, selectedServices, locationQuery, minBeds]);
+  }, [savedItems, availabilityFilter, genderFilter, selectedServices, locationQuery, minBeds, minPrice, maxPrice]);
 
   const removeSaved = async (id) => {
     try {
@@ -135,11 +169,13 @@ export default function Saved() {
         id: h.id.toString(),
         name: h.name || "Unknown Hostel",
         price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+        numericPrice: toNumber(h.min_price ?? h.bedspace_price),
         beds: h.total_bedspaces || h.room_count || 0,
         availableBeds: h.available_bedspaces || 0,
         rating: h.rating || 0,
         reviews: h.review_count || h.reviews || 0,
         distance: h.location || "Unknown",
+        genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
         savedDate: "Recently",
         bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
         image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
@@ -220,6 +256,12 @@ export default function Saved() {
         </View>
 
         <View style={styles.hostelDetails}>
+          <View style={styles.detailRow}>
+            <Ionicons name="people-outline" size={14} color={colors.textMuted} />
+            <Text style={[styles.detailText, { color: colors.textMuted }]}>
+              {item.genderType === "male" ? "Male only" : item.genderType === "female" ? "Female only" : item.genderType === "mixed" ? "Co-boarding" : "Not specified"}
+            </Text>
+          </View>
           <View style={styles.detailRow}>
             <Ionicons name="location-outline" size={14} color={colors.textMuted} />
             <Text style={[styles.detailText, { color: colors.textMuted }]}>
@@ -335,6 +377,42 @@ export default function Saved() {
                       <Text style={{ color: availabilityFilter === opt ? colors.primary : colors.textMuted, textTransform: "capitalize" }}>{opt}</Text>
                     </TouchableOpacity>
                   ))}
+                </View>
+
+                <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Gender Type</Text>
+                <View style={modalStyles.row}>
+                  {["all", "male", "female", "mixed"].map((opt) => (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[
+                        modalStyles.pill,
+                        genderFilter === opt && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
+                      ]}
+                      onPress={() => setGenderFilter(opt)}
+                    >
+                      <Text style={{ color: genderFilter === opt ? colors.primary : colors.textMuted, textTransform: "capitalize" }}>{opt}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Price Range (K)</Text>
+                <View style={modalStyles.priceInputsRow}>
+                  <TextInput
+                    value={minPrice}
+                    onChangeText={setMinPrice}
+                    keyboardType="number-pad"
+                    placeholder="Min"
+                    placeholderTextColor={colors.textMuted}
+                    style={[modalStyles.input, modalStyles.halfInput, { borderColor: colors.border, color: colors.textDark }]}
+                  />
+                  <TextInput
+                    value={maxPrice}
+                    onChangeText={setMaxPrice}
+                    keyboardType="number-pad"
+                    placeholder="Max"
+                    placeholderTextColor={colors.textMuted}
+                    style={[modalStyles.input, modalStyles.halfInput, { borderColor: colors.border, color: colors.textDark }]}
+                  />
                 </View>
 
                 <Text style={[modalStyles.label, { color: colors.textMuted, marginTop: 12 }]}>Services</Text>
@@ -571,6 +649,8 @@ const modalStyles = StyleSheet.create({
   servicesWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   serviceItem: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "transparent", marginRight: 8, marginBottom: 8 },
   input: { borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 6 },
+  priceInputsRow: { flexDirection: "row", gap: 8 },
+  halfInput: { flex: 1 },
   actions: { flexDirection: "row", justifyContent: "space-between", marginTop: 12 },
   btn: { flex: 1, padding: 12, borderRadius: 8, alignItems: "center", borderWidth: 1, marginRight: 8 },
   btnPrimary: { flex: 1, padding: 12, borderRadius: 8, alignItems: "center" },

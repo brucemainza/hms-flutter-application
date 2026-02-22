@@ -76,6 +76,8 @@ export default function Hostels() {
     const firstImage = Array.isArray(item.hostel_images) && item.hostel_images.length > 0 
       ? item.hostel_images[0] 
       : null;
+    const genderPolicy = item.gender_policy || "co";
+    const genderLabel = item.gender_policy_label || (genderPolicy === "male" ? "Male only" : genderPolicy === "female" ? "Female only" : "Co-boarding");
     
     const cardContent = (
       <LinearGradient 
@@ -98,9 +100,14 @@ export default function Hostels() {
                 <Text style={styles.hostelLocation}>{item.location || "No location set"}</Text>
               </View>
             </View>
-            <View style={styles.occupancyBadge}>
-              <Ionicons name="people" size={14} color="#fff" />
-              <Text style={styles.occupancyText}>{occupiedBedspaces}</Text>
+            <View style={styles.badgesColumn}>
+              <View style={styles.genderBadge}>
+                <Text style={styles.genderBadgeText}>{genderPolicy === "male" ? "Male" : genderPolicy === "female" ? "Female" : "Co-boarding"}</Text>
+              </View>
+              <View style={styles.occupancyBadge}>
+                <Ionicons name="people" size={14} color="#fff" />
+                <Text style={styles.occupancyText}>{occupiedBedspaces}</Text>
+              </View>
             </View>
           </View>
 
@@ -275,6 +282,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#fff',
+  },
+  badgesColumn: {
+    gap: 6,
+    alignItems: 'flex-end',
+  },
+  genderBadge: {
+    backgroundColor: 'rgba(236, 72, 153, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(236, 72, 153, 0.3)',
+  },
+  genderBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#fff',
+    textTransform: 'capitalize',
   },
 
   statsGrid: {
