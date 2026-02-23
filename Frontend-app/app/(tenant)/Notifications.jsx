@@ -49,18 +49,17 @@ export default function Notifications() {
     }, [])
   );
 
-  // Helper functions to map backend data to frontend format
   const mapNotificationType = (type) => {
     const typeMap = {
-      'application_received': 'application',
-      'application_offered': 'application',
-      'application_accepted': 'application',
-      'application_rejected': 'application',
-      'payment_received': 'payment',
-      'payment_overdue': 'payment',
-      'contract_signed': 'lease',
+      application_received: "application",
+      application_offered: "application",
+      application_accepted: "application",
+      application_rejected: "application",
+      payment_received: "payment",
+      payment_overdue: "payment",
+      contract_signed: "lease",
     };
-    return typeMap[type] || 'application';
+    return typeMap[type] || "application";
   };
 
   const formatDateShort = (dateString) => {
@@ -71,7 +70,7 @@ export default function Notifications() {
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const mmm = months[date.getMonth()];
     const yyyy = date.getFullYear();
-    return `${dd}-${mmm}-${yyyy}`;
+    return `${dd} ${mmm} ${yyyy}`;
   };
 
   const formatTime = (dateString) => {
@@ -82,50 +81,50 @@ export default function Notifications() {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffMins < 60) return `${diffMins}m`;
+    if (diffHours < 24) return `${diffHours}h`;
+    if (diffDays < 7) return `${diffDays}d`;
     return formatDateShort(dateString);
   };
 
   const getPriority = (type) => {
-    if (type === 'payment_overdue') return 'high';
-    if (type === 'application_received') return 'medium';
-    return 'low';
+    if (type === "payment_overdue") return "high";
+    if (type === "application_received") return "medium";
+    return "low";
   };
 
   const getIcon = (type) => {
     const iconMap = {
-      'application_received': 'document-text',
-      'application_offered': 'checkmark-circle',
-      'application_accepted': 'checkmark-done-circle',
-      'application_rejected': 'close-circle',
-      'payment_received': 'cash',
-      'payment_overdue': 'alert-circle',
-      'contract_signed': 'document',
+      application_received: "document-text",
+      application_offered: "sparkles",
+      application_accepted: "checkmark-circle",
+      application_rejected: "close-circle",
+      payment_received: "wallet",
+      payment_overdue: "alert-circle",
+      contract_signed: "create",
     };
-    return iconMap[type] || 'notifications';
+    return iconMap[type] || "notifications";
   };
 
   const getColor = (type) => {
     const colorMap = {
-      'application_received': '#3b82f6',
-      'application_offered': '#10b981',
-      'application_accepted': '#10b981',
-      'application_rejected': '#ef4444',
-      'payment_received': '#10b981',
-      'payment_overdue': '#ef4444',
-      'contract_signed': '#8b5cf6',
+      application_received: "#3b82f6",
+      application_offered: "#10b981",
+      application_accepted: "#10b981",
+      application_rejected: "#ef4444",
+      payment_received: "#10b981",
+      payment_overdue: "#ef4444",
+      contract_signed: "#8b5cf6",
     };
-    return colorMap[type] || '#6b7280';
+    return colorMap[type] || "#6b7280";
   };
 
   const getActionText = (type) => {
     const actionMap = {
-      'application_received': 'View',
-      'application_offered': 'View',
-      'application_accepted': 'View',
-      'payment_overdue': 'Remind',
+      application_received: "Review",
+      application_offered: "View Offer",
+      application_accepted: "View Details",
+      payment_overdue: "Pay Now",
     };
     return actionMap[type] || null;
   };
@@ -136,8 +135,7 @@ export default function Notifications() {
       setError("");
       const res = await getNotifications();
       const fetchedNotifications = res.data || [];
-      
-      // Map backend notifications to frontend format
+
       const mappedNotifications = fetchedNotifications.map((notif) => ({
         id: notif.id.toString(),
         type: mapNotificationType(notif.notification_type),
@@ -152,7 +150,7 @@ export default function Notifications() {
         applicationId: notif.related_application,
         hostelId: notif.related_hostel,
       }));
-      
+
       setNotifications(mappedNotifications);
     } catch (err) {
       console.error("Failed to load notifications:", err);
@@ -178,11 +176,9 @@ export default function Notifications() {
 
   const markAsRead = async (id) => {
     try {
-      // Optimistically update UI
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, read: true } : n))
       );
-      // Call backend
       await markNotificationsRead([id]);
     } catch (err) {
       console.error("Failed to mark notification as read:", err);
@@ -195,147 +191,153 @@ export default function Notifications() {
 
   const clearAll = async () => {
     try {
-      // Mark all as read in backend
       await markNotificationsRead([], true);
-      // Clear local state
       setNotifications([]);
     } catch (err) {
       console.error("Failed to clear notifications:", err);
     }
   };
 
-  const renderNotificationCard = ({ item }) => (
+  const renderNotificationItem = ({ item }) => (
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={() => markAsRead(item.id)}
       style={[
-        styles.notificationCard,
-        {
-          backgroundColor: colors.card,
-          borderLeftColor: item.color,
-        },
+        styles.notificationItem,
+        !item.read && { backgroundColor: item.color + "08" }, // Very subtle tint for unread
       ]}
     >
-      <View style={styles.cardHeader}>
+      <View style={styles.itemLayout}>
+        {/* Left: Icon */}
         <View style={[styles.iconBox, { backgroundColor: item.color + "15" }]}>
-          <Ionicons name={item.icon} size={20} color={item.color} />
+          <Ionicons name={item.icon} size={22} color={item.color} />
+          {!item.read && <View style={[styles.unreadDot, { backgroundColor: item.color }]} />}
         </View>
-        <View style={styles.cardTitleSection}>
-          <Text style={[styles.cardTitle, { color: colors.textDark }]}>
-            {item.title}
-          </Text>
-          <Text style={[styles.cardTime, { color: colors.textMuted }]}>
-            {item.time}
-          </Text>
-        </View>
-        {!item.read && (
-          <View style={[styles.badge, { backgroundColor: item.color }]} />
-        )}
-      </View>
 
-      <Text
-        style={[styles.cardMessage, { color: colors.textDark }]}
-        numberOfLines={2}
-      >
-        {item.message}
-      </Text>
+        {/* Right: Content */}
+        <View style={styles.contentBox}>
+          <View style={styles.contentHeader}>
+            <Text style={[styles.itemTitle, { color: colors.textDark }]} numberOfLines={1}>
+              {item.title}
+            </Text>
+            <Text style={[styles.itemTime, { color: colors.textMuted }]}>
+              {item.time}
+            </Text>
+          </View>
 
-      <View style={styles.cardFooter}>
-        <View style={styles.badgesRow}>
-          {item.priority === "high" && (
-            <View style={[styles.priorityBadge, { backgroundColor: "#ef444415" }]}>
-              <Text style={styles.priorityText}>URGENT</Text>
+          <Text style={[styles.itemMessage, { color: colors.textMuted }]} numberOfLines={2}>
+            {item.message}
+          </Text>
+
+          {/* Footer Actions */}
+          {(item.actionText || item.priority !== "low") && (
+            <View style={styles.itemFooter}>
+              <View style={styles.tagsRow}>
+                {item.priority === "high" && (
+                  <View style={[styles.tag, { backgroundColor: "#ef444415" }]}>
+                    <Text style={[styles.tagText, { color: "#ef4444" }]}>Urgent</Text>
+                  </View>
+                )}
+                {item.priority === "medium" && (
+                  <View style={[styles.tag, { backgroundColor: "#f5a50b15" }]}>
+                    <Text style={[styles.tagText, { color: "#f5a50b" }]}>Notice</Text>
+                  </View>
+                )}
+                {item.actionText && (
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: item.color }]}
+                    onPress={() => {
+                      markAsRead(item.id);
+                      if (item.actionText.includes("View") || item.actionText.includes("Review")) {
+                        router.push("/(tenant)/Applications");
+                      }
+                    }}
+                  >
+                    <Text style={styles.actionBtnText}>{item.actionText}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              
+              {/* Subtle Dismiss Button */}
+              <TouchableOpacity
+                onPress={() => deleteNotification(item.id)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={styles.dismissBtn}
+              >
+                <Ionicons name="close" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
             </View>
           )}
-          {item.priority === "medium" && (
-            <View style={[styles.priorityBadge, { backgroundColor: "#f5a50b15" }]}>
-              <Text style={[styles.priorityText, { color: "#f5a50b" }]}>
-                SOON
-              </Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.actionRow}>
-          {item.actionText && (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: item.color + "20" }]}
-              onPress={() => {
-                markAsRead(item.id);
-                if (item.actionText === "View" && item.applicationId) {
-                  // Navigate to applications screen
-                  router.push("/(tenant)/Applications");
-                }
-              }}
-            >
-              <Text style={[styles.actionBtnText, { color: item.color }]}>
-                {item.actionText}
-              </Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            onPress={() => deleteNotification(item.id)}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="close" size={18} color={colors.textMuted} />
-          </TouchableOpacity>
         </View>
       </View>
     </TouchableOpacity>
   );
 
   return (
-    <View
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 20, paddingBottom: 16 }]}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={28} color={colors.textDark} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={[styles.backBtn, { backgroundColor: colors.card }]}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textDark} />
+          </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: colors.textDark }]}>
             Notifications
           </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>
-            {unreadCount} unread
-          </Text>
+          {unreadCount > 0 && (
+            <View style={[styles.badgeContainer, { backgroundColor: colors.primary }]}>
+              <Text style={styles.badgeText}>{unreadCount}</Text>
+            </View>
+          )}
         </View>
         {notifications.length > 0 && (
-          <TouchableOpacity onPress={clearAll}>
-            <Ionicons name="trash-outline" size={20} color={colors.primary} />
+          <TouchableOpacity onPress={clearAll} style={styles.clearBtn}>
+            <Text style={[styles.clearBtnText, { color: colors.primary }]}>Clear all</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Filter Buttons */}
+      {/* Modern Filter Pills */}
       {notifications.length > 0 && (
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterContainer}
-          style={styles.filterScrollView}
-        >
-          {FILTER_OPTIONS.map((filter) => (
-            <TouchableOpacity
-              key={filter.value}
-              style={[
-                styles.filterTab,
-                { borderColor: colors.border },
-                selectedFilter === filter.value && { backgroundColor: colors.primary + "22", borderColor: colors.primary },
-              ]}
-              onPress={() => setSelectedFilter(filter.value)}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  { color: selectedFilter === filter.value ? colors.primary : colors.textMuted },
-                ]}
-              >
-                {filter.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterContainer}
+            style={styles.filterScrollView}
+          >
+            {FILTER_OPTIONS.map((filter) => {
+              const isActive = selectedFilter === filter.value;
+              return (
+                <TouchableOpacity
+                  key={filter.value}
+                  style={[
+                    styles.filterPill,
+                    {
+                      backgroundColor: isActive ? colors.primary : colors.card,
+                    },
+                  ]}
+                  onPress={() => setSelectedFilter(filter.value)}
+                >
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      {
+                        color: isActive ? "#fff" : colors.textMuted,
+                        fontWeight: isActive ? "600" : "500",
+                      },
+                    ]}
+                  >
+                    {filter.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       )}
 
       {/* Content */}
@@ -344,54 +346,43 @@ export default function Notifications() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : error ? (
-        <View style={styles.emptyContent}>
-          <Ionicons name="alert-circle-outline" size={48} color={colors.primary} />
-          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>
-            Error Loading Notifications
-          </Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-            {error}
-          </Text>
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIconBox, { backgroundColor: "#ef444415" }]}>
+            <Ionicons name="alert-outline" size={32} color="#ef4444" />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>Oops!</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>{error}</Text>
         </View>
       ) : notifications.length === 0 ? (
-        <View style={styles.emptyContent}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.primary + "15" }]}>
-            <Ionicons
-              name="notifications-off-outline"
-              size={48}
-              color={colors.primary}
-            />
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIconBox, { backgroundColor: colors.primary + "15" }]}>
+            <Ionicons name="notifications-outline" size={32} color={colors.primary} />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>
-            All Caught Up!
-          </Text>
+          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>All caught up</Text>
           <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-            No notifications at this time
+            You have no new notifications right now.
           </Text>
         </View>
       ) : filteredNotifications.length === 0 ? (
-        <View style={styles.emptyContent}>
-          <Ionicons name="filter-outline" size={40} color={colors.textMuted} />
-          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>
-            No {selectedFilter} notifications
-          </Text>
+        <View style={styles.emptyState}>
+          <Ionicons name="funnel-outline" size={40} color={colors.textMuted} />
+          <Text style={[styles.emptyTitle, { color: colors.textDark }]}>No matches</Text>
           <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-            Try a different filter
+            You don't have any {selectedFilter} notifications.
           </Text>
         </View>
       ) : (
         <FlatList
           data={filteredNotifications}
-          renderItem={renderNotificationCard}
+          renderItem={renderNotificationItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ItemSeparatorComponent={() => (
+            <View style={[styles.separator, { backgroundColor: colors.border + "50" }]} />
+          )}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-            />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
         />
       )}
@@ -408,16 +399,43 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
+    paddingBottom: 20,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "800",
+    letterSpacing: -0.5,
   },
-  headerSubtitle: {
-    fontSize: 11,
-    fontWeight: "500",
-    marginTop: 2,
+  badgeContainer: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  badgeText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  clearBtn: {
+    padding: 8,
+  },
+  clearBtnText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   filterScrollView: {
     flexGrow: 0,
@@ -425,130 +443,143 @@ const styles = StyleSheet.create({
   },
   filterContainer: {
     paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
     flexDirection: "row",
-    alignItems: "center",
   },
-  filterTab: {
+  filterPill: {
     paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginRight: 8,
+    paddingHorizontal: 16,
+    borderRadius: 24, // softer pill shape
   },
-  filterTabText: {
-    fontSize: 13,
-    fontWeight: "500",
+  filterPillText: {
+    fontSize: 14,
+    letterSpacing: 0.2,
   },
   listContent: {
-    paddingHorizontal: 16,
     paddingBottom: 120,
   },
-  notificationCard: {
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 12,
-    borderLeftWidth: 4,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+  separator: {
+    height: 1,
+    marginLeft: 76, // aligns with the content body, skipping the icon
+    marginRight: 16,
   },
-  cardHeader: {
+  notificationItem: {
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+  },
+  itemLayout: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 12,
+    gap: 16,
   },
   iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: "center",
     alignItems: "center",
+    position: "relative",
   },
-  cardTitleSection: {
+  unreadDot: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: "#fff", // Adjust this if your background isn't white
+  },
+  contentBox: {
     flex: 1,
+    justifyContent: "center",
   },
-  cardTitle: {
-    fontSize: 13,
+  contentHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  itemTitle: {
+    fontSize: 15,
     fontWeight: "700",
+    flex: 1,
+    marginRight: 8,
   },
-  cardTime: {
-    fontSize: 11,
-    marginTop: 2,
+  itemTime: {
+    fontSize: 12,
+    fontWeight: "500",
   },
-  badge: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  itemMessage: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 10,
   },
-  cardMessage: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 12,
+  itemFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 4,
   },
-  cardFooter: {
-    gap: 8,
-  },
-  badgesRow: {
+  tagsRow: {
     flexDirection: "row",
     gap: 8,
+    alignItems: "center",
   },
-  priorityBadge: {
+  tag: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
-  priorityText: {
-    fontSize: 10,
+  tagText: {
+    fontSize: 11,
     fontWeight: "700",
-    color: "#ef4444",
-  },
-  actionRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   actionBtn: {
-    flex: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 8,
   },
   actionBtnText: {
-    fontSize: 11,
+    color: "#fff",
+    fontSize: 12,
     fontWeight: "600",
-    textAlign: "center",
+  },
+  dismissBtn: {
+    padding: 4,
+    backgroundColor: "transparent",
   },
   centerContent: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-  emptyContent: {
+  emptyState: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 40,
+    paddingHorizontal: 32,
+    marginTop: 60,
   },
-  emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  emptyIconBox: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 24,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "800",
     marginBottom: 8,
     textAlign: "center",
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 15,
     textAlign: "center",
-    lineHeight: 19,
+    lineHeight: 22,
   },
 });

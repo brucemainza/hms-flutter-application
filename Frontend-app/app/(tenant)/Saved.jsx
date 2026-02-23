@@ -50,6 +50,19 @@ export default function Saved() {
     return Number.isFinite(num) ? num : null;
   };
 
+  const calculateBedspaceStatus = (hostel) => {
+    const availableBeds = hostel.available_bedspaces || 0;
+    const hasVacancy = hostel.has_vacancy || availableBeds > 0;
+    
+    if (!hasVacancy || availableBeds === 0) {
+      return { bedspaceStatus: "full", availableBeds: 0 };
+    } else if (availableBeds < 5) {
+      return { bedspaceStatus: "limited", availableBeds: availableBeds };
+    } else {
+      return { bedspaceStatus: "available", availableBeds: availableBeds };
+    }
+  };
+
   // Fetch saved hostels from backend
   useEffect(() => {
     async function fetchSavedHostels() {
@@ -59,21 +72,24 @@ export default function Saved() {
         const res = await getWishlist();
         const hostels = Array.isArray(res?.data) ? res.data : [];
         // Transform backend data to match UI expectations
-        const transformed = hostels.map(h => ({
-          id: h.id.toString(),
-          name: h.name || "Unknown Hostel",
-          price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
-          numericPrice: toNumber(h.min_price ?? h.bedspace_price),
-          beds: h.total_bedspaces || h.room_count || 0,
-          availableBeds: h.available_bedspaces || 0,
-          rating: h.rating || 0,
-          reviews: h.review_count || h.reviews || 0,
-          distance: h.location || "Unknown",
-          genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
-          savedDate: "Recently",
-          bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
-          image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
-        }));
+        const transformed = hostels.map(h => {
+          const { bedspaceStatus, availableBeds } = calculateBedspaceStatus(h);
+          return {
+            id: h.id.toString(),
+            name: h.name || "Unknown Hostel",
+            price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+            numericPrice: toNumber(h.min_price ?? h.bedspace_price),
+            beds: h.total_bedspaces || h.room_count || 0,
+            availableBeds: availableBeds,
+            rating: h.rating || 0,
+            reviews: h.review_count || h.reviews || 0,
+            distance: h.location || "Unknown",
+            genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
+            savedDate: "Recently",
+            bedspaceStatus: bedspaceStatus,
+            image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
+          };
+        });
         setSavedItems(transformed);
       } catch (e) {
         // Handle 404 gracefully - no hostels in system yet
@@ -165,21 +181,24 @@ export default function Saved() {
       const res = await getWishlist();
       const hostels = Array.isArray(res?.data) ? res.data : [];
       // Transform backend data to match UI expectations
-      const transformed = hostels.map(h => ({
-        id: h.id.toString(),
-        name: h.name || "Unknown Hostel",
-        price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
-        numericPrice: toNumber(h.min_price ?? h.bedspace_price),
-        beds: h.total_bedspaces || h.room_count || 0,
-        availableBeds: h.available_bedspaces || 0,
-        rating: h.rating || 0,
-        reviews: h.review_count || h.reviews || 0,
-        distance: h.location || "Unknown",
-        genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
-        savedDate: "Recently",
-        bedspaceStatus: h.available_bedspaces > 0 ? (h.available_bedspaces >= 3 ? "available" : "limited") : "full",
-        image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
-      }));
+      const transformed = hostels.map(h => {
+        const { bedspaceStatus, availableBeds } = calculateBedspaceStatus(h);
+        return {
+          id: h.id.toString(),
+          name: h.name || "Unknown Hostel",
+          price: h.min_price || h.bedspace_price ? `K ${h.min_price || h.bedspace_price}` : "N/A",
+          numericPrice: toNumber(h.min_price ?? h.bedspace_price),
+          beds: h.total_bedspaces || h.room_count || 0,
+          availableBeds: availableBeds,
+          rating: h.rating || 0,
+          reviews: h.review_count || h.reviews || 0,
+          distance: h.location || "Unknown",
+          genderType: normalizeGenderType(h.gender_policy ?? h.gender_policy_label ?? h.gender_type ?? h.gender ?? h.hostel_type ?? h.occupancy_type),
+          savedDate: "Recently",
+          bedspaceStatus: bedspaceStatus,
+          image: Array.isArray(h.hostel_images) && h.hostel_images.length > 0 ? h.hostel_images[0] : null,
+        };
+      });
       setSavedItems(transformed);
     } catch (e) {
       console.error("Failed to refresh wishlist:", e);

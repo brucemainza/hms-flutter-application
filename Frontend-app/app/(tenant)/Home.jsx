@@ -322,7 +322,14 @@ export default function Home() {
     <TouchableOpacity
       activeOpacity={0.7}
       style={[styles.maintenanceCard, { backgroundColor: colors.card }]}
-      onPress={() => router.push("/(tenant)/ComingSoon")}
+      onPress={() => router.push({
+        pathname: "/(tenant)/DamageReport",
+        params: {
+          category: item.id,
+          categoryName: item.name,
+          categoryExamples: item.examples
+        }
+      })}
     >
        <LinearGradient colors={[hexToRgba(item.color, 0.1), hexToRgba(item.color, 0.05)]} style={styles.maintenanceGradient}>
         <View style={styles.maintenanceHeader}>
@@ -337,11 +344,21 @@ export default function Home() {
     </TouchableOpacity>
   );
 
-  const renderQuickAction = ({ item }) => (
+  const renderQuickAction = ({ item }) => {
+    const isDamageReportLocked = item.id === "1" && !profileData?.hostel;
+
+    return (
     <TouchableOpacity
-      style={styles.quickActionItem}
+      style={[styles.quickActionItem, isDamageReportLocked && { opacity: 0.45 }]}
       onPress={() => {
         if (item.id === "1") {
+          if (isDamageReportLocked) {
+            Alert.alert(
+              "Unavailable",
+              "Damage reporting is available only after you are occupied in a hostel."
+            );
+            return;
+          }
           // Report Issue -> DamageReport
           router.push("/(tenant)/DamageReport");
         } else if (item.id === "3") {
@@ -355,9 +372,10 @@ export default function Home() {
       <View style={[styles.quickActionIconCircle, { backgroundColor: item.color + "15" }]}>
         <Ionicons name={item.icon} size={22} color={item.color} />
       </View>
-      <Text style={[styles.quickActionText, { color: colors.textDark }]}>{item.name}</Text>
+      <Text style={[styles.quickActionText, { color: isDamageReportLocked ? colors.textMuted : colors.textDark }]}>{item.name}</Text>
     </TouchableOpacity>
-  );
+    );
+  };
 
   const renderAlertItem = (item) => {
     const getPriorityColor = () => {
@@ -434,6 +452,10 @@ export default function Home() {
       </View>
     </TouchableOpacity>
   );
+
+  const hasOccupiedHostel = Boolean(profileData?.hostel);
+  const visibleTabs = hasOccupiedHostel ? ["Overview", "Services", "Maintenance"] : ["Overview"];
+  const selectedTab = hasOccupiedHostel ? activeTab : "overview";
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -522,15 +544,17 @@ export default function Home() {
           )}
         </View>
 
-        <View style={styles.quickActionsWrapper}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickActionsContainer}>
-            {hostelQuickActions.map((action) => (
-              <View key={action.id} style={{ marginRight: 20 }}>
-                {renderQuickAction({ item: action })}
-              </View>
-            ))}
-          </ScrollView>
-        </View>
+        {profileData?.hostel && (
+          <View style={styles.quickActionsWrapper}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickActionsContainer}>
+              {hostelQuickActions.map((action) => (
+                <View key={action.id} style={{ marginRight: 20 }}>
+                  {renderQuickAction({ item: action })}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: colors.textDark }]}>Rent & Lease</Text></View>
@@ -582,7 +606,7 @@ export default function Home() {
                 </TouchableOpacity>
               </LinearGradient>
             </TouchableOpacity>
-          ) : (
+          ) : hasOccupiedHostel ? (
             <TouchableOpacity activeOpacity={0.9} onPress={() => router.push("/(tenant)/ComingSoon")}>
               <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
                 <View style={styles.rentHeader}>
@@ -594,14 +618,37 @@ export default function Home() {
                 </TouchableOpacity>
               </LinearGradient>
             </TouchableOpacity>
+          ) : (
+            <View>
+              <LinearGradient colors={["#4F46E5", "#7C3AED"]} style={styles.rentCard}>
+                <View style={styles.rentHeader}>
+                  <View>
+                    <Text style={styles.rentLabel}>Rent & Lease Status</Text>
+                    <Text style={[styles.rentAmount, { fontSize: 26 }]}>No Active Stay</Text>
+                  </View>
+                </View>
+
+                <View style={styles.paymentDetailsRow}>
+                  <View style={styles.paymentDetail}>
+                    <Text style={styles.paymentLabel}>Occupancy</Text>
+                    <Text style={styles.paymentDate}>Not Occupied</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.paymentDetail}>
+                    <Text style={styles.paymentLabel}>Next Step</Text>
+                    <Text style={styles.paymentDate}>Apply for a hostel</Text>
+                  </View>
+                </View>
+              </LinearGradient>
+            </View>
           )}
         </View>
 
         <View style={styles.tabWrapper}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabContainer}>
-            {["Overview", "Services", "Maintenance"].map((tab) => {
+            {visibleTabs.map((tab) => {
               const key = tab.toLowerCase();
-              const isActive = activeTab === key;
+              const isActive = selectedTab === key;
               return (
                 <TouchableOpacity key={key} style={[styles.tabPill, isActive ? { backgroundColor: colors.primary } : { backgroundColor: colors.card }]} onPress={() => setActiveTab(key)}>
                   <Text style={[styles.tabText, isActive ? { color: "#fff" } : { color: colors.textMuted }]}>{tab}</Text>
@@ -612,16 +659,18 @@ export default function Home() {
         </View>
 
         <View style={styles.contentContainer}>
-          {activeTab === "services" ? (
+          {selectedTab === "services" ? (
             <View style={styles.gridContainer}>{hostelServices.map(s => <View key={s.id} style={{ width: '48%' }}>{renderServiceCard({ item: s })}</View>)}</View>
-          ) : activeTab === "maintenance" ? (
+          ) : selectedTab === "maintenance" ? (
              <View style={styles.gridContainer}>{maintenanceCategories.map(c => <View key={c.id} style={{ width: '48%' }}>{renderMaintenanceCategory({ item: c })}</View>)}</View>
           ) : (
             <>
-              <View style={styles.sectionContainer}>
-                <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: colors.textDark }]}>Recent Alerts</Text></View>
-                {recentAlerts.map(item => renderAlertItem(item))}
-              </View>
+              {hasOccupiedHostel && (
+                <View style={styles.sectionContainer}>
+                  <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: colors.textDark }]}>Recent Alerts</Text></View>
+                  {recentAlerts.map(item => renderAlertItem(item))}
+                </View>
+              )}
               <View style={styles.sectionContainer}>
                 <Text style={[styles.sectionTitle, { color: colors.textDark, marginBottom: 16 }]}>Recent Activity</Text>
                 {recentActivity.length > 0 ? (

@@ -666,12 +666,19 @@ class WishlistListView(APIView):
             if allowed_policies is not None:
                 blocks = [block for block in blocks if getattr(block, 'gender_policy', 'co') in allowed_policies]
             
+            # Get Application model to count paid applications (matching HostelBlockListView logic)
+            try:
+                Application = apps.get_model('apply', 'Application')
+            except (LookupError, ValueError):
+                Application = None
+            
             # Build response similar to HostelBlockListView
-            # MVP NOTE: Using simple block-level bedspace tracking (no Room/Bedspace models)
             data = []
             for block in blocks:
-                available_count = block.available_bedspaces
                 total_beds = block.total_bedspaces
+                # Calculate available bedspaces using PAID application count (same as HostelBlockListView)
+                paid_count = Application.objects.filter(block=block, status='PAID').count() if Application else 0
+                available_count = max(0, total_beds - paid_count)
                 min_price = block.bedspace_price
 
                 data.append({

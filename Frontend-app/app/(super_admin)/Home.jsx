@@ -39,7 +39,6 @@ export default function LandlordHome() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedHostelForLink, setSelectedHostelForLink] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
-  const [damageReportsOpen, setDamageReportsOpen] = useState(true);
 
   // Data from backend
   const [hostels, setHostels] = useState([]);
@@ -234,7 +233,7 @@ export default function LandlordHome() {
               </View>
               <TouchableOpacity 
                 style={[styles.miniActionBtn, { backgroundColor: colors.primary + "15" }]}
-                onPress={() => router.push("/RentOverview")}
+                onPress={() => router.push("/(super_admin)/Analytics")}
               >
                 <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Detailed View</Text>
                 <Ionicons name="arrow-forward-circle" size={18} color={colors.primary} />
@@ -267,7 +266,9 @@ export default function LandlordHome() {
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeaderExpanded}>
             <Text style={[styles.cardTitle, { color: colors.textDark }]}>Tenant Status</Text>
-            <TouchableOpacity><Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/(super_admin)/Applications")}>
+              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text>
+            </TouchableOpacity>
           </View>
           {recentApplications.length === 0 && (
             <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No applications yet.</Text>
@@ -297,13 +298,15 @@ export default function LandlordHome() {
 
         {/* DAMAGE REPORTS (none from backend) */}
         <View style={styles.sectionContainer}>
-          <TouchableOpacity style={styles.sectionHeaderExpanded} onPress={() => setDamageReportsOpen(!damageReportsOpen)}>
-            <Text style={[styles.cardTitle, { color: colors.textDark }]}>Recent Damage Reports</Text>
-            <Ionicons name={damageReportsOpen ? "chevron-up" : "chevron-down"} size={22} color={colors.textMuted} />
-          </TouchableOpacity>
-          {damageReportsOpen && (
-            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
-          )}
+          <View style={styles.sectionHeaderExpanded}>
+            <View>
+              <Text style={[styles.cardTitle, { color: colors.textDark }]}>Recent Damage Reports</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/(super_admin)/DamageReport")}>
+              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
         </View>
       </ScrollView>
 

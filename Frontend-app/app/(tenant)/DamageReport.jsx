@@ -14,13 +14,13 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../../contexts/ThemeContext";
+import { getProfile } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 
@@ -62,6 +62,7 @@ const INITIAL_REPORTS = [
 export default function DamageReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { category, categoryName, categoryExamples } = useLocalSearchParams();
   
   let colors;
   try {
@@ -81,7 +82,9 @@ export default function DamageReport() {
   }
 
   const [loading, setLoading] = useState(true);
+  const [isOccupied, setIsOccupied] = useState(false);
   const [reports, setReports] = useState([]);
+  const [reportCategory, setReportCategory] = useState(category || '');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('medium');
   const [location, setLocation] = useState('');
@@ -99,6 +102,16 @@ export default function DamageReport() {
   const loadReports = async () => {
     try {
       setLoading(true);
+
+      const profileRes = await getProfile();
+      const occupied = Boolean(profileRes?.data?.hostel);
+      setIsOccupied(occupied);
+
+      if (!occupied) {
+        setReports([]);
+        return;
+      }
+
       const stored = await AsyncStorage.getItem('damageReports');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -189,6 +202,11 @@ export default function DamageReport() {
   };
 
   const submitReport = async () => {
+    if (!isOccupied) {
+      Alert.alert('Unavailable', 'You can only report damage after you are assigned to a hostel.');
+      return;
+    }
+
     if (!description.trim()) {
       Alert.alert('Missing Description', 'Please describe the damage');
       return;
@@ -202,6 +220,8 @@ export default function DamageReport() {
       images,
       createdAt: new Date(),
       location: location || undefined,
+      category: reportCategory || undefined,
+      categoryName: categoryName || undefined,
     };
 
     const updatedReports = [newReport, ...reports];
@@ -289,6 +309,36 @@ export default function DamageReport() {
     );
   }
 
+  if (!isOccupied) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 10, backgroundColor: colors.background }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={24} color={colors.textDark} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: colors.textDark }]}>Damage Reports</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        <View style={styles.unavailableContainer}>
+          <View style={[styles.unavailableCard, { backgroundColor: colors.card }]}> 
+            <Ionicons name="lock-closed" size={36} color={colors.primary} />
+            <Text style={[styles.unavailableTitle, { color: colors.textDark }]}>Feature unavailable</Text>
+            <Text style={[styles.unavailableText, { color: colors.textMuted }]}> 
+              Damage reporting is only available after you are occupied in a hostel.
+            </Text>
+            <TouchableOpacity
+              style={[styles.unavailableButton, { backgroundColor: colors.primary }]}
+              onPress={() => router.push('/(tenant)/Search')}
+            >
+              <Text style={styles.unavailableButtonText}>Browse Hostels</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
@@ -306,21 +356,18 @@ export default function DamageReport() {
       >
         {/* Report Form Card */}
         <View style={[styles.formCard, { backgroundColor: colors.card, marginHorizontal: 16, marginTop: 16 }]}>
-          <LinearGradient
-            colors={["rgba(30, 136, 255, 0.06)", "transparent"]}
-            style={styles.formGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={[styles.formTitle, { color: colors.textDark }]}>Report New Damage</Text>
+          <View style={styles.formContent}>
+            <Text style={[styles.formTitle, { color: colors.textDark }]}>
+              {categoryName ? `Report ${categoryName} Issue` : 'Report New Damage'}
+            </Text>
             <Text style={[styles.formSubtitle, { color: colors.textMuted }]}>
-              Describe any damage in your room or common areas
+              {categoryExamples ? `Common issues: ${categoryExamples}` : 'Describe any damage in your room or common areas'}
             </Text>
 
             {/* Location Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.textDark }]}>Location (Optional)</Text>
-              <View style={[styles.inputWrapper, { backgroundColor: colors.inputBackground }]}>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
                 <Ionicons name="location-sharp" size={18} color={colors.textMuted} style={styles.inputIcon} />
                 <TextInput
                   style={[styles.input, { color: colors.textDark }]}
@@ -335,7 +382,7 @@ export default function DamageReport() {
             {/* Description Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.textDark }]}>Description *</Text>
-              <View style={[styles.textAreaWrapper, { backgroundColor: colors.inputBackground }]}>
+              <View style={[styles.textAreaWrapper, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
                 <TextInput
                   style={[styles.textArea, { color: colors.textDark }]}
                   placeholder="What damage occurred? Where exactly? When did you notice it?"
@@ -359,7 +406,7 @@ export default function DamageReport() {
                     key={p}
                     style={[
                       styles.priorityButton,
-                      { backgroundColor: colors.inputBackground },
+                      { backgroundColor: colors.inputBackground, borderColor: colors.border },
                       priority === p && { backgroundColor: getPriorityColor(p) + '20', borderColor: getPriorityColor(p) }
                     ]}
                     onPress={() => setPriority(p)}
@@ -381,7 +428,7 @@ export default function DamageReport() {
               <Text style={[styles.inputLabel, { color: colors.textDark }]}>Attach Photos (Optional)</Text>
               
               <TouchableOpacity
-                style={[styles.uploadArea, { backgroundColor: colors.inputBackground }]}
+                style={[styles.uploadArea, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
                 onPress={showImageOptions}
               >
                 <Ionicons name="image-sharp" size={32} color={colors.textMuted} />
@@ -425,7 +472,7 @@ export default function DamageReport() {
               <Text style={styles.submitButtonText}>Submit Report</Text>
               <Ionicons name="arrow-forward-sharp" size={18} color="#fff" />
             </TouchableOpacity>
-          </LinearGradient>
+          </View>
         </View>
 
         {/* Reports List */}
@@ -464,6 +511,16 @@ export default function DamageReport() {
                     </Text>
                   </View>
                 </View>
+
+                {/* Category Badge */}
+                {report.categoryName && (
+                  <View style={[styles.categoryBadge, { backgroundColor: colors.primary + '15' }]}>
+                    <Ionicons name="construct-sharp" size={12} color={colors.primary} />
+                    <Text style={[styles.categoryBadgeText, { color: colors.primary }]}>
+                      {report.categoryName}
+                    </Text>
+                  </View>
+                )}
 
                 {/* Status & Date */}
                 <View style={styles.reportMeta}>
@@ -647,7 +704,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowOffset: { width: 0, height: 2 },
   },
-  formGradient: {
+  formContent: {
     padding: 20,
   },
   formTitle: {
@@ -672,6 +729,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 16,
     paddingHorizontal: 12,
+    borderWidth: 1,
   },
   inputIcon: {
     marginRight: 8,
@@ -684,6 +742,7 @@ const styles = StyleSheet.create({
   textAreaWrapper: {
     borderRadius: 16,
     paddingHorizontal: 12,
+    borderWidth: 1,
   },
   textArea: {
     minHeight: 100,
@@ -705,7 +764,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'transparent',
   },
   priorityText: {
     fontSize: 13,
@@ -716,7 +774,6 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'transparent',
     borderStyle: 'dashed',
   },
   uploadText: {
@@ -826,6 +883,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    gap: 4,
+    marginBottom: 12,
+  },
+  categoryBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   reportMeta: {
     flexDirection: 'row',
@@ -963,6 +1034,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   confirmButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  unavailableContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  unavailableCard: {
+    width: '100%',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+  },
+  unavailableTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: 10,
+  },
+  unavailableText: {
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  unavailableButton: {
+    marginTop: 18,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+  },
+  unavailableButtonText: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '700',

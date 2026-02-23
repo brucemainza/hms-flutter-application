@@ -6,7 +6,7 @@ Overview:
 */
 
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Image, Alert } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator, Image, Alert, Modal } from "react-native";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,6 +32,10 @@ export default function SearchView() {
   const [hasApplied, setHasApplied] = useState(false);
   const [hasPaidSpace, setHasPaidSpace] = useState(false);
   const [existingApplication, setExistingApplication] = useState(null);
+  const [touchStartX, setTouchStartX] = useState(null);
+  const [fullscreenImageIndex, setFullscreenImageIndex] = useState(0);
+  const [showFullscreenImage, setShowFullscreenImage] = useState(false);
+  const [fullscreenTouchStartX, setFullscreenTouchStartX] = useState(null);
 
   const normalizeGenderType = (value) => {
     if (!value) return "unknown";
@@ -51,11 +55,72 @@ export default function SearchView() {
   };
 
   const nextImage = () => {
+    if (!images || images.length <= 1) return;
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
   };
 
   const prevImage = () => {
+    if (!images || images.length <= 1) return;
     setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const handleSwipeStart = (event) => {
+    setTouchStartX(event?.nativeEvent?.pageX ?? null);
+  };
+
+  const handleSwipeEnd = (event) => {
+    const endX = event?.nativeEvent?.pageX;
+    if (touchStartX == null || typeof endX !== "number") return;
+
+    const deltaX = endX - touchStartX;
+    const SWIPE_THRESHOLD = 40;
+
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
+
+    if (deltaX < 0) {
+      nextImage();
+    } else {
+      prevImage();
+    }
+  };
+
+  const openFullscreenImage = () => {
+    setFullscreenImageIndex(currentImageIndex);
+    setShowFullscreenImage(true);
+  };
+
+  const closeFullscreenImage = () => {
+    setShowFullscreenImage(false);
+  };
+
+  const nextFullscreenImage = () => {
+    if (!images || images.length <= 1) return;
+    setFullscreenImageIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevFullscreenImage = () => {
+    if (!images || images.length <= 1) return;
+    setFullscreenImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const handleFullscreenSwipeStart = (event) => {
+    setFullscreenTouchStartX(event?.nativeEvent?.pageX ?? null);
+  };
+
+  const handleFullscreenSwipeEnd = (event) => {
+    const endX = event?.nativeEvent?.pageX;
+    if (fullscreenTouchStartX == null || typeof endX !== "number") return;
+
+    const deltaX = endX - fullscreenTouchStartX;
+    const SWIPE_THRESHOLD = 40;
+
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
+
+    if (deltaX < 0) {
+      nextFullscreenImage();
+    } else {
+      prevFullscreenImage();
+    }
   };
 
   const toggleWishlist = async () => {
@@ -194,7 +259,13 @@ export default function SearchView() {
             <Ionicons name="chevron-back" size={24} color={colors.textDark} />
           </TouchableOpacity>
           
-          <View style={styles.imagePlaceholder}>
+          <View
+            style={styles.imagePlaceholder}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={handleSwipeStart}
+            onResponderRelease={handleSwipeEnd}
+            onTouchEnd={openFullscreenImage}
+          >
             {images && images.length > 0 ? (
               <Image source={{ uri: images[currentImageIndex] }} style={{ width: '100%', height: '100%', borderRadius: 20 }} resizeMode="cover" />
             ) : (
@@ -340,6 +411,68 @@ export default function SearchView() {
         </TouchableOpacity>
         </View>
       )}
+
+      {/* Fullscreen Image Viewer Modal */}
+      <Modal
+        visible={showFullscreenImage}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={closeFullscreenImage}
+      >
+        <View style={styles.fullscreenContainer}>
+          {/* Close Button */}
+          <TouchableOpacity
+            style={styles.fullscreenCloseButton}
+            onPress={closeFullscreenImage}
+          >
+            <Ionicons name="close-circle" size={40} color="#fff" />
+          </TouchableOpacity>
+
+          {/* Main Image with Swipe */}
+          <View
+            style={styles.fullscreenImageWrapper}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={handleFullscreenSwipeStart}
+            onResponderRelease={handleFullscreenSwipeEnd}
+          >
+            {images && images.length > 0 ? (
+              <Image
+                source={{ uri: images[fullscreenImageIndex] }}
+                style={styles.fullscreenImage}
+                resizeMode="contain"
+              />
+            ) : null}
+          </View>
+
+          {/* Navigation Arrows */}
+          {images && images.length > 1 && (
+            <>
+              <TouchableOpacity
+                style={[styles.fullscreenNavArrow, styles.fullscreenLeftArrow]}
+                onPress={prevFullscreenImage}
+              >
+                <Ionicons name="chevron-back" size={32} color="#fff" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.fullscreenNavArrow, styles.fullscreenRightArrow]}
+                onPress={nextFullscreenImage}
+              >
+                <Ionicons name="chevron-forward" size={32} color="#fff" />
+              </TouchableOpacity>
+            </>
+          )}
+
+          {/* Pagination Info */}
+          {images && images.length > 1 && (
+            <View style={styles.fullscreenPaginationInfo}>
+              <Text style={styles.fullscreenPaginationText}>
+                {fullscreenImageIndex + 1} / {images.length}
+              </Text>
+            </View>
+          )}
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -535,5 +668,56 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
+  },
+  fullscreenContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.95)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullscreenImageWrapper: {
+    flex: 1,
+    width: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullscreenImage: {
+    width: "100%",
+    height: "100%",
+  },
+  fullscreenCloseButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    zIndex: 10,
+  },
+  fullscreenNavArrow: {
+    position: "absolute",
+    padding: 12,
+    zIndex: 5,
+  },
+  fullscreenLeftArrow: {
+    left: 20,
+    top: "50%",
+    marginTop: -16,
+  },
+  fullscreenRightArrow: {
+    right: 20,
+    top: "50%",
+    marginTop: -16,
+  },
+  fullscreenPaginationInfo: {
+    position: "absolute",
+    bottom: 30,
+    alignSelf: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  fullscreenPaginationText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

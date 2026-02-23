@@ -191,7 +191,7 @@ class Application(models.Model):
         return self.applications.filter(status=STATUS_PAID).select_related('applicant')
     
     def __str__(self):
-        return f"{self.name} ({self.available_bedspaces}/{self.total_bedspaces} available)"
+        return f"Application #{self.pk} - {self.applicant} @ {self.block} [{self.status}]"
 # --- Contract templates and contracts models ---
 class ContractTemplate(models.Model):
     """
