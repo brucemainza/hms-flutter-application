@@ -1,39 +1,62 @@
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 
 User = settings.AUTH_USER_MODEL
 
-PRIORITY_CHOICES = [
-    ('Low', 'low'),
-    ('Medium', 'medium'),
-    ('High', 'high'),
-]
-
-STATUS_STATE = [
-    ('Pending', 'pending'),
-    ('In Progress', 'in_progress'),
-    ('Resolved', 'resolved'),
-]
-
-# Create your models here.
 class DamageReport(models.Model):
-    tenantID = models.ForeignKey(User, on_delete=models.CASCADE)
-    landlordID = models.ForeignKey(User, on_delete=models.CASCADE, related_name='landlord_reports')
+    class Priority(models.TextChoices):
+        LOW = 'Low', 'Low'
+        MEDIUM = 'Medium', 'Medium'
+        HIGH = 'High', 'High'
+    
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        IN_PROGRESS = "in_progress", "In Progress"
+        RESOLVED = "resolved", "Resolved"
+
+    tenantID = models.ForeignKey(User, on_delete=models.CASCADE, related_name="submitted_damage_reports")
+    landlordID = models.ForeignKey(User, on_delete=models.CASCADE, related_name="received_damage_reports")
     description = models.TextField()
     location = models.CharField(max_length=255)
-    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES)
-    status = models.CharField(max_length=20, choices=STATUS_STATE, default='Pending')
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.LOW)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+
     landlord_note = models.TextField(blank=True, null=True)
+    images = models.JSONField(default=list, blank=True)  # Store image URLs or paths as a list
+
     created_at = models.DateTimeField(auto_now_add=True)
     in_progress_at = models.DateTimeField(blank=True, null=True)
     resolved_at = models.DateTimeField(blank=True, null=True)
     updated_at = models.DateTimeField(auto_now=True)
+
     is_deleted = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(blank=True, null=True)
-    deleted_by = models.ForeignKey(User, on_delete=models.SET_NULL, blank=True, null=True, related_name='deleted_reports')
-    images = models.JSONField(default=list, blank=True)
+    deleted_by = models.ForeignKey(User, on_delete=models.SET_NULL, blank=True, null=True, related_name="deleted_damage_reports")
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=["landlordID", "status", "is_deleted"]),
+            models.Index(fields=["tenantID", "is_deleted"]),
+        ]
+    
+    def start_fix(self):
+        self.status = self.status.IN_PROGRESS
+        self.in_progress_at = timezone.now()
+        self.save(update_fields=['status', 'in_progress_at', 'updated_at'])
+
+    def resolve(self):
+        self.status = self.status.RESOLVED
+        self.resolved_at = timezone.now()
+        self.save(update_fields=['status', 'resolved_at', 'updated_at'])
+
+    def soft_delete(self, by_user):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.deleted_by = by_user
+        self.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by', 'updated_at'])
 
     def __str__(self):
-        return f"Report {self.id} by {self.tenantID}"
-    
+        return f"DamageReport #{self.id} - {self.get_status_display()}"
 
