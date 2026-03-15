@@ -12,7 +12,10 @@ class DamageReportCreateSerializer(serializers.ModelSerializer):
         source="landlordID", queryset=User.objects.all(), write_only=True
     )
     uploaded_images = serializers.ListField(
-        child=serializers.ImageField(), write_only=True, required=False, allow_empty=True
+        child=serializers.ImageField(), 
+        write_only=True, 
+        required=False, 
+        allow_empty=True
     )
 
     class Meta:
@@ -23,31 +26,31 @@ class DamageReportCreateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "images", "status", "created_at"]
 
-        def validate_landlordID(self, value):
-            if not value.groups.filter(name='Landlord').exists() and not value.is_superuser:
+    def validate_landlordID(self, value):
+        if not value.groups.filter(name='Landlord').exists() and not value.is_superuser:
                 raise serializers.ValidationError("The selected user is not a landlord.")
-            return value
+        return value
         
-        def create(self, validated_data):
-            request = self.context["request"]
-            uploaded_images = validated_data.pop("uploaded_images", [])
+    def create(self, validated_data):
+        request = self.context["request"]
+        uploaded_images = validated_data.pop("uploaded_images", [])
 
-            image_urls = []
-            for image in uploaded_images:
-                ext = os.path.splitext(image.name)[1] or ".jpg"
-                filename = f"reports/damage/{uuid.uuid4().hex}{ext}"
-                saved_path = default_storage.save(filename, image)
-                image_urls.append(f"{settings.MEDIA_URL}{saved_path}")
+        image_urls = []
+        for image in uploaded_images:
+            ext = os.path.splitext(image.name)[1] or ".jpg"
+            filename = f"reports/damage/{uuid.uuid4().hex}{ext}"
+            saved_path = default_storage.save(filename, image)
+            image_urls.append(f"{settings.MEDIA_URL}{saved_path}")
 
-            report = DamageReport.objects.create(
-                tenantID=request.user,
-                images=image_urls,
-                **validated_data
-            )
-            return report
+        report = DamageReport.objects.create(
+            tenantID=request.user,
+            images=image_urls,
+            **validated_data
+        )
+        return report
         
 class DamageReportListSerializer(serializers.ModelSerializer):
-    tenant_name = serializers.CharField(source="tenantID.username", read_only=True)
+    tenant_name = serializers.CharField(source="tenantID.name", read_only=True)
     tenant_email = serializers.EmailField(source="tenantID.email", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     priority_display = serializers.CharField(source="get_priority_display", read_only=True)

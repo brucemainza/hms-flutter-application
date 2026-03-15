@@ -529,6 +529,7 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
                 'location': getattr(block, 'location', None),
                 'image': first_image,
                 'manager_name': getattr(landlord, 'name', None),
+                'landlord_id': getattr(landlord, 'id', None),
                 'landlord_name': getattr(landlord, 'name', None),
                 'landlord_email': getattr(landlord, 'email', None),
                 'landlord_phone': getattr(landlord, 'phone', None),

@@ -6,9 +6,9 @@ User = settings.AUTH_USER_MODEL
 
 class DamageReport(models.Model):
     class Priority(models.TextChoices):
-        LOW = 'Low', 'Low'
-        MEDIUM = 'Medium', 'Medium'
-        HIGH = 'High', 'High'
+        LOW = 'low', 'Low'
+        MEDIUM = 'medium', 'Medium'
+        HIGH = 'high', 'High'
     
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"

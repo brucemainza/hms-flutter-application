@@ -24,7 +24,7 @@ class TenantDamageReportCreationView(generics.CreateAPIView):
         # Reused existing notification infrastructure
         send_notification(
             recipient=report.landlordID,
-            notification_type="damage_report",
+            notification_type="damage_report_created",
             title="New Damage Report Submitted",
             message=f"{report.tenantID.name or report.tenantID.email} submitted a new damage report: {report.description[:50]}...",
             send_email=False,
@@ -35,7 +35,7 @@ class TenantDamageReportListView(generics.ListAPIView):
     serializer_class = DamageReportListSerializer
 
     def get_queryset(self):
-        qs = DamageReport.objects.filter(landlord=self.request.user, is_deleted=False).select_related("tenantID", "landlordID")
+        qs = DamageReport.objects.filter(tenantID=self.request.user, is_deleted=False).select_related("tenantID", "landlordID")
         status_filter = self.request.query_params.get("status")
         if status_filter:
             qs = qs.filter(status=status_filter)
@@ -60,15 +60,15 @@ class LandlordAddNoteView(APIView):
 
     def patch(self, request, pk):
         report = get_object_or_404(
-            DamageReport, pk=pk, landlordID=self.request.user, is_deleted=False
+            DamageReport, pk=pk, landlordID=request.user, is_deleted=False
         )
-        serializer = self.get_serializer(report, data=request.data, partial=True)
+        serializer = LandlordNoteSerializer(report, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
         send_notification(
             recipient=report.tenantID,
-            notification_type="damage_report_update",
+            notification_type="damage_report_updated",
             title="Update on Your Damage Report",
             message="Your landlord has added a note to your damage report. Please check the details.",
             send_email=False,
