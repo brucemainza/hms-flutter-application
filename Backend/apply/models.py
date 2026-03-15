@@ -482,6 +482,8 @@ class Notification(models.Model):
         ('contract_signed', 'Contract Signed'),
         ('payment_received', 'Payment Received'),
         ('payment_overdue', 'Payment Overdue'),
+        ('damage_report_created', 'New Damage Report Created'),
+        ('damage_report_updated', 'Damage Report Updated'),
     ]
     recipient = models.ForeignKey('onboard.User', on_delete=models.CASCADE, related_name='notifications')
     notification_type = models.CharField(max_length=50, choices=NOTIFICATION_TYPES)
@@ -490,6 +492,7 @@ class Notification(models.Model):
 
     related_application = models.ForeignKey('apply.Application', null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
     related_hostel = models.ForeignKey('onboard.HostelBlock', null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
+    related_damage_report = models.ForeignKey('reports.DamageReport', null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
 
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
