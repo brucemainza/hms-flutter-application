@@ -14,50 +14,37 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getProfile } from "../../services/api";
+import { 
+  getProfile,
+  getMyDamageReports,
+  createDamageReport,
+  toAbsoluteMediaUrl,
+ } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 
-const INITIAL_REPORTS = [
-  {
-    id: '1',
-    description: 'Broken window in bedroom - glass cracked',
-    priority: 'high',
-    status: 'pending',
-    images: [],
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    location: 'Master Bedroom',
-  },
-  {
-    id: '2',
-    description: 'Leaky bathroom faucet - dripping constantly',
-    priority: 'medium',
-    status: 'in-progress',
-    images: [],
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    inProgressAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    location: 'Master Bathroom',
-    landlordNotes: 'Ordered replacement faucet, will install tomorrow',
-  },
-  {
-    id: '3',
-    description: 'Kitchen tiles broken near stove',
-    priority: 'low',
-    status: 'resolved',
-    images: [],
-    createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-    inProgressAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-    resolvedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    location: 'Kitchen',
-    landlordNotes: 'Tiles replaced successfully',
-  },
-];
+const mapApiStatusToUi = (status) => {
+  if (status === "in_progress") return "in-progress";
+  return status || "pending";
+};
+
+const mapReportFromApi = (r) => ({
+  id: String(r.id),
+  description: r.description,
+  priority: (r.priority || "").toLowerCase(),
+  status: mapApiStatusToUi(r.status),
+  images: (r.images || []).map((img) => toAbsoluteMediaUrl(img)).filter(Boolean),
+  createdAt: r.created_at ? new Date(r.created_at) : new Date(),
+  inProgressAt: r.in_progress_at ? new Date(r.in_progress_at) : undefined,
+  resolvedAt: r.resolved_at ? new Date(r.resolved_at) : undefined,
+  location: r.location || "",
+  landlordNotes: r.landlord_note || "",
+});
 
 export default function DamageReport() {
   const router = useRouter();
@@ -91,20 +78,24 @@ export default function DamageReport() {
   const [images, setImages] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
   const [imageModalVisible, setImageModalVisible] = useState(false);
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [reportToDelete, setReportToDelete] = useState(null);
 
   // Load reports from storage
   useEffect(() => {
     loadReports();
   }, []);
 
+  const [profileData, setProfileData] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
   const loadReports = async () => {
     try {
       setLoading(true);
-
       const profileRes = await getProfile();
-      const occupied = Boolean(profileRes?.data?.hostel);
+      const p = profileRes?.data || {};
+      setProfileData(p);
+
+      const occupied = Boolean(p?.hostel);
       setIsOccupied(occupied);
 
       if (!occupied) {
@@ -112,39 +103,23 @@ export default function DamageReport() {
         return;
       }
 
-      const stored = await AsyncStorage.getItem('damageReports');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        // Convert date strings back to Date objects
-        const converted = parsed.map((r) => ({
-          ...r,
-          createdAt: new Date(r.createdAt),
-          inProgressAt: r.inProgressAt ? new Date(r.inProgressAt) : undefined,
-          resolvedAt: r.resolvedAt ? new Date(r.resolvedAt) : undefined,
-        }));
-        setReports(converted);
-      } else {
-        setReports(INITIAL_REPORTS);
-        await AsyncStorage.setItem('damageReports', JSON.stringify(INITIAL_REPORTS));
-      }
+      const reportRes = await getMyDamageReports();
+      const raw = reportRes?.data?.results || reportRes?.data || [];
+      setReports(raw.map(mapReportFromApi));
     } catch (error) {
-      console.error('Failed to load reports:', error);
-      Alert.alert('Error', 'Failed to load damage reports');
+      console.error("Failed to load reports:", error);
+      Alert.alert("Error", "Failed to load damage reports");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  // Save reports to storage
-  const saveReports = async (newReports) => {
-    try {
-      await AsyncStorage.setItem('damageReports', JSON.stringify(newReports));
-      setReports(newReports);
-    } catch (error) {
-      console.error('Failed to save reports:', error);
-      Alert.alert('Error', 'Failed to save damage report');
-    }
-  };
+  useFocusEffect(
+    React.useCallback(() => {
+      loadReports();
+    }, [])
+  );
 
   const pickImages = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -203,55 +178,42 @@ export default function DamageReport() {
 
   const submitReport = async () => {
     if (!isOccupied) {
-      Alert.alert('Unavailable', 'You can only report damage after you are assigned to a hostel.');
+      Alert.alert("Unavailable", "You can only report damage after yoou are assigned to a hostel.");
       return;
     }
-
     if (!description.trim()) {
-      Alert.alert('Missing Description', 'Please describe the damage');
+      Alert.alert("Missing Description", "Please describe the damage");
       return;
     }
 
-    const newReport = {
-      id: Date.now().toString(),
-      description,
-      priority,
-      status: 'pending',
-      images,
-      createdAt: new Date(),
-      location: location || undefined,
-      category: reportCategory || undefined,
-      categoryName: categoryName || undefined,
-    };
+    const landlordId = profileData?.hostel?.landlord_id;
+    if (!landlordId) {
+      Alert.alert("Missing Landlord", "Could not find landlord for your hostel.");
+      return;
+    }
 
-    const updatedReports = [newReport, ...reports];
-    await saveReports(updatedReports);
-    
-    // Reset form
-    setDescription('');
-    setPriority('medium');
-    setLocation('');
-    setImages([]);
+    try {
+      setSubmitting(true);
+      await createDamageReport({
+        landlord_id: landlordId,
+        description: description.trim(),
+        location: location.trim(),
+        priority,
+        images,
+      });
 
-    Alert.alert(
-      'Report Submitted',
-      'Your damage report has been sent to the landlord',
-      [{ text: 'OK' }]
-    );
-  };
+      setDescription("");
+      setPriority("medium");
+      setLocation("");
+      setImages([]);
+      await loadReports();
 
-  const confirmDelete = (id) => {
-    setReportToDelete(id);
-    setDeleteModalVisible(true);
-  };
-
-  const deleteReport = async () => {
-    if (reportToDelete) {
-      const updatedReports = reports.filter(r => r.id !== reportToDelete);
-      await saveReports(updatedReports);
-      setDeleteModalVisible(false);
-      setReportToDelete(null);
-      Alert.alert('Report Deleted', 'The damage report has been removed');
+      Alert.alert("Report submitted", "Your damage report has been sent to the landlord.");
+    } catch (error) {
+      console.error("Submit report failed:", error?.response?.data || error);
+      Alert.alert("Error", "Failed to submit report.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -592,16 +554,6 @@ export default function DamageReport() {
                   </View>
                 )}
 
-                {/* Delete Button (only for resolved reports) */}
-                {report.status === 'resolved' && (
-                  <TouchableOpacity
-                    style={styles.deleteButton}
-                    onPress={() => confirmDelete(report.id)}
-                  >
-                    <Ionicons name="trash-sharp" size={18} color="#ef4444" />
-                    <Text style={[styles.deleteButtonText, { color: '#ef4444' }]}>Delete Report</Text>
-                  </TouchableOpacity>
-                )}
               </View>
             ))
           )}
@@ -630,37 +582,6 @@ export default function DamageReport() {
         </View>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal
-        visible={deleteModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setDeleteModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.confirmModal, { backgroundColor: colors.card }]}>
-            <Ionicons name="alert-circle" size={48} color="#ef4444" />
-            <Text style={[styles.confirmTitle, { color: colors.textDark }]}>Delete Report?</Text>
-            <Text style={[styles.confirmText, { color: colors.textMuted }]}>
-              This action cannot be undone. The report will be permanently deleted.
-            </Text>
-            <View style={styles.confirmButtons}>
-              <TouchableOpacity
-                style={[styles.confirmButton, { backgroundColor: colors.inputBackground }]}
-                onPress={() => setDeleteModalVisible(false)}
-              >
-                <Text style={[styles.confirmButtonText, { color: colors.textDark }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.confirmButton, { backgroundColor: '#ef4444' }]}
-                onPress={deleteReport}
-              >
-                <Text style={styles.confirmButtonText}>Delete</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }

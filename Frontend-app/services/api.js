@@ -433,7 +433,67 @@ export async function registerTenant(payload = {}, profileImageUri = null, stude
     throw enhancedError;
   }
 }
- 
+
+function guessImageType(uri = "") {
+  const lower = uri.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".heic")) return "image/heic";
+  return "image/jpeg";
+}
+
+function toAbsoluteMediaUrl(url) {
+  if (!url) return null;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+export function createDamageReport({ landlord_id, description, location, priority, images=[] }) {
+  const fd = new FormData();
+  fd.append("landlord_id", String(landlord_id));
+  fd.append("description", description || "");
+  fd.append("location", location || "");
+  fd.append("priority", priority || "medium");
+
+  images.forEach((uri, index) => {
+    fd.append("uploaded_images", {
+      uri,
+      name: `damage_${Date.now()}_${index}.jpg`,
+      type: guessImageType(uri),
+    });
+  });
+
+  return client.post("/reports/api/damage-reports/create/", fd, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export function getMyDamageReports(params = {}) {
+  return client.get("/reports/api/damage-reports/my/", { params });
+}
+
+export function getLandlordDamageReports(params = {}) {
+  return client.get("/reports/api/damage-reports/landlord/", { params });
+}
+
+export function addDamageReportNote(reportId, landlord_note) {
+  return client.patch(`/reports/api/damage-reports/${reportId}/add-note/`, { landlord_note });
+}
+
+export function startDamageFix(reportId) {
+  return client.patch(`/reports/api/damage-reports/${reportId}/start-fix/`);
+}
+
+export function resolveDamageReport(reportId) {
+  return client.patch(`/reports/api/damage-reports/${reportId}/resolve/`);
+}
+
+export function deleteDamageReport(reportId) {
+  return client.delete(`/reports/api/damage-reports/${reportId}/delete/`);
+}
+
+export { toAbsoluteMediaUrl };
+
  // Profile helpers
 export function getProfile() {
   return client.get("/api/profile/");

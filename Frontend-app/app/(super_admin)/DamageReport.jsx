@@ -10,11 +10,18 @@ import {
   Image,
   Alert,
   Modal,
-  Dimensions,
-  ActivityIndicator,
+  Dimensions,  ActivityIndicator,
   RefreshControl,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
+import { 
+  getLandlordDamageReports,
+  addDamageReportNote,
+  startDamageFix,
+  resolveDamageReport,
+  deleteDamageReport,
+  toAbsoluteMediaUrl,
+} from "../../services/api";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -22,46 +29,26 @@ import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get("window");
 
-const INITIAL_REPORTS = [
-  {
-    id: "1",
-    description: "Broken window in bedroom - glass cracked",
-    priority: "high",
-    status: "pending",
-    images: [],
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    location: "Master Bedroom",
-    tenantName: "John Doe",
-    tenantRoom: "204",
-  },
-  {
-    id: "2",
-    description: "Leaky bathroom faucet - dripping constantly",
-    priority: "medium",
-    status: "in-progress",
-    images: [],
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    inProgressAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    location: "Master Bathroom",
-    landlordNotes: "Ordered replacement faucet, will install tomorrow",
-    tenantName: "Jane Smith",
-    tenantRoom: "105",
-  },
-  {
-    id: "3",
-    description: "Kitchen tiles broken near stove",
-    priority: "low",
-    status: "resolved",
-    images: [],
-    createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-    inProgressAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-    resolvedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    location: "Kitchen",
-    landlordNotes: "Tiles replaced successfully",
-    tenantName: "Mike Johnson",
-    tenantRoom: "301",
-  },
-];
+const mapApiStatusToUi = (status) => {
+  if (status === "in_progress") return "in-progress";
+  return status || "pending";
+};
+
+const mapReportFromApi = (r) => ({
+  id: String(r.id),
+  description: r.description,
+  priority: (r.priority || "medium").toLowerCase(),
+  status: mapApiStatusToUi(r.status),
+  images: (r.images || []).map((img) => toAbsoluteMediaUrl(img)),
+  createdAt: r.created_at ? new Date(r.created_at) : new Date(),
+  inProgressAt: r.in_progress_at ? new Date(r.in_progress_at) : undefined,
+  resolvedAt: r.resolved_at ? new Date(r.resolved_at) : undefined,
+  location: r.location || "",
+  landlordNotes: r.landlord_notes || "",
+  tenantName: r.tenant_name || "Unknown Tenant",
+  tenatEmail: r.tenant_email || "",
+  tenantRoom: "--",
+});
 
 export default function LandlordDamageReports() {
   const router = useRouter();
@@ -85,27 +72,23 @@ export default function LandlordDamageReports() {
   const loadReports = async () => {
     try {
       setLoading(true);
-      const stored = await AsyncStorage.getItem("damageReports");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const converted = parsed.map((r) => ({
-          ...r,
-          createdAt: new Date(r.createdAt),
-          inProgressAt: r.inProgressAt ? new Date(r.inProgressAt) : undefined,
-          resolvedAt: r.resolvedAt ? new Date(r.resolvedAt) : undefined,
-        }));
-        setReports(converted);
-      } else {
-        setReports(INITIAL_REPORTS);
-        await AsyncStorage.setItem("damageReports", JSON.stringify(INITIAL_REPORTS));
-      }
+      const res = await getLandlordDamageReports();
+      const raw = res?.data?.results || res?.data || [];
+      setReports(raw.map(mapReportFromApi));
     } catch (error) {
-      console.error("Failed to load reports:", error);
+      console.error("Failed to load reports:", error?.response?.data || error);
       Alert.alert("Error", "Failed to load damage reports");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadReports();
+    }, [])
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -157,18 +140,22 @@ export default function LandlordDamageReports() {
     }
   };
 
-  const markInProgress = (id) => {
-    const updatedReports = reports.map((r) =>
-      r.id === id ? { ...r, status: "in-progress", inProgressAt: new Date() } : r
-    );
-    saveReports(updatedReports);
+  const markInProgress = async (id) => {
+    try {
+      await startDamageFix(id);
+      await loadReports();
+    } catch (error) {
+      Alert.alert("Error", "Failed to start fix.");
+    }
   };
 
-  const markResolved = (id) => {
-    const updatedReports = reports.map((r) =>
-      r.id === id ? { ...r, status: "resolved", resolvedAt: new Date() } : r
-    );
-    saveReports(updatedReports);
+  const markResolved = async (id) => {
+    try {
+      await resolveDamageReport(id);
+      await loadReports();
+    } catch (error) {
+      Alert.alert("Error", "Failed to resolve report.");
+    }
   };
 
   const openNotesModal = (report) => {
@@ -177,31 +164,35 @@ export default function LandlordDamageReports() {
     setNotesModalVisible(true);
   };
 
-  const saveNotes = () => {
-    if (selectedReport) {
-      const updatedReports = reports.map((r) =>
-        r.id === selectedReport.id ? { ...r, landlordNotes: notesText } : r
-      );
-      saveReports(updatedReports);
+  const saveNotes = async () => {
+    if (!selectedReport) return;
+    try {
+      await addDamageReportNote(selectedReport.id, notesText);
       setNotesModalVisible(false);
       setSelectedReport(null);
       setNotesText("");
+      await loadReports();
+    } catch (error) {
+      Alert.alert("Error", "Failed to save note.");
     }
   };
 
   const confirmDelete = (id) => {
     Alert.alert(
       "Delete Report",
-      "This action cannot be undone. The report will be permanently deleted.",
+      "This action cannot be undone. Are you sure you want to delete this report?",
       [
-        { text: "Cancel", style: "cancel" },
-        {
+        { 
           text: "Delete",
-          onPress: () => {
-            const updatedReports = reports.filter((r) => r.id !== id);
-            saveReports(updatedReports);
-          },
           style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteDamageReport(id);
+              await loadReports();
+            } catch (error) {
+              Alert.alert("Error", "Failed to delete report.");
+            }
+          },
         },
       ]
     );
