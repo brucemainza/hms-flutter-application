@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
 import LandlordBottomNav from "../../components/LandlordBottomNav";
-import { getMyHostelBlocks, getLandlordApplications, getProfile, getNotificationCount } from "../../services/api";
+import { getMyHostelBlocks, getLandlordApplications, getLandlordDamageReports, getProfile, getNotificationCount } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 const { width } = Dimensions.get("window");
@@ -43,6 +43,7 @@ export default function LandlordHome() {
   // Data from backend
   const [hostels, setHostels] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [damageReports, setDamageReports] = useState([]);
   const [profileData, setProfileData] = useState(null);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -68,14 +69,16 @@ export default function LandlordHome() {
     setLoading(true);
     setError("");
     try {
-      const [hostelRes, appsRes, profileRes, notifRes] = await Promise.all([
+      const [hostelRes, appsRes, dmgRes, profileRes, notifRes] = await Promise.all([
         getMyHostelBlocks().catch(() => ({ data: [] })),
         getLandlordApplications().catch(() => ({ data: [] })),
+        getLandlordDamageReports().catch(() => ({ data: [] })),
         getProfile().catch(() => null),
         getNotificationCount().catch(() => ({ data: { unread_count: 0 } })),
       ]);
       setHostels(hostelRes?.data || []);
       setApplications(appsRes?.data || []);
+      setDamageReports(dmgRes?.data?.results || dmgRes?.data || []);
       setProfileData(profileRes?.data || null);
       setNotificationCount(notifRes?.data?.unread_count || 0);
     } catch (e) {
@@ -122,6 +125,7 @@ export default function LandlordHome() {
   }, [applications]);
 
   const recentApplications = useMemo(() => applications.slice(0, 5), [applications]);
+  const recentDamageReports = useMemo(() => damageReports.slice(0, 3), [damageReports]);
 
   const tenantDisplay = (app) => {
     const name = app?.tenant_name || app?.applicant_name || app?.applicant?.name || app?.user?.name || app?.user?.email || "Tenant";
@@ -306,7 +310,40 @@ export default function LandlordHome() {
               <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>View All</Text>
             </TouchableOpacity>
           </View>
-          <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
+          {recentDamageReports.length === 0 ? (
+            <Text style={[styles.listSub, { color: colors.textMuted, paddingHorizontal: 4 }]}>No damage reports available.</Text>
+          ) : (
+            recentDamageReports.map((report, i) => {
+              const status = (report.status || "").replace(/_/g, " ") || "pending";
+              const statusColor = status.toLowerCase().includes("resolved")
+                ? "#10b981"
+                : status.toLowerCase().includes("progress")
+                  ? "#3b82f6"
+                  : "#f59e0b";
+              const createdAt = report.created_at ? new Date(report.created_at) : null;
+
+              return (
+                <View key={report.id || i} style={[styles.listItem, { backgroundColor: colors.card }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.listName, { color: colors.textDark }]} numberOfLines={1}>
+                      {report.location || "Damage report"}
+                    </Text>
+                    <Text style={[styles.listSub, { color: colors.textMuted }]} numberOfLines={1}>
+                      {report.description || "No description"}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.listStatusPill, { color: statusColor, backgroundColor: `${statusColor}20` }]}>
+                      {status}
+                    </Text>
+                    {createdAt ? (
+                      <Text style={[styles.listSub, { color: colors.textMuted }]}>{createdAt.toDateString()}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })
+          )}
         </View>
       </ScrollView>
 

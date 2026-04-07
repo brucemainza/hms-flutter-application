@@ -58,6 +58,8 @@ export default function Notifications() {
       payment_received: "payment",
       payment_overdue: "payment",
       contract_signed: "lease",
+      damage_report_created: "maintenance",
+      damage_report_updated: "maintenance",
     };
     return typeMap[type] || "application";
   };
@@ -102,6 +104,8 @@ export default function Notifications() {
       payment_received: "wallet",
       payment_overdue: "alert-circle",
       contract_signed: "create",
+      damage_report_created: "hammer",
+      damage_report_updated: "construct",
     };
     return iconMap[type] || "notifications";
   };
@@ -115,6 +119,8 @@ export default function Notifications() {
       payment_received: "#10b981",
       payment_overdue: "#ef4444",
       contract_signed: "#8b5cf6",
+      damage_report_created: "#f59e0b",
+      damage_report_updated: "#3b82f6",
     };
     return colorMap[type] || "#6b7280";
   };
@@ -138,6 +144,7 @@ export default function Notifications() {
 
       const mappedNotifications = fetchedNotifications.map((notif) => ({
         id: notif.id.toString(),
+        notificationType: notif.notification_type,
         type: mapNotificationType(notif.notification_type),
         title: notif.title,
         message: notif.message,
@@ -185,6 +192,24 @@ export default function Notifications() {
     }
   };
 
+  const handleNotificationPress = async (item) => {
+    await markAsRead(item.id);
+
+    if (item.notificationType === "damage_report_created" || item.notificationType === "damage_report_updated") {
+      router.push("/(tenant)/DamageReport");
+      return;
+    }
+
+    if (item.type === "application") {
+      router.push("/(tenant)/Applications");
+      return;
+    }
+
+    if (item.type === "payment") {
+      router.push("/(tenant)/Payments");
+    }
+  };
+
   const deleteNotification = (id) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
@@ -201,7 +226,7 @@ export default function Notifications() {
   const renderNotificationItem = ({ item }) => (
     <TouchableOpacity
       activeOpacity={0.7}
-      onPress={() => markAsRead(item.id)}
+      onPress={() => handleNotificationPress(item)}
       style={[
         styles.notificationItem,
         !item.read && { backgroundColor: item.color + "08" }, // Very subtle tint for unread
@@ -246,12 +271,7 @@ export default function Notifications() {
                 {item.actionText && (
                   <TouchableOpacity
                     style={[styles.actionBtn, { backgroundColor: item.color }]}
-                    onPress={() => {
-                      markAsRead(item.id);
-                      if (item.actionText.includes("View") || item.actionText.includes("Review")) {
-                        router.push("/(tenant)/Applications");
-                      }
-                    }}
+                    onPress={() => handleNotificationPress(item)}
                   >
                     <Text style={styles.actionBtnText}>{item.actionText}</Text>
                   </TouchableOpacity>
