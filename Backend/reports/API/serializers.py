@@ -26,7 +26,7 @@ class DamageReportCreateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "images", "status", "created_at"]
 
-    def validate_landlordID(self, value):
+    def validate_landlord_id(self, value):
         if not value.groups.filter(name='Landlord').exists() and not value.is_superuser:
                 raise serializers.ValidationError("The selected user is not a landlord.")
         return value

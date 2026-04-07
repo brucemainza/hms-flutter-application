@@ -82,7 +82,7 @@ class LandlordStartFixView(APIView):
         report = get_object_or_404(
             DamageReport, pk=pk, landlordID=request.user, is_deleted=False
         )
-        if report.status != DamageReport.status.PENDING:
+        if report.status != DamageReport.Status.PENDING:
             return Response({"detail": "Only pending reports can be started."}, status=status.HTTP_400_BAD_REQUEST)
         report.start_fix()
         return Response(DamageReportListSerializer(report).data, status=status.HTTP_200_OK)
@@ -94,7 +94,7 @@ class LandlordResolveView(APIView):
         report = get_object_or_404(
             DamageReport, pk=pk, landlordID=request.user, is_deleted=False
         )
-        if report.status != DamageReport.status.IN_PROGRESS:
+        if report.status != DamageReport.Status.IN_PROGRESS:
             return Response(
                 {"detail": "Only reports that are in progress can be resolved."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -109,7 +109,7 @@ class LandlordDeleteResolvedReportView(APIView):
         report = get_object_or_404(
             DamageReport, pk=pk, landlordID=request.user, is_deleted=False
         )
-        if report.status != DamageReport.status.RESOLVED:
+        if report.status != DamageReport.Status.RESOLVED:
             return Response(
                 {"detail": "Only resolved reports can be deleted."},
                 status=status.HTTP_400_BAD_REQUEST,

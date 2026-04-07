@@ -20,8 +20,14 @@ class IsLandlordUser(BasePermission):
 # Permission class to check if user is a Student
 class IsStudentUser(BasePermission):
     def has_permission(self, request, view):
-        # User must be authenticated and have role 'student'
-        return request.user and request.user.is_authenticated and request.user.groups.filter(name='Tenant').exists()
+        # Allow authenticated users who are either explicitly tagged as students
+        # via role, or belong to the Tenant group.
+        user = getattr(request, 'user', None)
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        if getattr(user, 'role', None) == 'student':
+            return True
+        return user.groups.filter(name='Tenant').exists()
     
 class IsLandlordOrReadOnly(BasePermission):
     """

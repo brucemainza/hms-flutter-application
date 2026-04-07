@@ -42,12 +42,12 @@ class DamageReport(models.Model):
         ]
     
     def start_fix(self):
-        self.status = self.status.IN_PROGRESS
+        self.status = self.Status.IN_PROGRESS
         self.in_progress_at = timezone.now()
         self.save(update_fields=['status', 'in_progress_at', 'updated_at'])
 
     def resolve(self):
-        self.status = self.status.RESOLVED
+        self.status = self.Status.RESOLVED
         self.resolved_at = timezone.now()
         self.save(update_fields=['status', 'resolved_at', 'updated_at'])
 

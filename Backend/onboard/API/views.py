@@ -562,6 +562,15 @@ class TenantRegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
+        # Add user to Tenant group for compatibility with group-based checks.
+        from django.contrib.auth.models import Group
+        try:
+            tenant_group, _ = Group.objects.get_or_create(name='Tenant')
+            user.groups.add(tenant_group)
+        except Exception as e:
+            print(f"Error adding user to Tenant group: {e}")
+
         refresh = RefreshToken.for_user(user)
         return Response(
             {"detail": "Tenant registered successfully",
