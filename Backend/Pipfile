@@ -16,6 +16,7 @@ bleach = "*"
 reportlab = "*"
 python-decouple = "*"
 psycopg2-binary = "*"
+requests = "*"
 
 [dev-packages]
 
