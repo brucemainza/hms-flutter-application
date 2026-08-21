@@ -49,8 +49,23 @@ export default function LandlordOnboarding2() {
   const [mobileMoneyNumberError, setMobileMoneyNumberError] = useState("");
   
   // State for dropdowns
+  const [showBankDropdown, setShowBankDropdown] = useState(false);
   const [showNetworkDropdown, setShowNetworkDropdown] = useState(false);
   
+  // Bank options for a clean dropdown list
+  const bankOptions = [
+    "Absa Bank",
+    "Access Bank",
+    "Bank of Zambia",
+    "Ecobank",
+    "FNB Zambia",
+    "Stanbic Bank",
+    "Standard Chartered",
+    "ZANACO",
+    "First Capital Bank",
+    "NATSAVE",
+  ];
+
   // Mobile network options: display name -> backend value
   const mobileNetworkOptions = {
     "MTN": "mtn",
@@ -104,9 +119,10 @@ export default function LandlordOnboarding2() {
     );
   };
 
-  const handleBankNameChange = (text) => {
-    setBankName(text);
-    setBankNameError(isBank && text.trim() === "" ? "Bank name is required" : "");
+  const handleBankNameSelect = (selectedBank) => {
+    setBankName(selectedBank);
+    setBankNameError(isBank && selectedBank.trim() === "" ? "Bank name is required" : "");
+    setShowBankDropdown(false);
   };
 
   const handleAccountHolderNameChange = (text) => {
@@ -136,13 +152,29 @@ export default function LandlordOnboarding2() {
   const renderBankAccountContent = () => (
     <>
       <Text style={styles.fieldLabel}>Bank Name</Text>
-      <TextInput
-        style={[styles.input, bankNameError && { borderColor: "#ef4444" }]}
-        placeholder="e.g. ZANACO"
-        placeholderTextColor={colors.placeholder}
-        value={bankName}
-        onChangeText={handleBankNameChange}
-      />
+      <TouchableOpacity
+        style={[styles.input, styles.inputWithIcon, bankNameError && { borderColor: "#ef4444" }]}
+        onPress={() => setShowBankDropdown((prev) => !prev)}
+        activeOpacity={0.8}
+      >
+        <Text style={{ color: bankName ? colors.textDark : colors.textMuted }}>
+          {bankName || "Select bank"}
+        </Text>
+        <MaterialIcons name="arrow-drop-down" size={26} color={colors.textMuted} />
+      </TouchableOpacity>
+
+      {showBankDropdown && (
+        <View style={[styles.dropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {bankOptions.map((option) => (
+            <TouchableOpacity
+              key={option}
+              onPress={() => handleBankNameSelect(option)}
+            >
+              <Text style={[styles.dropdownItem, { color: colors.textDark }]}>{option}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
       {bankNameError ? <Text style={styles.errorText}>{bankNameError}</Text> : null}
 
       <Text style={styles.fieldLabel}>Account Holder Name</Text>
@@ -249,6 +281,8 @@ export default function LandlordOnboarding2() {
               ]}
               onPress={() => {
                 setPaymentType("bank");
+                setShowBankDropdown(false);
+                setShowNetworkDropdown(false);
                 // Clear mobile money errors when switching to bank
                 setMobileNetworkError("");
                 setMobileMoneyNumberError("");
@@ -270,6 +304,8 @@ export default function LandlordOnboarding2() {
               ]}
               onPress={() => {
                 setPaymentType("mobile-money");
+                setShowBankDropdown(false);
+                setShowNetworkDropdown(false);
                 // Clear bank errors when switching to mobile money
                 setBankNameError("");
                 setAccountHolderNameError("");

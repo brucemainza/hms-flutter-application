@@ -14,7 +14,7 @@ export let API_BASE =
   EXPO_EXTRA.apiUrl || 
   global.API_URL || 
   process.env.EXPO_PUBLIC_API_BASE_URL || 
-  "http://192.168.1.165:8000"; // fallback if env not loaded
+  "http://172.16.50.225:8000"; // fallback if env not loaded you change this to match your machine's local IP address
 
 // Helper to change the API base at runtime (useful for testing emulators/devices)
 export function setApiBase(url) {
