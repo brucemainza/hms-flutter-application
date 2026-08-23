@@ -141,7 +141,7 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             if key in ("profile_picture_delete", "studentid_delete"):
                 continue
             
-            # Apply field name mappings
+    
             if key == "residence":
                 mapped_data["address"] = value
             elif key == "emergency_contact_name":
