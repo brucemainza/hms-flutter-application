@@ -3,18 +3,27 @@ import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 
 const EXPO_EXTRA = Constants.expoConfig?.extra || {};
-const DEFAULT_DEV_URLS = [
-  // emulator common addresses — pick appropriate per environment
-  "http://10.0.2.2:8000", // Android emulator
-  "http://127.0.0.1:8000",
-  "http://localhost:8000",
-];
+
+function getExpoHostIp() {
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    Constants.manifest2?.extra?.expoClient?.hostUri ||
+    Constants.manifest?.debuggerHost ||
+    "";
+
+  if (!hostUri) return null;
+  return hostUri.split(":")[0] || null;
+}
+
+const expoHostIp = getExpoHostIp();
+const autoDetectedDevBase = expoHostIp ? `http://${expoHostIp}:8000` : null;
 
 export let API_BASE =
-  EXPO_EXTRA.apiUrl || 
-  global.API_URL || 
-  process.env.EXPO_PUBLIC_API_BASE_URL || 
-  "http://172.16.50.225:8000"; // fallback if env not loaded you change this to match your machine's local IP address
+  EXPO_EXTRA.apiUrl ||
+  global.API_URL ||
+  process.env.EXPO_PUBLIC_API_BASE_URL ||
+  autoDetectedDevBase ||
+  "http://127.0.0.1:8000";
 
 // Helper to change the API base at runtime (useful for testing emulators/devices)
 export function setApiBase(url) {

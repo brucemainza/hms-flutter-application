@@ -60,6 +60,7 @@ ALLOWED_HOSTS = [
     "localhost:8081",
     "192.168.43.114",
     "192.168.43.114:8081", 
+    "192.168.43.215",
     "172.16.50.225" # ADD THIS
 ]
 
@@ -93,6 +94,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:8081",           # ADD THIS
     "http://127.0.0.1:8081",           # ADD THIS
     "http://192.168.43.114:8081",      # ADD THIS (your current IP)
+    "http://192.168.43.215:8081",
 ]
 
 
