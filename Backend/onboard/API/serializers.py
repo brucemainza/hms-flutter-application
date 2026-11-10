@@ -359,33 +359,3 @@ class HostelBlockSerializer(serializers.ModelSerializer):
         if 'available_bedspaces' not in validated_data:
             validated_data['available_bedspaces'] = validated_data.get('total_bedspaces', 0)
         return super().create(validated_data)
-
-# =============================================================================
-# MVP NOTE: Room and Bedspace serializers commented out - using simple block-level tracking
-# =============================================================================
-# class RoomSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Room
-#         fields = '__all__'
-
-#     def validate(self, data):
-#         block = data.get('block')  # or 'hostel_block' depending on your field name
-#         room_number = data.get('room_number')
-#         if Room.objects.filter(block=block, room_number=room_number).exists():
-#             raise serializers.ValidationError("A room with this number already exists in this hostel block.")
-#         return data
-
-# class BedspaceSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Bedspace
-#         fields = '__all__'
-#         read_only_fields = ('occupant',)
-
-#     def validate(self, data):
-#         # occupant will be set from requst.user in view; allow passing user via context
-#         occupant = data.get('occupant') or (self.context['request'].user if self.context.get('request') else None)
-#         if not occupant or not getattr(occupant, 'gender', None):
-#             raise serializers.ValidationError({'gender': 'You must set your gender before applying for a bedspace.'})
-#         return data
-# =============================================================================
-

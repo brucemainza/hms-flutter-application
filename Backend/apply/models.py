@@ -6,11 +6,6 @@ from django.apps import apps
 from datetime import timedelta
 import uuid
 
-# MVP NOTE: Room & Bedspace models are commented out in onboard/models.py
-# The following imports are disabled for MVP - simple bedspace tracking at block level instead
-# from onboard.models import Bedspace
-# from onboard.service import assign_bedspace_to_user
-
 User = settings.AUTH_USER_MODEL
 
 STATUS_PENDING = "PENDING"
@@ -263,66 +258,6 @@ class Contract(models.Model):
                     if getattr(orig, f) != getattr(self, f):
                         raise ValidationError("Cannot modify an immutable contract.")
         return super().clean()
-    
-    # MVP NOTE: finalize_and_assign() commented out - Room/Bedspace models not available
-    # For MVP, bedspace assignment is handled manually by caretaker
-    # Re-enable when Room/Bedspace models are uncommented in onboard/models.py
-    #
-    # def finalize_and_assign(self, by_user):
-    #     """
-    #     Finalize contract (after signed_document uploaded): assign room/bedspace atomically.
-    #     Marks immutable after assignment.
-    #     """
-    #     if self.application.applicant_id != by_user.pk:
-    #         raise ValidationError("Only applicant can finalize contract.")
-    #     if self.immutable:
-    #         raise ValidationError("Contract already finalized.")
-    #     if not self.signature_image:
-    #         raise ValidationError("Applicant signature is required to finalize contract.")
-    #     if not self.signed_document:
-    #         raise ValidationError("Signed document required before finalization.")
-    #     if not self.signed_document:
-    #         raise ValidationError("Signed document PDF must be generated before finalization.")
-    #     if not self.start_date or not self.end_date:
-    #         raise ValidationError("Contract must have valid start and end dates before finalization.")
-    #     if self.start_date >= self.end_date:
-    #         raise ValidationError("Start date must be before end date.")
-    #
-    #     RoomModel = apps.get_model('onboard', 'Room')
-    #     from onboard.service import assign_bedspace_to_user
-    #
-    #     with transaction.atomic():
-    #         rooms = RoomModel.objects.select_for_update().filter(block=self.application.block).order_by('id').prefetch_related('bedspaces')
-    #         bed = None
-    #         for room in rooms:
-    #             bed = room.bedspaces.filter(occupant__isnull=True).first()
-    #             if bed:
-    #                 break
-    #         if not bed:
-    #             raise ValidationError("No available bedspace in block.")
-    #         
-    #         try:
-    #             assign_bedspace_to_user(bed.pk, self.application.applicant)
-    #         except Exception as exc:
-    #             raise ValidationError(f"Failed to assign bedspace: {str(exc)}")
-    #         
-    #         if self.start_date:
-    #             from datetime import timedelta
-    #             self.payment_deadline = timezone.make_aware(
-    #                 timezone.datetime.combine(self.start_date - timedelta(days=3), timezone.datetime.min.time())
-    #             )
-    #         
-    #         self.room = bed.room
-    #         self.immutable = True
-    #         self.save(update_fields=['room', 'immutable', 'payment_deadline'])
-    #
-    #     import logging
-    #     logger = logging.getLogger(__name__)
-    #     logger.info(
-    #         f"Contract {self.id} finalized: User {self.application.applicant.email}"
-    #         f" assigned to Room {self.room.room_number}, Bedspace {bed.bed_number}."
-    #     )
-    #     return self
     
     def finalize(self, by_user):
         """
