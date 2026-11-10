@@ -1,0 +1,13 @@
+Django>=5.2,<6.0
+django-cors-headers
+djangorestframework
+djangorestframework-simplejwt
+django-filter
+drf-yasg
+Pillow
+bleach
+reportlab
+python-decouple
+psycopg2-binary
+requests
+python-dotenv

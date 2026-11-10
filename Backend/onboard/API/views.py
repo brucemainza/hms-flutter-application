@@ -347,52 +347,6 @@ class LandlordHostelBlockListView(generics.ListAPIView):
         return Response(data, status=status.HTTP_200_OK)
 
 
-# =============================================================================
-# MVP NOTE: Room and Bedspace views commented out - using simple block-level tracking
-# =============================================================================
-# class RoomListCreateView(generics.ListCreateAPIView):
-#     queryset = Room.objects.all()
-#     serializer_class = RoomSerializer
-#     permission_classes = [IsLandlordUser]
-
-#     def get_queryset(self):
-#         block_id = self.kwargs.get('block_id')
-#         return Room.objects.filter(block_id=block_id)
-    
-#     def perform_create(self, serializer):
-#         block_id = self.kwargs.get('block_id')
-#         block = HostelBlock.objects.get(id=block_id)
-#         serializer.save(block=block)
-
-# class RoomListView(generics.ListAPIView):
-#     queryset = Room.objects.all()
-#     serializer_class = RoomSerializer
-#     permission_classes = [IsLandlordOrReadOnly]
-
-# class BedspaceListCreateView(generics.ListCreateAPIView):
-#     queryset = Bedspace.objects.all()
-#     serializer_class = BedspaceSerializer
-#     permission_classes = [IsLandlordUser]
-
-#     def get_queryset(self):
-#         room_id = self.kwargs.get('room_id')
-#         return Bedspace.objects.filter(room_id=room_id)
-    
-#     def perform_create(self, serializer):
-#         room_id = self.kwargs.get('room_id')
-#         room = Room.objects.get(id=room_id)
-#         serializer.save(room=room)
-
-# class BedspaceListView(generics.ListAPIView):
-#     queryset = Bedspace.objects.all()
-#     serializer_class = BedspaceSerializer
-#     permission_classes = [IsLandlordOrReadOnly]
-
-#     def get_queryset(self):
-#         room_id = self.kwargs.get('room_id')
-#         return Bedspace.objects.filter(room_id=room_id)
-    
-
 class FinancialReportView(generics.GenericAPIView):
     permission_classes = [IsLandlordUser]
 
@@ -415,32 +369,6 @@ class DamageReportView(generics.GenericAPIView):
             {"id": 2, "description": "Leaking faucet in Room 202", "status": "In Progress"},
         ]
         return Response(damage_reports, status=status.HTTP_200_OK)
-
-# MVP NOTE: BedspaceApplicationView and AssignBedspaceView commented out
-# class BedspaceApplicationView(generics.GenericAPIView):
-#     permission_classes = [IsStudentUser]
-#     serializer_class = BedspaceSerializer
-
-#     def post(self, request, *args, **kwargs):
-#         serializer = self.get_serializer(data=request.data)
-#         serializer.is_valid(raise_exception=True)
-#         serializer.save(occupant=request.user)
-#         return Response({"detail": "Bedspace application submitted"}, status=status.HTTP_201_CREATED)
-    
-# class AssignBedspaceView(APIView):
-#     permission_classes = [IsAuthenticated]
-
-#     def post(self, request, bedspace_id=None, *args, **kwargs):
-#         bedspace_id = bedspace_id or request.data.get('bedspace_id')
-#         if not bedspace_id:
-#             return Response({"bedspace_id": "This field is required"}, status=status.HTTP_400_BAD_REQUEST)
-#         try:
-#             bed = assign_bedspace(request.user, bedspace_id)
-#         except ValidationError as exc:
-#             payload = exc.message_dict if hasattr(exc, 'message_dict') else {'detail': str(exc)}
-#             return Response(payload, status=status.HTTP_400_BAD_REQUEST)
-#         return Response({"detail": "Bedspace assigned successfully"}, status=status.HTTP_200_OK)
-# =============================================================================
     
 # Additional views for retrieving, updating, and deleting individual HostelBlocks, Rooms, and Bedspaces
 
@@ -473,18 +401,6 @@ class HostelBlockDetailView(generics.RetrieveUpdateDestroyAPIView):
         
         return Response(data)
 
-# MVP NOTE: RoomDetailView and BedspaceDetailView commented out
-# class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
-#     queryset = Room.objects.all()
-#     serializer_class = RoomSerializer
-#     permission_classes = [IsLandlordUser]
-
-# class BedspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
-#     queryset = Bedspace.objects.all()
-#     serializer_class = BedspaceSerializer
-#     permission_classes = [IsLandlordUser]
-
-# This is so that users can view their own profile andcalso update it.
 class UserProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserProfileUpdateSerializer
     permission_classes = [IsAuthenticated]
