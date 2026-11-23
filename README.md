@@ -49,8 +49,7 @@ HMS/
 │   ├── manage.py
 │   └── Pipfile
 ├── Frontend-app/            Expo Router mobile application
-├── frontend-web-2.0/        Newer React/Vite web client
-├── frontend-web/            Alternate React/Vite web client
+├── frontend-web/            React/Vite web client
 ├── backup_all.json          Project data backup
 └── backup_all_fixed.json    Backend data backup
 ```
