@@ -1,6 +1,6 @@
 # Hostel Management System (HMS)
 
-Hostel Management System (HMS) is a multi-client accommodation management platform for privately owned student hostels. It provides a Django REST API, an Expo/React Native mobile application, and React/Vite web applications for landlords, administrators, and student tenants.
+Hostel Management System (HMS) is a multi-client accommodation management platform for privately owned student hostels. It provides a Django REST API, a Flutter mobile application, and React/Vite web applications for landlords, administrators, and student tenants.
 
 > **Project status:** Active prototype / MVP. This repository contains working development flows, but it is not production-ready. The specification document describes the target product; this README records the current implementation boundary.
 
@@ -48,7 +48,7 @@ HMS/
 │   ├── media/               Uploaded development media
 │   ├── manage.py
 │   └── Pipfile
-├── Frontend-app/            Expo Router mobile application
+├── mobile-application/          Flutter mobile application
 ├── frontend-web/            React/Vite web client
 ├── backup_all.json          Project data backup
 └── backup_all_fixed.json    Backend data backup
@@ -70,7 +70,7 @@ There is no single workspace-level package manager. Install backend and client d
 - Notification list, unread-count, and mark-read endpoints in the application API.
 - Payment initiation, webhook, verification, development simulation, tenant payment history, landlord payment history, and financial report endpoints.
 - Swagger and ReDoc API documentation routes.
-- Expo mobile authentication flow, role-based navigation, onboarding, tenant flows, landlord flows, API token storage, token refresh, and file upload support.
+- Flutter mobile UI for authentication, property discovery and listing, booking and payment, and a services market (mostly on sample data; not yet connected to the Django API).
 - Vite web client implementations with production build and lint scripts.
 
 ### Partial or MVP-only implementation
@@ -106,17 +106,17 @@ There is no single workspace-level package manager. Install backend and client d
 
 ### Clients
 
-- React Native and Expo SDK 54 with Expo Router for mobile
+- Flutter (Material 3) for mobile
 - React 19, Vite, Tailwind CSS, React Router, Lucide, and related UI libraries for web
-- Axios for API communication
+- Axios (web) and the Dart `http` package (mobile) for API communication
 
 ## Prerequisites
 
 Install the following before setup:
 
 - Python 3.13 or a compatible Python version and `venv`
-- Node.js compatible with the installed Expo/Vite toolchains and npm
-- Expo CLI workflow requirements for the platform you intend to run on
+- Node.js compatible with the installed Vite toolchain and npm
+- Flutter SDK (Dart 3.12 or later) for the mobile app
 - Android Studio/emulator or a physical Android device for mobile testing (iOS requires macOS and Xcode)
 
 The backend dependencies are listed in [Backend/requirements.txt](Backend/requirements.txt). The root `Pipfile` is empty; `Backend/Pipfile` is retained as legacy metadata and is not required for the setup below.
@@ -158,29 +158,37 @@ The development database is `Backend/db.sqlite3`. Do not treat it as a productio
 
 ## Mobile app setup
 
-The Expo app reads the API base URL from `EXPO_PUBLIC_API_BASE_URL`, Expo config extras, or local development host detection. For a physical device, use the computer's LAN IP rather than `127.0.0.1`.
+The mobile app is written in Flutter and follows MVVM (see [mobile-application/AGENTS.md](mobile-application/AGENTS.md)). It needs a Flutter SDK with Dart 3.12 or later.
 
 ```bash
-cd Frontend-app
+cd mobile-application
+flutter pub get
+flutter run
+```
+
+The app lists boarding houses, houses for rent and houses for sale. Rentals are paid by mobile money (simulated for now); sales are contact only. Listing locations are chosen on a map: Google Maps on Android, OpenStreetMap on iOS and web. Place search uses the free OpenStreetMap Nominatim service. For Google Maps on Android, put `MAPS_API_KEY=your-key` in `mobile-application/android/local.properties`; git ignores that file.
+
+Most screens currently use sample data and local validation; the app is not yet connected to the Django API. Its mobile money checkout calls the small Node backend in `mobile-application/backend/`, which runs in mock mode by default:
+
+```bash
+cd mobile-application/backend
+cp .env.example .env
 npm install
-npx expo start
+npm run dev
 ```
 
-Useful targets:
+The default API URL is `http://10.0.2.2:4000/api` (Android emulator). Override it for web or a physical device:
 
 ```bash
-npm run android
-npm run ios
-npm run web
+flutter run --dart-define=HMS_API_BASE_URL=http://192.168.1.10:4000/api
 ```
 
-Example API configuration for a device on the same network as the backend:
+Quality checks:
 
 ```bash
-EXPO_PUBLIC_API_BASE_URL=http://192.168.1.10:8000 npx expo start
+flutter analyze
+flutter test
 ```
-
-Replace `192.168.1.10` with the host machine's reachable LAN address. The backend must also allow the client origin in `CORS_ALLOWED_ORIGINS`.
 
 ## Web app setup
 
@@ -275,7 +283,7 @@ npm run lint
 npm run build
 ```
 
-Run the equivalent commands in `frontend-web` for the alternate web client. The Expo project currently has no dedicated test script in its `package.json`; validate it with the Expo development targets and add automated mobile tests as the project matures.
+Run the equivalent commands in `frontend-web` for the alternate web client.
 
 ## Known limitations and unfinished work
 

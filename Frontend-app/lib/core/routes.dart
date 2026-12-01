@@ -1,0 +1,48 @@
+part of '../main.dart';
+
+class Routes {
+  static const splash = '/';
+  static const onboarding = '/onboarding';
+  static const login = '/login';
+  static const signup = '/signup';
+  static const verification = '/verification';
+  static const home = '/home';
+  static const saved = '/saved';
+  static const houseDetail = '/house-detail';
+  static const roomList = '/room-list';
+  static const enquire = '/enquire';
+  static const bookingCalendar = '/booking-calendar';
+  static const payment = '/payment';
+  static const bookingSummary = '/booking-summary';
+  static const processing = '/processing';
+  static const failed = '/failed';
+  static const bookingDetail = '/booking-detail';
+  static const offline = '/offline';
+  static const error = '/error';
+  static const success = '/success';
+  static const receipt = '/receipt';
+  static const account = '/account';
+  static const profile = '/profile';
+  static const myAccommodation = '/my-accommodation';
+  static const customerCare = '/customer-care';
+  static const settings = '/settings';
+  static const map = '/map';
+  static const notifications = '/notifications';
+  static const filters = '/filters';
+  static const lencoTest = '/lenco-test';
+  static const market = '/market';
+  static const serviceProfile = '/service-profile';
+  static const postService = '/post-service';
+  static const myServices = '/my-services';
+  static const manageCatalog = '/manage-catalog';
+  static const addCatalogItem = '/add-catalog-item';
+  static const editCatalogItem = '/edit-catalog-item';
+  static const editService = '/edit-service';
+  static const allReviews = '/all-reviews';
+  static const rateService = '/rate-service';
+  static const reviewSubmitted = '/review-submitted';
+  static const myListings = '/my-listings';
+  static const addListing = '/add-listing';
+  static const listingPublished = '/listing-published';
+  static const payoutDetails = '/payout-details';
+}

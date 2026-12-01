@@ -1,0 +1,47 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:hms/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  // These tests are about later launches; onboarding has its own tests.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      OnboardingRepository.completedKey: true,
+    }),
+  );
+
+  testWidgets('HMS launches to splash screen', (tester) async {
+    await tester.pumpWidget(
+      const HmsApp(splashMinDisplay: Duration(milliseconds: 100)),
+    );
+
+    expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
+    // Allow the splash timer to fire and navigation to complete so no
+    // pending timers remain when the widget tree is torn down.
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Splash navigates to login', (tester) async {
+    await tester.pumpWidget(
+      const HmsApp(splashMinDisplay: Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+
+    expect(find.text('Phone Number'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Home renders properties after loading', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+
+    expect(find.text('Explore properties'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.text('Mr Chanda BH'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
