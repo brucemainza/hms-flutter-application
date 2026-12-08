@@ -1,8 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/house.dart';
@@ -10,6 +7,9 @@ import 'package:hms/features/listings/domain/listing_filters.dart';
 import 'package:hms/features/listings/domain/listing_type.dart';
 import 'package:hms/features/location/data/device_location.dart';
 import 'package:hms/features/location/data/location_repository.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('HomeViewModel');
 
 /// Where the header's current-location label stands.
 enum HeaderLocationStatus { locating, found, off }
@@ -80,7 +80,7 @@ class HomeViewModel extends BaseViewModel {
       _locationStatus = HeaderLocationStatus.found;
       _locationProblem = null;
     } on DeviceLocationException catch (error) {
-      debugPrint('Current location unavailable: $error');
+      _log.info('Current location unavailable', error);
       _locationProblem = error.problem;
       // Keep showing an earlier answer rather than "off" after a hiccup.
       if (_area == null) _locationStatus = HeaderLocationStatus.off;

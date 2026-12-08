@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'package:hms/features/location/data/geo/geocoder.dart';
 import 'package:hms/features/location/data/location_repository.dart';
 import 'package:hms/features/location/domain/geo.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
 import 'package:hms/features/location/presentation/place_search.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('LocationPicker');
 
 /// Chooses a listing's position by searching for a place or tapping the map.
 class LocationPickerViewModel extends BaseViewModel with PlaceSearching {
@@ -75,7 +75,7 @@ class LocationPickerViewModel extends BaseViewModel with PlaceSearching {
       address = await locations.describe(point);
     } on GeocoderException catch (error) {
       // The pin still counts; it keeps its generic label.
-      debugPrint('Naming the pin failed: $error');
+      _log.warning('Naming the pin failed', error);
     }
     // Ignore the name if another pin or place was chosen meanwhile.
     if (id != _pinId || isDisposed || address == null) return;

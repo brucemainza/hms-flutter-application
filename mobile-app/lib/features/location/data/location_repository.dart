@@ -7,6 +7,9 @@ import 'package:hms/features/location/data/device_location.dart';
 import 'package:hms/features/location/data/geo/geocoder.dart';
 import 'package:hms/features/location/domain/geo.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('LocationRepository');
 
 /// Place search for the whole app.
 ///
@@ -38,7 +41,7 @@ class LocationRepository {
     try {
       name = await _geocoder.area(point);
     } on GeocoderException catch (error) {
-      debugPrint('Naming the current area failed: $error');
+      _log.warning('Naming the current area failed', error);
     }
     final area = CurrentArea(point: point, name: name ?? CurrentArea.unnamed);
     lastKnownArea = area;

@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'package:hms/features/location/data/geo/geocoder.dart';
 import 'package:hms/features/location/data/location_repository.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('PlaceSearch');
 
 /// Where a place search stands.
 enum PlaceSearchStatus {
@@ -61,7 +61,7 @@ mixin PlaceSearching on BaseViewModel {
           ? PlaceSearchStatus.notFound
           : PlaceSearchStatus.found;
     } on GeocoderException catch (error) {
-      debugPrint('Place search failed: $error');
+      _log.warning('Place search failed', error);
     }
     if (id != _searchId || isDisposed) return;
     _show(status, found);

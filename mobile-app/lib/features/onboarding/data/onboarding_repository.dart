@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:hms/core/storage/key_value_store.dart';
 import 'package:hms/features/onboarding/data/onboarding_data.dart';
 import 'package:hms/features/onboarding/domain/onboarding_page.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('OnboardingRepository');
 
 /// The first-launch introduction: its pages, and whether it has been seen.
 class OnboardingRepository {
@@ -23,7 +23,7 @@ class OnboardingRepository {
     try {
       return await store.getBool(completedKey) ?? false;
     } on Object catch (error) {
-      debugPrint('Could not read onboarding state: $error');
+      _log.warning('Could not read onboarding state', error);
       return false;
     }
   }
@@ -34,7 +34,7 @@ class OnboardingRepository {
     try {
       await store.setBool(completedKey, true);
     } on Object catch (error) {
-      debugPrint('Could not save onboarding state: $error');
+      _log.warning('Could not save onboarding state', error);
     }
   }
 }

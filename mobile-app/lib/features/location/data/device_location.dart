@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 import 'package:hms/features/location/domain/geo.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('DeviceLocation');
 
 /// Why the device's position could not be found.
 enum DeviceLocationProblem {
@@ -114,7 +117,7 @@ class GeolocatorDeviceLocator implements DeviceLocator {
         DeviceLocationProblem.unavailable => false,
       };
     } on Object catch (error) {
-      debugPrint('Could not open settings: $error');
+      _log.warning('Could not open settings', error);
       return false;
     }
   }
