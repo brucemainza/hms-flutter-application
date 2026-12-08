@@ -1,6 +1,6 @@
 # Hostel Management System (HMS)
 
-Hostel Management System (HMS) is a multi-client accommodation management platform for privately owned student hostels. It provides a Django REST API, a Flutter mobile application, and React/Vite web applications for landlords, administrators, and student tenants.
+Hostel Management System (HMS) is an accommodation management platform for privately owned student hostels. It provides a Django REST API and a Flutter mobile application.
 
 > **Project status:** Active prototype / MVP. This repository contains working development flows, but it is not production-ready. The specification document describes the target product; this README records the current implementation boundary.
 
@@ -13,7 +13,6 @@ Hostel Management System (HMS) is a multi-client accommodation management platfo
 - [Prerequisites](#prerequisites)
 - [Backend setup](#backend-setup)
 - [Mobile app setup](#mobile-app-setup)
-- [Web app setup](#web-app-setup)
 - [API and development URLs](#api-and-development-urls)
 - [Configuration](#configuration)
 - [Testing and quality checks](#testing-and-quality-checks)
@@ -48,10 +47,10 @@ HMS/
 │   ├── media/               Uploaded development media
 │   ├── manage.py
 │   └── Pipfile
-├── mobile-application/          Flutter mobile application
-├── frontend-web/            React/Vite web client
-├── backup_all.json          Project data backup
-└── backup_all_fixed.json    Backend data backup
+├── Documents/               Project documentation
+├── Frontend-app/            Flutter mobile application
+│   └── backend/             Node.js payment API
+└── backup_all.json          Project data backup
 ```
 
 There is no single workspace-level package manager. Install backend and client dependencies in their respective directories.
@@ -71,7 +70,6 @@ There is no single workspace-level package manager. Install backend and client d
 - Payment initiation, webhook, verification, development simulation, tenant payment history, landlord payment history, and financial report endpoints.
 - Swagger and ReDoc API documentation routes.
 - Flutter mobile UI for authentication, property discovery and listing, booking and payment, and a services market (mostly on sample data; not yet connected to the Django API).
-- Vite web client implementations with production build and lint scripts.
 
 ### Partial or MVP-only implementation
 
@@ -80,7 +78,6 @@ There is no single workspace-level package manager. Install backend and client d
 - **Contracts:** contract workflows exist, but automatic room/bedspace assignment after finalization is disabled until Room/Bedspace models are restored.
 - **Payments:** endpoint and service flows exist, including a development simulation route, but a real payment provider must be configured and verified before production use.
 - **Notifications:** in-app notification endpoints exist, while background delivery, SMS/email delivery, and complete event-driven notification coverage are not yet production integrations.
-- **Web clients:** both Vite projects are present and may represent different stages of the web UI. Confirm the intended client with the team before deploying one as the canonical web frontend.
 
 ### Not yet delivered to the specification level
 
@@ -107,15 +104,14 @@ There is no single workspace-level package manager. Install backend and client d
 ### Clients
 
 - Flutter (Material 3) for mobile
-- React 19, Vite, Tailwind CSS, React Router, Lucide, and related UI libraries for web
-- Axios (web) and the Dart `http` package (mobile) for API communication
+- Dart `http` for mobile API communication
 
 ## Prerequisites
 
 Install the following before setup:
 
 - Python 3.13 or a compatible Python version and `venv`
-- Node.js compatible with the installed Vite toolchain and npm
+- Node.js and npm for the mobile app's payment API
 - Flutter SDK (Dart 3.12 or later) for the mobile app
 - Android Studio/emulator or a physical Android device for mobile testing (iOS requires macOS and Xcode)
 
@@ -158,26 +154,26 @@ The development database is `Backend/db.sqlite3`. Do not treat it as a productio
 
 ## Mobile app setup
 
-The mobile app is written in Flutter and follows MVVM (see [mobile-application/AGENTS.md](mobile-application/AGENTS.md)). It needs a Flutter SDK with Dart 3.12 or later.
+The mobile app is written in Flutter and follows MVVM (see [Frontend-app/AGENTS.md](Frontend-app/AGENTS.md)). It needs a Flutter SDK with Dart 3.12 or later.
 
 ```bash
-cd mobile-application
+cd Frontend-app
 flutter pub get
 flutter run
 ```
 
-The app lists boarding houses, houses for rent and houses for sale. Rentals are paid by mobile money (simulated for now); sales are contact only. Listing locations are chosen on a map: Google Maps on Android, OpenStreetMap on iOS and web. Place search uses the free OpenStreetMap Nominatim service. For Google Maps on Android, put `MAPS_API_KEY=your-key` in `mobile-application/android/local.properties`; git ignores that file.
+The app lists boarding houses, houses for rent and houses for sale. Rentals are paid by mobile money (simulated for now); sales are contact only. Listing locations are chosen on a map: Google Maps on Android, OpenStreetMap on iOS and web. Place search uses the free OpenStreetMap Nominatim service. For Google Maps on Android, put `MAPS_API_KEY=your-key` in `Frontend-app/android/local.properties`; git ignores that file.
 
-Most screens currently use sample data and local validation; the app is not yet connected to the Django API. Its mobile money checkout calls the small Node backend in `mobile-application/backend/`, which runs in mock mode by default:
+Most screens currently use sample data and local validation; the app is not yet connected to the Django API. Its mobile money checkout calls the small Node backend in `Frontend-app/backend/`, which runs in mock mode by default:
 
 ```bash
-cd mobile-application/backend
+cd Frontend-app/backend
 cp .env.example .env
 npm install
 npm run dev
 ```
 
-The default API URL is `http://10.0.2.2:4000/api` (Android emulator). Override it for web or a physical device:
+The default API URL is `http://10.0.2.2:4000/api` (Android emulator). Override it for a physical device:
 
 ```bash
 flutter run --dart-define=HMS_API_BASE_URL=http://192.168.1.10:4000/api
@@ -189,36 +185,6 @@ Quality checks:
 flutter analyze
 flutter test
 ```
-
-## Web app setup
-
-Two Vite applications are included. `frontend-web-2.0` is the newer implementation; `frontend-web` is an alternate implementation and should be treated as a separate client.
-
-Run the newer web client:
-
-```bash
-cd frontend-web-2.0
-npm install
-npm run dev
-```
-
-Run the alternate web client instead:
-
-```bash
-cd frontend-web
-npm install
-npm run dev
-```
-
-Both clients support:
-
-```bash
-npm run build
-npm run lint
-npm run preview
-```
-
-The Vite development server normally starts on `http://localhost:5173`. Check the terminal output if that port is already in use.
 
 ## API and development URLs
 
@@ -275,15 +241,13 @@ python manage.py check
 python manage.py test
 ```
 
-Client checks:
+Flutter checks:
 
 ```bash
-cd frontend-web-2.0
-npm run lint
-npm run build
+cd Frontend-app
+flutter analyze
+flutter test
 ```
-
-Run the equivalent commands in `frontend-web` for the alternate web client.
 
 ## Known limitations and unfinished work
 
@@ -297,8 +261,7 @@ The following items should be resolved before calling HMS production-ready:
 6. Replace SQLite and the local email backend for production deployment.
 7. Add deployment configuration, TLS, backups, monitoring, audit logging, rate limiting, and incident recovery procedures.
 8. Expand automated tests and measure coverage against the specification's 80% target.
-9. Reconcile duplicate/legacy routes and select one canonical web client.
-10. Resolve specification inconsistencies, including the duplicate FR12/FR13 damage-report requirement and repeated QR4 quality identifier.
+9. Resolve specification inconsistencies, including the duplicate FR12/FR13 damage-report requirement and repeated QR4 quality identifier.
 
 ## Production readiness
 
