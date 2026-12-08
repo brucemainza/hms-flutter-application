@@ -9,7 +9,7 @@ HMS is a general accommodation platform for Zambia. One account type: anyone can
 - `ListingType.boardingHouse` and `ListingType.rental` are paid in the app by mobile money.
 - `ListingType.sale` is contact only (call, WhatsApp, SMS). Never offer payment for a sale.
 - A listing's location always comes from the map (`LocationPickerScreen`), never from free text.
-- Listings are held in memory (`data/listing_store.dart`) until the backend provides an API.
+- Listings are held in memory (`features/listings/data/listing_store.dart`) until the backend provides an API.
 - Maps are Google Maps on Android and OpenStreetMap (`flutter_map`) on iOS, web and Linux, chosen by `MapProvider`. Place search is always the free OpenStreetMap Nominatim service. Do not add the `geocoding` package or the paid Google Geocoding API.
 - Older sections below that mention students or landlord screens describe the original UniStay app.
 
@@ -18,7 +18,7 @@ HMS is a general accommodation platform for Zambia. One account type: anyone can
 - **Frontend:** Flutter (Dart SDK `^3.12.0`), Material 3 design.
 - **Backend:** Node.js/Express (`backend/`), JWT auth, in-memory stores, Lenco Pay collection integration in mock mode by default.
 - **Package name:** `com.example.hms`
-- **Architecture note:** The entire Flutter app is deliberately structured as a **single Dart library** split with `part` / `part of` directives. All library files are imported as `part` files from `lib/main.dart`. New code must follow this pattern.
+- **Architecture:** feature-first folders under `lib/features/`, one library per file, MVVM (see Code Organization).
 
 ## Technology Stack
 
@@ -27,9 +27,9 @@ HMS is a general accommodation platform for Zambia. One account type: anyone can
 | File | Purpose |
 |------|---------|
 | `pubspec.yaml` | Flutter package manifest. Dependencies: `cupertino_icons`, `http`, `google_maps_flutter`, `flutter_map` and `latlong2` (OpenStreetMap), `shared_preferences`, `shimmer`, `image_picker`, `url_launcher`. Dev: `flutter_lints`, `flutter_test`. |
-| `analysis_options.yaml` | Uses `package:flutter_lints/flutter.yaml` with no custom rule overrides. |
+| `analysis_options.yaml` | `flutter_lints` plus strict casts, inference and raw types, and async-safety lints. |
 | `.metadata` | Flutter tool metadata; project is on the `stable` channel. |
-| `lib/main.dart` | App entry point and the single library root that declares every `part` file. |
+| `lib/main.dart` | App entry point. |
 | `android/app/build.gradle.kts` | Android app module. `namespace = "com.example.hms"`, Java/Kotlin target JVM 17, signing uses debug config in release builds (not production-ready). |
 
 ### Backend (`backend/`)
@@ -42,41 +42,54 @@ HMS is a general accommodation platform for Zambia. One account type: anyone can
 
 ## Code Organization
 
-All Flutter code lives under `lib/`. Because the project uses `part of '../main.dart'` in every file, the directory structure is mainly for human organization; the analyzer treats it as one library.
+All Flutter code lives under `lib/`, organised by feature. Each file is its own library and imports what it uses with `package:hms/...` imports.
 
 ```
 lib/
-├── main.dart            # Entry point + part declarations
-├── app/hms_app.dart     # MaterialApp, theme, onGenerateRoute
-├── core/                # Brand colors and route constants
-├── models/              # Model: plain data classes
-├── data/                # Model: sample data
-├── services/            # Model: HTTP API and device services
-│   └── geo/             # Geocoder interface, Nominatim adapter, decorators
-├── repositories/        # Model: the only layer that reads data/ and services/
-├── viewmodels/          # ViewModel: screen state and logic
-├── views/
-│   ├── screens/         # View: auth, browse, listing, payment, account, map, search, market
-│   └── widgets/         # View: reusable UI pieces
-└── utils/               # Formatting and UI feedback helpers
+├── main.dart                 # Entry point only
+├── app/                      # HmsApp (MaterialApp, theme, routing) and route names
+├── core/                     # Code with no feature knowledge
+│   ├── app_constants.dart    # Brand colours, shared sizes, hmsRegion
+│   ├── network/              # HTTP API client
+│   ├── presentation/         # BaseViewModel
+│   ├── services/             # Device services: media picker, contact launcher
+│   ├── storage/              # KeyValueStore
+│   └── utils/                # formatters (kwacha), ui_feedback (showSnack)
+├── shared/widgets/           # Widgets used by more than one feature
+└── features/
+    ├── account/              # Profile, settings, accommodation, payouts
+    ├── auth/                 # Login, sign-up, verification
+    ├── booking/              # Booking calendar, payment, receipt
+    ├── listings/             # Home, detail, saved, filters, add and manage listings
+    ├── location/             # Maps, place search, device location, location picker
+    ├── market/               # Services marketplace
+    ├── notifications/
+    └── onboarding/           # Splash and introduction
 ```
+
+Inside a feature:
+
+- `domain/`: plain data classes and enums.
+- `data/`: repositories, services and sample data.
+- `presentation/`: screens, view models, and `widgets/` for that feature.
 
 ### MVVM Rules
 
 - Dependencies point one way: View → ViewModel → Repository → Service / data.
-- Views never read `data/` lists or call repositories or services directly.
+- Views never read sample data or call repositories or services directly.
 - Screen state and business logic belong in a view model. View models with mutable state extend `BaseViewModel` (the older auth, home and booking view models extend `ChangeNotifier` directly).
 - View models do not take a `BuildContext` and do not navigate; views handle navigation and snack bars.
 - Purely visual state (animations, page controllers, expanded panels, text controllers) may stay in the widget.
 
 ### Important Conventions
 
-- Every Dart file under `lib/` starts with `part of '../main.dart'` (or `../../main.dart` for nested files).
-- Do **not** add `import` statements in part files for project code. Use the shared imports declared at the top of `main.dart` (`material`, `services`, `http`, `flutter_map`, etc.).
+- Import project code with `package:hms/...` imports. Keep names private (`_Name`) unless another file needs them.
+- A widget used by several screens of one feature goes in that feature's `presentation/widgets/`; one used by several features goes in `lib/shared/widgets/`.
 - Constants are defined in `lib/core/app_constants.dart` and used throughout the app.
-- Navigation is centralized in `lib/app/hms_app.dart` via `onGenerateRoute`. Add new routes to both `lib/core/routes.dart` and the switch statement in `hms_app.dart`.
-- Currency formatting uses `kwacha(int)` from `lib/utils/formatters.dart`.
-- Feedback uses `showSnack(BuildContext, String)` from `lib/utils/ui_feedback.dart`.
+- Navigation is centralized in `lib/app/hms_app.dart` via `onGenerateRoute`. Add new routes to both `lib/app/routes.dart` and the switch statement in `hms_app.dart`.
+- Currency formatting uses `kwacha(int)` from `lib/core/utils/formatters.dart`.
+- Feedback uses `showSnack(BuildContext, String)` from `lib/core/utils/ui_feedback.dart`.
+- Run `tool/check.sh` (format, analyze with `--fatal-infos`, tests) before every commit.
 
 ## Maps and Place Search
 
@@ -90,15 +103,15 @@ Maps are drawn by Google Maps on Android and by OpenStreetMap (`flutter_map`) ev
 
 | Layer | File | Role |
 |-------|------|------|
-| Model | `models/geo.dart` | `GeoPoint`, `GeoBounds`, `MapRegion`: the app's own coordinate types. `hmsRegion` (Zambia, opening on Lusaka) is in `core/app_constants.dart`. |
-| Service | `services/geo/geocoder.dart` | `Geocoder` interface, `GeocoderException`, and the shared `openStreetMapGeocoder`. |
-| Service | `services/geo/nominatim_geocoder.dart` | `NominatimGeocoder` (HTTP + JSON) and `AddressFormatter` (short readable addresses). |
-| Service | `services/geo/geocoder_decorators.dart` | `CachingGeocoder` (LRU cache, joins duplicate in-flight lookups) and `ThrottledGeocoder` (one request a second). |
-| Repository | `repositories/location_repository.dart` | The only entry point view models use; keeps results inside the region. |
-| ViewModel | `viewmodels/place_search.dart` | `PlaceSearching` mixin and `PlaceSearchStatus`: search state and protection against stale answers. |
-| ViewModel | `viewmodels/map_viewmodel.dart`, `location_picker_viewmodel.dart` | Screen state for the listings map and the location picker. |
-| View | `views/widgets/map_widgets.dart` | `HmsMap`, `MapPin`, `HmsMapController`, `MapProvider`: what screens use. |
-| View | `views/widgets/google_map_view.dart`, `osm_map_view.dart` | The two renderers. **The only files that use `google_maps_flutter`, `flutter_map` or a `LatLng` type.** |
+| Model | `features/location/domain/geo.dart` | `GeoPoint`, `GeoBounds`, `MapRegion`: the app's own coordinate types. `hmsRegion` (Zambia, opening on Lusaka) is in `core/app_constants.dart`. |
+| Service | `features/location/data/geo/geocoder.dart` | `Geocoder` interface, `GeocoderException`, and the shared `openStreetMapGeocoder`. |
+| Service | `features/location/data/geo/nominatim_geocoder.dart` | `NominatimGeocoder` (HTTP + JSON) and `AddressFormatter` (short readable addresses). |
+| Service | `features/location/data/geo/geocoder_decorators.dart` | `CachingGeocoder` (LRU cache, joins duplicate in-flight lookups) and `ThrottledGeocoder` (one request a second). |
+| Repository | `features/location/data/location_repository.dart` | The only entry point view models use; keeps results inside the region. |
+| ViewModel | `features/location/presentation/place_search.dart` | `PlaceSearching` mixin and `PlaceSearchStatus`: search state and protection against stale answers. |
+| ViewModel | `features/location/presentation/map_viewmodel.dart`, `location_picker_viewmodel.dart` | Screen state for the listings map and the location picker. |
+| View | `features/location/presentation/widgets/map_widgets.dart` | `HmsMap`, `MapPin`, `HmsMapController`, `MapProvider`: what screens use. |
+| View | `features/location/presentation/widgets/google_map_view.dart`, `osm_map_view.dart` | The two renderers. **The only files that use `google_maps_flutter`, `flutter_map` or a `LatLng` type.** |
 
 Rules:
 
@@ -220,12 +233,12 @@ There are no automated backend tests yet. Verify manually with `curl` or run the
 
 ## Code Style Guidelines
 
-- Follow the default `flutter_lints` rules. Run `flutter analyze` before finishing changes.
+- Follow the rules in `analysis_options.yaml`. Run `tool/check.sh` before finishing changes.
 - Prefer `const` constructors where possible.
-- Keep widgets small and stateless when feasible; reuse components in `lib/views/widgets/`.
+- Keep widgets small and stateless when feasible; reuse components in `lib/shared/widgets/` and each feature's `presentation/widgets/`.
 - Use the existing color constants from `lib/core/app_constants.dart` rather than inline hex colors.
 - Match the existing rounded-corner aesthetic (large border radii, teal primary, mint green for prices).
-- Do not introduce new top-level imports in part files. If a new third-party package is needed, add it to `pubspec.yaml` and import it once in `lib/main.dart`.
+- If a new third-party package is needed, add it to `pubspec.yaml` and import it only in the files that use it.
 
 ## Security Considerations
 

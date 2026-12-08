@@ -1,4 +1,9 @@
-part of '../main.dart';
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:hms/features/location/domain/geo.dart';
 
 // HMS brand palette.
 const brandLight = Color(0xFF8ECAE6);

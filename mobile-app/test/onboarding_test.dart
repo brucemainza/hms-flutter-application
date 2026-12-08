@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hms/main.dart';
+import 'package:hms/app/hms_app.dart';
+import 'package:hms/app/routes.dart';
+import 'package:hms/core/storage/key_value_store.dart';
+import 'package:hms/features/onboarding/data/onboarding_data.dart';
+import 'package:hms/features/onboarding/data/onboarding_repository.dart';
+import 'package:hms/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:hms/features/onboarding/presentation/onboarding_viewmodel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A [KeyValueStore] in memory that can be told to fail.

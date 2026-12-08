@@ -6,7 +6,15 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hms/main.dart';
+import 'package:hms/app/hms_app.dart';
+import 'package:hms/app/routes.dart';
+import 'package:hms/features/auth/data/auth_repository.dart';
+import 'package:hms/features/auth/presentation/login_screen.dart';
+import 'package:hms/features/booking/presentation/booking_flow_screens.dart';
+import 'package:hms/features/booking/presentation/success_screen.dart';
+import 'package:hms/features/listings/presentation/catalog_viewmodel.dart';
+import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
+import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> settle(WidgetTester tester) async {

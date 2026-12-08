@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:hms/main.dart';
+import 'package:hms/app/hms_app.dart';
+import 'package:hms/features/listings/presentation/home_screen.dart';
+import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

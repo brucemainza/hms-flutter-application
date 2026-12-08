@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hms/main.dart';
+import 'package:hms/core/app_constants.dart';
+import 'package:hms/shared/widgets/app_chrome.dart';
+import 'package:hms/shared/widgets/typing_hint.dart';
 
 String typedWord(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey('typing-hint-word'))).data!;

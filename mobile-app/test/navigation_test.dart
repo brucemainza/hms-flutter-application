@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hms/main.dart';
+import 'package:hms/app/hms_app.dart';
+import 'package:hms/app/routes.dart';
+import 'package:hms/features/listings/data/listing_store.dart';
+import 'package:hms/features/listings/presentation/add_listing_screen.dart';
+import 'package:hms/features/listings/presentation/home_screen.dart';
+import 'package:hms/features/location/presentation/map_screen.dart';
+import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
+import 'package:hms/features/onboarding/data/onboarding_repository.dart';
+import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> settle(WidgetTester tester) async {

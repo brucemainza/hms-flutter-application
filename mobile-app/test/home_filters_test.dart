@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hms/main.dart';
+import 'package:hms/core/app_constants.dart';
+import 'package:hms/features/listings/data/house_repository.dart';
+import 'package:hms/features/listings/data/listing_store.dart';
+import 'package:hms/features/listings/domain/house.dart';
+import 'package:hms/features/listings/presentation/filter_viewmodel.dart';
+import 'package:hms/features/listings/presentation/home_screen.dart';
+import 'package:hms/features/listings/presentation/home_viewmodel.dart';
+import 'package:hms/features/listings/presentation/widgets/home_widgets.dart';
+import 'package:hms/features/location/data/device_location.dart';
+import 'package:hms/features/location/data/location_repository.dart';
+import 'package:hms/features/location/domain/geo.dart';
+import 'package:hms/shared/widgets/common_widgets.dart';
 
 void phone(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
