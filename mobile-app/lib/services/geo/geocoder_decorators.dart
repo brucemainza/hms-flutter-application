@@ -48,9 +48,11 @@ class CachingGeocoder implements Geocoder {
     final pending = lookup();
     cache[key] = pending;
     // Drop failures. The caller still receives the error from [pending].
-    pending.then<void>(
-      (_) {},
-      onError: (Object _) => cache.removeIfSame(key, pending),
+    unawaited(
+      pending.then<void>(
+        (_) {},
+        onError: (Object _) => cache.removeIfSame(key, pending),
+      ),
     );
     return pending;
   }

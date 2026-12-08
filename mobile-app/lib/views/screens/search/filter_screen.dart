@@ -265,8 +265,18 @@ class _FilterHeading extends StatelessWidget {
     return Row(
       children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        const Spacer(),
-        Text(value, style: const TextStyle(color: brandPrimary, fontSize: 12)),
+        const SizedBox(width: 12),
+        // A long value, such as several chosen areas, is cut short instead
+        // of pushing past the edge of the sheet.
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: const TextStyle(color: brandPrimary, fontSize: 12),
+          ),
+        ),
       ],
     );
   }

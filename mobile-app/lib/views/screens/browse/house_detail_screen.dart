@@ -107,7 +107,7 @@ class _DetailHeroState extends State<_DetailHero> {
   void _openFullscreen() {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (context) =>
             HouseImageViewerPage(house: widget.house, initialPage: _activePage),
       ),

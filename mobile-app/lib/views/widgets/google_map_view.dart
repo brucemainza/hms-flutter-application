@@ -18,8 +18,10 @@ class _GoogleMapViewState extends State<GoogleMapView> implements _MapCamera {
 
   @override
   void move(GeoPoint point, double zoom) {
-    _mapController?.moveCamera(
-      gmaps.CameraUpdate.newLatLngZoom(point._gLatLng, zoom),
+    unawaited(
+      _mapController?.moveCamera(
+        gmaps.CameraUpdate.newLatLngZoom(point._gLatLng, zoom),
+      ),
     );
   }
 

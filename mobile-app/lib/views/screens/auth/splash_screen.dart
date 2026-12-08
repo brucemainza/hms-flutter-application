@@ -25,15 +25,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    _initializeApp();
+    unawaited(_initializeApp());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Decode the login photo now so it does not pop in during the transition.
-    precacheImage(loginHeaderImage, context);
-    precacheImage(AssetImage(onboardingPages.first.image), context);
+    unawaited(precacheImage(loginHeaderImage, context));
+    unawaited(precacheImage(AssetImage(onboardingPages.first.image), context));
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
     } else if (_controller.isDismissed) {

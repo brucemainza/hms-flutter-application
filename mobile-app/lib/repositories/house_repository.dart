@@ -22,7 +22,7 @@ class HouseRepository {
 
   Future<List<House>> fetchHouses() async {
     // Simulate network latency for realistic loading states.
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     return allHouses;
   }
 

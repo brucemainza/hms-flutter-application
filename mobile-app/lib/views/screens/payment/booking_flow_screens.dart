@@ -259,11 +259,13 @@ class BookingSummaryScreen extends StatelessWidget {
   }
 
   void _showPaymentSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _MobileMoneySheet(booking: booking),
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => _MobileMoneySheet(booking: booking),
+      ),
     );
   }
 }
@@ -740,13 +742,20 @@ class _FlowRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(label, style: const TextStyle(color: grayText)),
         ),
-        Text(
-          value,
-          style: TextStyle(fontWeight: FontWeight.w700, color: valueColor),
+        const SizedBox(width: 12),
+        // A long value wraps within its half of the row instead of
+        // overflowing.
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(fontWeight: FontWeight.w700, color: valueColor),
+          ),
         ),
       ],
     ),

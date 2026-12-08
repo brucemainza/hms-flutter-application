@@ -12,11 +12,9 @@ Future<void> main() {
         final timeline = driver.Timeline.fromJson(
           entry.value as Map<String, dynamic>,
         );
-        await driver.TimelineSummary.summarize(timeline).writeTimelineToFile(
-          entry.key,
-          pretty: true,
-          includeSummary: true,
-        );
+        await driver.TimelineSummary.summarize(
+          timeline,
+        ).writeTimelineToFile(entry.key, pretty: true, includeSummary: true);
       }
     },
   );

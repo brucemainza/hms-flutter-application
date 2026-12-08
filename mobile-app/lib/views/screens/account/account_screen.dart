@@ -115,27 +115,29 @@ class AccountScreen extends StatelessWidget {
   }
 
   void _showLogoutDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out of HMS?'),
-        content: const Text(
-          'You can log back in anytime. Your saved homes and bookings will still be here.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Log out of HMS?'),
+          content: const Text(
+            'You can log back in anytime. Your saved homes and bookings will still be here.',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              dialogContext,
-              Routes.login,
-              (route) => false,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
             ),
-            child: const Text('Log out'),
-          ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                dialogContext,
+                Routes.login,
+                (route) => false,
+              ),
+              child: const Text('Log out'),
+            ),
+          ],
+        ),
       ),
     );
   }

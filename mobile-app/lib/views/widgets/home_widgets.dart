@@ -77,7 +77,7 @@ class _AdCarouselState extends State<AdCarousel> {
     super.didChangeDependencies();
     // Decode every slide up front so none is blank as it slides in.
     for (final ad in _ads) {
-      precacheImage(AssetImage(ad.image), context);
+      unawaited(precacheImage(AssetImage(ad.image), context));
     }
   }
 

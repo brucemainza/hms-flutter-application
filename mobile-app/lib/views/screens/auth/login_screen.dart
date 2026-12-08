@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen>
     if (!mounted) return;
     final error = viewModel.errorMessage;
     if (error.isNotEmpty && error != _lastError) {
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       if (!MediaQuery.disableAnimationsOf(context)) shake.forward(from: 0);
     }
     _lastError = error;

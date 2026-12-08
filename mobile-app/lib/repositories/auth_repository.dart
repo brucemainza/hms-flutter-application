@@ -21,7 +21,7 @@ class AuthRepository {
     }
 
     // Demo path: accept any 10-digit phone + non-empty password.
-    await Future.delayed(const Duration(milliseconds: 400));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
     return (success: true, message: '');
   }
 

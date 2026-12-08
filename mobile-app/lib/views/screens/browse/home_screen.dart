@@ -18,8 +18,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     viewModel.addListener(_onViewModelChanged);
-    viewModel.loadHouses();
-    viewModel.loadLocation();
+    unawaited(viewModel.loadHouses());
+    unawaited(viewModel.loadLocation());
     // Coming back from settings (or after a while away): look again.
     _lifecycle = AppLifecycleListener(onResume: viewModel.loadLocation);
   }

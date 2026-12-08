@@ -34,7 +34,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     for (final page in viewModel.pages) {
-      precacheImage(AssetImage(page.image), context);
+      unawaited(precacheImage(AssetImage(page.image), context));
     }
     if (_reduceMotion) {
       entrance.value = 1;
@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void _next() {
     final next = viewModel.nextIndex;
     if (next == null) {
-      _finish(createAccount: true);
+      unawaited(_finish(createAccount: true));
     } else {
       _goTo(next);
     }

@@ -17,7 +17,6 @@ Future<void> settle(WidgetTester tester) async {
 Future<void> unmount(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 12));
-  while (tester.takeException() != null) {}
 }
 
 void main() {

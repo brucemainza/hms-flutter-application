@@ -49,8 +49,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   void _pin(GeoPoint point) {
     FocusScope.of(context).unfocus();
     searchController.clear();
-    HapticFeedback.selectionClick();
-    viewModel.pinAt(point);
+    unawaited(HapticFeedback.selectionClick());
+    unawaited(viewModel.pinAt(point));
   }
 
   @override

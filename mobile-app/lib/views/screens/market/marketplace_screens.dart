@@ -69,7 +69,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
               Icon(Icons.location_on_outlined, size: 16, color: brandPrimary),
               SizedBox(width: 4),
               Text(
-                'Lusaka Â· Around you',
+                'Lusaka · Around you',
                 style: TextStyle(
                   color: _marketMuted,
                   fontWeight: FontWeight.w600,
@@ -336,7 +336,7 @@ class ServiceProfileScreen extends StatelessWidget {
         _primaryButton(
           'Message on WhatsApp',
           Icons.chat_bubble_outline,
-          () => showSnack(context, 'Opening WhatsAppâ€¦'),
+          () => showSnack(context, 'Opening WhatsApp…'),
         ),
         const SizedBox(height: 20),
         const Row(
@@ -380,12 +380,12 @@ class ServiceProfileScreen extends StatelessWidget {
         _catalogSection(context, showAll: false),
         const SizedBox(height: 25),
         const Text(
-          'Letâ€™s get it fixed.',
+          'Let’s get it fixed.',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 7),
         const Text(
-          'Tell Mutale whatâ€™s wrong and ask about a call-out.',
+          'Tell Mutale what’s wrong and ask about a call-out.',
           style: TextStyle(color: _marketMuted),
         ),
         const SizedBox(height: 20),
@@ -445,23 +445,32 @@ class MyServicesScreen extends StatelessWidget {
         _cover(height: 181),
         const SizedBox(height: 40),
         const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Chip(
-              label: Text(
-                'â€¢ Live on marketplace',
-                style: TextStyle(
-                  color: Color(0xFF28764E),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
+            Flexible(
+              child: Chip(
+                label: Text(
+                  '• Live on marketplace',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFF28764E),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                  ),
                 ),
+                backgroundColor: Color(0xFFE8F4EC),
+                side: BorderSide.none,
               ),
-              backgroundColor: Color(0xFFE8F4EC),
-              side: BorderSide.none,
             ),
-            Spacer(),
-            Text(
-              'Your listing',
-              style: TextStyle(color: _marketMuted, fontSize: 12),
+            SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'Your listing',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _marketMuted, fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -480,10 +489,14 @@ class MyServicesScreen extends StatelessWidget {
           style: TextStyle(color: _marketMuted),
         ),
         const SizedBox(height: 13),
-        const Row(
+        // Wraps onto two lines instead of overflowing on narrow screens or
+        // with large text.
+        const Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          runSpacing: 4,
           children: [
-            Text('â˜… 4.6 (73 reviews)'),
-            Spacer(),
+            Text('★ 4.6 (73 reviews)'),
             Text('3 catalog items', style: TextStyle(color: _marketMuted)),
           ],
         ),
@@ -614,7 +627,7 @@ class ManageCatalogScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 5),
                     Text(
-                      'Changes to items and prices appear on your full service profile. Removing an item wonâ€™t remove your service listing.',
+                      'Changes to items and prices appear on your full service profile. Removing an item won’t remove your service listing.',
                       style: TextStyle(color: _marketMuted, height: 1.4),
                     ),
                   ],
@@ -697,7 +710,7 @@ class _CatalogItemScreenState extends State<CatalogItemScreen> {
             maxLines: 4,
             maxLength: 400,
             decoration: _field(
-              'Describe whatâ€™s included and what customers should know before booking.',
+              'Describe what’s included and what customers should know before booking.',
             ),
           ),
           const SizedBox(height: 15),
@@ -713,11 +726,11 @@ class _CatalogItemScreenState extends State<CatalogItemScreen> {
             style: TextStyle(color: _marketMuted, fontSize: 12),
           ),
           const SizedBox(height: 20),
-          _label('Item image Â· Optional'),
+          _label('Item image · Optional'),
           const SizedBox(height: 8),
           _photoPlaceholder(
             'Add an item image',
-            'JPG or PNG Â· Show the item or your work',
+            'JPG or PNG · Show the item or your work',
           ),
           const SizedBox(height: 24),
           _primaryButton(
@@ -741,7 +754,7 @@ class _CatalogItemScreenState extends State<CatalogItemScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'â€œCall-out and diagnosisâ€ will be removed from your catalog. Your other items and service profile will stay.',
+              '“Call-out and diagnosis” will be removed from your catalog. Your other items and service profile will stay.',
               style: TextStyle(color: _marketMuted),
             ),
             const SizedBox(height: 12),
@@ -871,6 +884,8 @@ class _ServiceFormState extends State<_ServiceForm> {
           const SizedBox(height: 17),
           _label('Category'),
           DropdownButtonFormField<String>(
+            // Long category names are cut short instead of overflowing.
+            isExpanded: true,
             initialValue: edit ? 'Fridge & Stove Repair' : null,
             decoration: _field('Choose your service category'),
             items: const [
@@ -1144,7 +1159,7 @@ class _RateServiceScreenState extends State<RateServiceScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '${viewModel.rating} of 5 Â· ${viewModel.ratingSummary}',
+                  '${viewModel.rating} of 5 · ${viewModel.ratingSummary}',
                   style: const TextStyle(
                     color: brandPrimary,
                     fontWeight: FontWeight.w800,
@@ -1160,7 +1175,7 @@ class _RateServiceScreenState extends State<RateServiceScreen> {
           ),
         ),
         const SizedBox(height: 28),
-        _label('Written review Â· Optional'),
+        _label('Written review · Optional'),
         TextField(
           controller: review,
           maxLines: 5,
@@ -1188,7 +1203,7 @@ class _RateServiceScreenState extends State<RateServiceScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Only rate a service youâ€™ve used. You canâ€™t review your own listing. Your rating and written review will be public on the service profile.',
+                      'Only rate a service you’ve used. You can’t review your own listing. Your rating and written review will be public on the service profile.',
                       style: TextStyle(color: _marketMuted, height: 1.4),
                     ),
                   ],
@@ -1270,7 +1285,7 @@ class ReviewSubmittedScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'â˜…â˜…â˜…â˜…â˜†   4 of 5',
+                    '★★★★☆   4 of 5',
                     style: TextStyle(
                       color: brandPrimary,
                       fontWeight: FontWeight.w800,
@@ -1422,7 +1437,7 @@ Widget _cover({required double height, bool compact = false}) => Container(
           left: 20,
           bottom: 8,
           child: Text(
-            'MATERO Â· LUSAKA',
+            'MATERO · LUSAKA',
             style: TextStyle(
               color: brandPrimary,
               fontWeight: FontWeight.w900,
@@ -1886,7 +1901,7 @@ Widget _reviewsList(BuildContext context) => Column(
       ],
     ),
     const Text(
-      'Illustrative review entries Â· Source rating: 4.6 (73 reviews)',
+      'Illustrative review entries · Source rating: 4.6 (73 reviews)',
       style: TextStyle(color: _marketMuted, fontSize: 10),
     ),
     const SizedBox(height: 10),
@@ -1934,7 +1949,7 @@ Widget _reviewsList(BuildContext context) => Column(
             ),
             const SizedBox(height: 8),
             Text(
-              'â˜…' * x.$3 + 'â˜†' * (5 - x.$3),
+              '★' * x.$3 + '☆' * (5 - x.$3),
               style: const TextStyle(color: brandPrimary, fontSize: 19),
             ),
             const SizedBox(height: 7),

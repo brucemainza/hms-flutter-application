@@ -62,22 +62,11 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await settle(tester);
 }
 
-/// Unmounts the app and lets any pending timers finish.
-Future<void> finish(WidgetTester tester, {bool allowOverflow = false}) async {
+/// Unmounts the app and lets any pending timers finish. Any exception
+/// raised along the way fails the test.
+Future<void> finish(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 12));
-  // Photos cannot load in tests; ignore only those failures.
-  Object? error;
-  while ((error = tester.takeException()) != null) {
-    final text = '$error';
-    expect(
-      text.contains('HTTP request failed') ||
-          text.startsWith('Multiple') ||
-          (allowOverflow && text.contains('overflowed')),
-      isTrue,
-      reason: text,
-    );
-  }
 }
 
 Future<void> fill(WidgetTester tester, String label, String value) async {
@@ -354,12 +343,7 @@ void main() {
     ];
     for (final route in routes) {
       await start(tester, route);
-      // The older Market form is tighter than the wide test font allows.
-      await finish(
-        tester,
-        allowOverflow:
-            route == Routes.postService || route == Routes.editService,
-      );
+      await finish(tester);
     }
   });
 }

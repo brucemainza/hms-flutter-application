@@ -30,7 +30,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
   Future<void> _post() async {
     final listing = await Navigator.of(context).push<Vendor>(
-      MaterialPageRoute(builder: (_) => const _PostServiceScreen()),
+      MaterialPageRoute<Vendor>(builder: (_) => const _PostServiceScreen()),
     );
     if (!mounted || listing == null) return;
     _search.clear();
@@ -102,7 +102,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 scrollDirection: Axis.horizontal,
                 itemCount: viewModel.categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final cat = viewModel.categories[i];
                   return _FilterButton(
@@ -146,12 +146,12 @@ class _MarketScreenState extends State<MarketScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               sliver: SliverList.separated(
                 itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 14),
+                separatorBuilder: (_, _) => const SizedBox(height: 14),
                 itemBuilder: (_, i) => _VendorCard(
                   vendor: list[i],
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    MaterialPageRoute<void>(
                       builder: (_) => _VendorScreen(vendor: list[i]),
                     ),
                   ),
@@ -381,7 +381,7 @@ class _VendorCard extends StatelessWidget {
                       ),
                       if (vendor.rating > 0)
                         Text(
-                          'â˜… ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews})',
+                          '★ ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews})',
                         ),
                       Text('âŒ– ${vendor.location}'),
                     ],
@@ -412,12 +412,13 @@ class _VendorImage extends StatelessWidget {
   final double height;
   @override
   Widget build(BuildContext context) {
-    if (vendor.cover != null)
+    if (vendor.cover != null) {
       return _FileImage(
         file: vendor.cover!,
         height: height,
         width: double.infinity,
       );
+    }
     return Container(
       height: height,
       padding: const EdgeInsets.all(16),
@@ -565,7 +566,7 @@ class _VendorMediaCarouselState extends State<_VendorMediaCarousel> {
   }
 }
 
-class _FileImage extends StatelessWidget {
+class _FileImage extends StatefulWidget {
   const _FileImage({
     required this.file,
     this.width,
@@ -575,17 +576,40 @@ class _FileImage extends StatelessWidget {
   final XFile file;
   final double? width, height;
   final BoxFit fit;
+
+  @override
+  State<_FileImage> createState() => _FileImageState();
+}
+
+class _FileImageState extends State<_FileImage> {
+  // Read the file once, not on every rebuild.
+  late Future<Uint8List> _bytes = widget.file.readAsBytes();
+
+  @override
+  void didUpdateWidget(_FileImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.file.path != widget.file.path) {
+      _bytes = widget.file.readAsBytes();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
-    future: file.readAsBytes(),
+    future: _bytes,
     builder: (_, s) {
-      if (!s.hasData)
+      if (!s.hasData) {
         return SizedBox(
-          width: width,
-          height: height,
+          width: widget.width,
+          height: widget.height,
           child: const ColoredBox(color: lightGray),
         );
-      return Image.memory(s.data!, width: width, height: height, fit: fit);
+      }
+      return Image.memory(
+        s.data!,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+      );
     },
   );
 }
@@ -594,7 +618,7 @@ class _VendorScreen extends StatelessWidget {
   const _VendorScreen({required this.vendor});
   final Vendor vendor;
   void _copy(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: vendor.phone));
+    unawaited(Clipboard.setData(ClipboardData(text: vendor.phone)));
     showSnack(context, 'Phone number copied: ${vendor.phone}');
   }
 
@@ -665,7 +689,7 @@ class _VendorScreen extends StatelessWidget {
                     ),
                     if (vendor.rating > 0)
                       Text(
-                        'â˜… ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews} reviews)',
+                        '★ ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews} reviews)',
                       ),
                     Text('âŒ– ${vendor.location}'),
                   ],
@@ -799,7 +823,7 @@ class _Catalog extends StatelessWidget {
         Expanded(
           child: InkWell(
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) => _ImageViewer(item: item, color: color),
               ),
             ),
@@ -1018,7 +1042,7 @@ class _PostServiceScreenState extends State<_PostServiceScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: viewModel.category,
+            initialValue: viewModel.category,
             decoration: _input('Category'),
             items: viewModel.categories
                 .where((c) => c != 'All')

@@ -15,35 +15,37 @@ class ListingActionBar extends StatelessWidget {
   }
 
   void _showContactOptions(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Colors.white,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                house.contactName,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Text(house.contactPhone),
-            ),
-            for (final (method, icon, label) in const [
-              (ContactMethod.call, Icons.call_outlined, 'Call'),
-              (ContactMethod.whatsApp, Icons.chat_outlined, 'WhatsApp'),
-              (ContactMethod.sms, Icons.sms_outlined, 'Send SMS'),
-            ])
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: Colors.white,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: Icon(icon, color: brandPrimary),
-                title: Text(label),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _contact(context, method);
-                },
+                title: Text(
+                  house.contactName,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(house.contactPhone),
               ),
-          ],
+              for (final (method, icon, label) in const [
+                (ContactMethod.call, Icons.call_outlined, 'Call'),
+                (ContactMethod.whatsApp, Icons.chat_outlined, 'WhatsApp'),
+                (ContactMethod.sms, Icons.sms_outlined, 'Send SMS'),
+              ])
+                ListTile(
+                  leading: Icon(icon, color: brandPrimary),
+                  title: Text(label),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    unawaited(_contact(context, method));
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

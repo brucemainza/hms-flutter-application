@@ -27,8 +27,6 @@ Future<void> openOn(WidgetTester tester, String route) async {
 Future<void> close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 12));
-  // Listing photos cannot load in tests.
-  while (tester.takeException() != null) {}
 }
 
 void main() {
