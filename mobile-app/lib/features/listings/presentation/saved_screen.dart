@@ -5,6 +5,7 @@ import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/presentation/saved_viewmodel.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:hms/shared/widgets/listing_image.dart';
+import 'package:provider/provider.dart';
 
 class SavedScreen extends StatefulWidget {
   const SavedScreen({super.key});
@@ -14,7 +15,7 @@ class SavedScreen extends StatefulWidget {
 }
 
 class _SavedScreenState extends State<SavedScreen> {
-  final viewModel = SavedViewModel();
+  late final viewModel = SavedViewModel(listings: context.read());
 
   @override
   void initState() {

@@ -5,16 +5,19 @@ import 'package:hms/features/auth/presentation/widgets/login_widgets.dart';
 import 'package:hms/features/onboarding/data/onboarding_data.dart';
 import 'package:hms/features/onboarding/presentation/onboarding_viewmodel.dart';
 import 'package:hms/features/onboarding/presentation/widgets/splash_widgets.dart';
+import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     this.minDisplayDuration = const Duration(milliseconds: 2200),
-    this.startup = const StartupViewModel(),
+    this.startup,
   });
 
   final Duration minDisplayDuration;
-  final StartupViewModel startup;
+
+  /// Decides where to go next. Built from the app's dependencies if null.
+  final StartupViewModel? startup;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -60,7 +63,8 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Look up the next screen while the branding shows for its minimum time.
     final (route, _) = await (
-      widget.startup.startupRoute(),
+      (widget.startup ?? StartupViewModel(onboarding: context.read()))
+          .startupRoute(),
       Future<void>.delayed(widget.minDisplayDuration),
     ).wait;
 

@@ -7,7 +7,7 @@ import 'package:hms/features/onboarding/domain/onboarding_page.dart';
 
 /// Which introduction page is showing, and finishing the introduction.
 class OnboardingViewModel extends BaseViewModel {
-  OnboardingViewModel({this.repository = const OnboardingRepository()});
+  OnboardingViewModel({required this.repository});
 
   final OnboardingRepository repository;
   int _index = 0;
@@ -34,7 +34,7 @@ class OnboardingViewModel extends BaseViewModel {
 
 /// Decides where the app goes once the splash screen has shown.
 class StartupViewModel {
-  const StartupViewModel({this.onboarding = const OnboardingRepository()});
+  const StartupViewModel({required this.onboarding});
 
   final OnboardingRepository onboarding;
 

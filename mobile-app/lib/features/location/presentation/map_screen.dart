@@ -10,6 +10,7 @@ import 'package:hms/features/location/presentation/place_search.dart';
 import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:hms/shared/widgets/listing_image.dart';
+import 'package:provider/provider.dart';
 
 /// Every placed listing on an OpenStreetMap map, with place search.
 class MapScreen extends StatefulWidget {
@@ -26,7 +27,13 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  late final viewModel = widget.viewModel ?? MapViewModel(focus: widget.focus);
+  late final viewModel =
+      widget.viewModel ??
+      MapViewModel(
+        listings: context.read(),
+        locations: context.read(),
+        focus: widget.focus,
+      );
   final searchController = TextEditingController();
   final mapController = HmsMapController();
 

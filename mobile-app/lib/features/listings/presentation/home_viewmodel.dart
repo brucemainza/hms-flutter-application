@@ -1,7 +1,9 @@
+import 'package:hms/core/errors/result.dart';
+import 'package:hms/features/listings/domain/listing_query.dart';
+import 'package:hms/features/listings/domain/listing_repository.dart';
 import 'dart:async';
 
 import 'package:hms/core/presentation/base_viewmodel.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/domain/listing_filters.dart';
 import 'package:hms/features/listings/domain/listing_type.dart';
@@ -15,11 +17,9 @@ final _log = Logger('HomeViewModel');
 enum HeaderLocationStatus { locating, found, off }
 
 class HomeViewModel extends BaseViewModel {
-  HomeViewModel({HouseRepository? repository, LocationRepository? locations})
-    : _repository = repository ?? const HouseRepository(),
-      _locations = locations ?? LocationRepository() {
-    _repository.changes.addListener(_onListingsChanged);
-    final known = LocationRepository.lastKnownArea;
+  HomeViewModel({required this._listings, required this._locations}) {
+    _listings.changes.addListener(_onListingsChanged);
+    final known = _locations.lastKnownArea;
     if (known != null) {
       _area = known;
       _locationStatus = HeaderLocationStatus.found;
@@ -29,7 +29,7 @@ class HomeViewModel extends BaseViewModel {
   static const locatingLabel = 'Locating…';
   static const offLabel = 'Location off';
 
-  final HouseRepository _repository;
+  final ListingRepository _listings;
   final LocationRepository _locations;
   CurrentArea? _area;
   HeaderLocationStatus _locationStatus = HeaderLocationStatus.locating;
@@ -100,7 +100,7 @@ class HomeViewModel extends BaseViewModel {
 
   @override
   void dispose() {
-    _repository.changes.removeListener(_onListingsChanged);
+    _listings.changes.removeListener(_onListingsChanged);
     super.dispose();
   }
 
@@ -109,15 +109,16 @@ class HomeViewModel extends BaseViewModel {
     _error = null;
     notify();
 
-    try {
-      _allHouses = await _repository.fetchHouses();
-      _applyFilters();
-    } on Object catch (e) {
-      _error = 'Failed to load properties: $e';
-    } finally {
-      _loading = false;
-      notify();
+    switch (await _listings.fetchAll()) {
+      case Ok(:final value):
+        _allHouses = value;
+        _applyFilters();
+      case Err(:final failure):
+        _log.warning('Loading listings failed', failure);
+        _error = failure.message;
     }
+    _loading = false;
+    notify();
   }
 
   /// Shows only one kind of listing, or everything when [type] is null.
@@ -147,15 +148,15 @@ class HomeViewModel extends BaseViewModel {
   }
 
   void _onListingsChanged() {
-    _allHouses = _repository.allHouses;
+    _allHouses = _listings.all;
     _applyFilters();
   }
 
   void _applyFilters() {
-    _filteredHouses = _repository.filterHouses(
+    _filteredHouses = ListingQuery.filter(
       _allHouses,
       type: _selectedType,
-      filters: _activeFilters,
+      tags: _activeFilters,
       areas: _activeAreas,
     );
     notify();

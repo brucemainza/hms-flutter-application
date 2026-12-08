@@ -1,23 +1,22 @@
+import 'package:hms/features/listings/domain/listing_repository.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/house.dart';
 
 class MyListingsViewModel extends BaseViewModel {
-  MyListingsViewModel({HouseRepository? repository})
-    : _repository = repository ?? const HouseRepository() {
-    _repository.changes.addListener(notify);
+  MyListingsViewModel({required this._listings}) {
+    _listings.changes.addListener(notify);
   }
 
-  final HouseRepository _repository;
+  final ListingRepository _listings;
 
   List<House> get listings =>
-      _repository.allHouses.where((house) => house.isMine).toList();
+      _listings.all.where((house) => house.isMine).toList();
 
-  void remove(House listing) => _repository.removeListing(listing);
+  Future<void> remove(House listing) => _listings.remove(listing);
 
   @override
   void dispose() {
-    _repository.changes.removeListener(notify);
+    _listings.changes.removeListener(notify);
     super.dispose();
   }
 }

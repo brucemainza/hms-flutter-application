@@ -13,7 +13,7 @@ class RoomListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = const CatalogViewModel().roomsFor(house);
+    final rooms = CatalogViewModel.of(context).roomsFor(house);
     return Scaffold(
       appBar: HmsAppBar(title: house.name),
       body: ListView.separated(

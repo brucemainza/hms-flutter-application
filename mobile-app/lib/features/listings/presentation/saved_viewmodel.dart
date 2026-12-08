@@ -1,20 +1,21 @@
+import 'package:hms/features/listings/data/mock_data.dart';
+import 'package:hms/features/listings/domain/listing_repository.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/house.dart';
 
 class SavedViewModel extends BaseViewModel {
-  SavedViewModel({HouseRepository? repository})
-    : _repository = repository ?? const HouseRepository();
+  SavedViewModel({required this._listings});
 
-  final HouseRepository _repository;
+  final ListingRepository _listings;
 
+  // Bug B10: saved homes are seeded from the first two sample listings,
+  // matched by name, and never stored. Fixed when listings get ids.
   late final Set<String> _savedNames = {
-    for (final house in _repository.sampleHouses.take(2)) house.name,
+    for (final house in sampleListings.take(2)) house.name,
   };
 
-  List<House> get savedHouses => _repository.allHouses
-      .where((house) => _savedNames.contains(house.name))
-      .toList();
+  List<House> get savedHouses =>
+      _listings.all.where((house) => _savedNames.contains(house.name)).toList();
 
   void remove(House house) {
     _savedNames.remove(house.name);

@@ -1,11 +1,8 @@
 import 'dart:async';
 
-import 'package:hms/core/network/hms_api.dart';
-
 /// Repository responsible for authentication operations.
 ///
-/// Currently backed by mock local validation and the [HmsApi] for real
-/// authentication once the backend is wired up.
+/// Currently validates locally and accepts any well-formed login (bug B4).
 class AuthRepository {
   const AuthRepository();
 

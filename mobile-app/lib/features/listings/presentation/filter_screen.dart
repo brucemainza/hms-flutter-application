@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hms/core/app_constants.dart';
 import 'package:hms/features/listings/domain/listing_filters.dart';
 import 'package:hms/features/listings/presentation/filter_viewmodel.dart';
+import 'package:provider/provider.dart';
 
 class FilterScreen extends StatefulWidget {
   const FilterScreen({super.key, this.initial = const ListingFilters()});
@@ -13,7 +14,10 @@ class FilterScreen extends StatefulWidget {
 }
 
 class _FilterScreenState extends State<FilterScreen> {
-  late final viewModel = FilterViewModel(initial: widget.initial);
+  late final viewModel = FilterViewModel(
+    initial: widget.initial,
+    listings: context.read(),
+  );
   final areaSearch = TextEditingController();
 
   @override

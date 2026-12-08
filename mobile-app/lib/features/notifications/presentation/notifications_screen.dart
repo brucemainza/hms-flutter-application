@@ -3,6 +3,7 @@ import 'package:hms/core/app_constants.dart';
 import 'package:hms/features/notifications/domain/app_notification.dart';
 import 'package:hms/features/notifications/presentation/notifications_viewmodel.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
+import 'package:provider/provider.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -12,7 +13,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final viewModel = const NotificationsViewModel();
+  late final viewModel = NotificationsViewModel(repository: context.read());
 
   @override
   Widget build(BuildContext context) {

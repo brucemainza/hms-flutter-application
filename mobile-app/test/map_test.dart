@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
 import 'package:hms/app/routes.dart';
 import 'package:hms/core/app_constants.dart';
-import 'package:hms/features/listings/data/listing_store.dart';
 import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/location/data/geo/geocoder.dart';
 import 'package:hms/features/location/data/geo/geocoder_decorators.dart';
@@ -24,6 +23,8 @@ import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
 import 'package:hms/features/location/presentation/widgets/osm_map_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:hms/features/listings/data/in_memory_listing_repository.dart';
+import 'helpers/test_dependencies.dart';
 
 const woodlands = PickedLocation(
   latitude: -15.43,
@@ -82,6 +83,10 @@ http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
+  late InMemoryListingRepository listings;
+  setUp(() => listings = InMemoryListingRepository(latency: Duration.zero));
+  tearDown(() => listings.dispose());
+
   group('NominatimGeocoder', () {
     test('searches Zambia and adapts results to the app model', () async {
       late Uri asked;
@@ -315,7 +320,10 @@ void main() {
           'Woodlands': [nairobi, woodlands],
         },
       );
-      final repository = LocationRepository(geocoder: inner);
+      final repository = LocationRepository(
+        locator: const NoDeviceLocation(),
+        geocoder: inner,
+      );
 
       expect(await repository.search('  '), isEmpty);
       expect(inner.searches, isEmpty);
@@ -328,7 +336,10 @@ void main() {
     test('a failed search is unavailable, not "not found"', () async {
       final inner = ScriptedGeocoder(error: const GeocoderException('down'));
       final viewModel = LocationPickerViewModel(
-        locations: LocationRepository(geocoder: inner),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: inner,
+        ),
       );
 
       await viewModel.search('Woodlands');
@@ -341,7 +352,10 @@ void main() {
     test('a pin keeps its generic label if naming it fails', () async {
       final inner = ScriptedGeocoder(error: const GeocoderException('down'));
       final viewModel = LocationPickerViewModel(
-        locations: LocationRepository(geocoder: inner),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: inner,
+        ),
       );
 
       await viewModel.pinAt(const GeoPoint(-15.5, 28.4));
@@ -358,7 +372,10 @@ void main() {
         },
       )..gate = Completer<void>();
       final viewModel = LocationPickerViewModel(
-        locations: LocationRepository(geocoder: inner),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: inner,
+        ),
       );
 
       final stale = viewModel.search('Woodlands');
@@ -374,11 +391,17 @@ void main() {
 
     test('opens on the initial location, or on the region', () {
       final fresh = LocationPickerViewModel(
-        locations: LocationRepository(geocoder: ScriptedGeocoder()),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: ScriptedGeocoder(),
+        ),
       );
       final editing = LocationPickerViewModel(
         initial: woodlands,
-        locations: LocationRepository(geocoder: ScriptedGeocoder()),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: ScriptedGeocoder(),
+        ),
       );
 
       expect(fresh.initialCenter, hmsRegion.center);
@@ -393,14 +416,16 @@ void main() {
   group('MapViewModel', () {
     MapViewModel build({House? focus, ScriptedGeocoder? geocoder}) =>
         MapViewModel(
+          listings: listings,
           focus: focus,
           locations: LocationRepository(
+            locator: const NoDeviceLocation(),
             geocoder: geocoder ?? ScriptedGeocoder(),
           ),
         );
 
     test('shows only placed listings and centres on the focus', () {
-      final house = listingStore.all.first;
+      final house = listings.all.first;
       final viewModel = build(focus: house);
 
       expect(
@@ -516,9 +541,13 @@ void main() {
       tester,
     ) async {
       phone(tester);
-      final house = listingStore.all.firstWhere((h) => h.hasCoordinates);
+      final house = listings.all.firstWhere((h) => h.hasCoordinates);
       final viewModel = MapViewModel(
-        locations: LocationRepository(geocoder: ScriptedGeocoder()),
+        listings: listings,
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: ScriptedGeocoder(),
+        ),
       );
       String? opened;
       await tester.pumpWidget(
@@ -548,7 +577,9 @@ void main() {
     testWidgets('searching moves to the place and marks it', (tester) async {
       phone(tester);
       final viewModel = MapViewModel(
+        listings: listings,
         locations: LocationRepository(
+          locator: const NoDeviceLocation(),
           geocoder: ScriptedGeocoder(
             places: {
               'Woodlands': [woodlands],
@@ -583,7 +614,10 @@ void main() {
       phone(tester);
       final geocoder = ScriptedGeocoder();
       final viewModel = LocationPickerViewModel(
-        locations: LocationRepository(geocoder: geocoder),
+        locations: LocationRepository(
+          locator: const NoDeviceLocation(),
+          geocoder: geocoder,
+        ),
       );
       await tester.pumpWidget(
         MaterialApp(home: LocationPickerScreen(viewModel: viewModel)),

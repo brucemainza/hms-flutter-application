@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:hms/features/location/data/geo/geocoder_decorators.dart';
-import 'package:hms/features/location/data/geo/nominatim_geocoder.dart';
 import 'package:hms/features/location/domain/geo.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
 
@@ -9,8 +7,8 @@ import 'package:hms/features/location/domain/picked_location.dart';
 ///
 /// Everything above the service layer depends on this interface, never on a
 /// provider, so the provider can be swapped or faked in tests without changing
-/// its callers. The app uses OpenStreetMap's free Nominatim service through
-/// [openStreetMapGeocoder].
+/// its callers. The app uses OpenStreetMap's free Nominatim service, built
+/// once in `AppDependencies` so its cache and rate limit cover every screen.
 abstract interface class Geocoder {
   /// Places matching [query], best match first. Empty when nothing matches.
   ///
@@ -41,12 +39,3 @@ class GeocoderException implements Exception {
       ? 'GeocoderException: $message'
       : 'GeocoderException: $message ($cause)';
 }
-
-/// The geocoder the whole app shares, created on first use.
-///
-/// There is one instance so that the cache and Nominatim's limit of one
-/// request a second apply to every screen together. The cache sits outside
-/// the throttle so a cached answer never waits for a turn.
-final Geocoder openStreetMapGeocoder = CachingGeocoder(
-  ThrottledGeocoder(NominatimGeocoder()),
-);

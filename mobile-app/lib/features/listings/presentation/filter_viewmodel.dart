@@ -1,15 +1,16 @@
+import 'package:hms/features/listings/domain/listing_query.dart';
+import 'package:hms/features/listings/domain/listing_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/listing_filters.dart';
 
 class FilterViewModel extends BaseViewModel {
   FilterViewModel({
     ListingFilters initial = const ListingFilters(),
-    HouseRepository repository = const HouseRepository(),
+    required ListingRepository listings,
   }) : _selected = {...initial.tags},
        _areas = {...initial.areas},
-       _allAreas = repository.areas;
+       _allAreas = ListingQuery.areasOf(listings.all);
 
   static const defaultPriceRange = RangeValues(800, 2000);
   static const defaultDistance = 3.0;

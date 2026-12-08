@@ -9,6 +9,7 @@ import 'package:hms/features/location/presentation/location_picker_viewmodel.dar
 import 'package:hms/features/location/presentation/place_search.dart';
 import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
+import 'package:provider/provider.dart';
 
 /// Full screen map where a listing's position is searched for or pinned.
 /// Pops with the chosen [PickedLocation].
@@ -26,7 +27,11 @@ class LocationPickerScreen extends StatefulWidget {
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
   late final viewModel =
-      widget.viewModel ?? LocationPickerViewModel(initial: widget.initial);
+      widget.viewModel ??
+      LocationPickerViewModel(
+        locations: context.read(),
+        initial: widget.initial,
+      );
   final searchController = TextEditingController();
   final mapController = HmsMapController();
 

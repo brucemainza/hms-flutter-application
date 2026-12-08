@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hms/core/app_constants.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
-import 'package:hms/features/listings/data/listing_store.dart';
 import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/presentation/filter_viewmodel.dart';
 import 'package:hms/features/listings/presentation/home_screen.dart';
 import 'package:hms/features/listings/presentation/home_viewmodel.dart';
 import 'package:hms/features/listings/presentation/widgets/home_widgets.dart';
-import 'package:hms/features/location/data/device_location.dart';
-import 'package:hms/features/location/data/location_repository.dart';
-import 'package:hms/features/location/domain/geo.dart';
 import 'package:hms/shared/widgets/common_widgets.dart';
+import 'package:hms/app/dependencies.dart';
+import 'package:hms/features/listings/domain/listing_query.dart';
+import 'helpers/test_dependencies.dart';
 
 void phone(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
@@ -31,7 +29,9 @@ Future<void> unmount(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(listingStore.clear);
+  late AppDependencies deps;
+  setUp(() => deps = testDependencies());
+  tearDown(() => deps.dispose());
 
   group('carousel', () {
     testWidgets('visits every slide, then carries on forward', (tester) async {
@@ -98,18 +98,16 @@ void main() {
   });
 
   group('location filter', () {
-    const repository = HouseRepository();
-
     test('areas come from the listings, sorted, without repeats', () {
-      final areas = repository.areas;
+      final areas = ListingQuery.areasOf(deps.listings.all);
       expect(areas, containsAll(['Kalingalinga', 'Woodlands', 'Kabulonga']));
       expect(areas, orderedEquals([...areas]..sort()));
       expect(areas.toSet(), hasLength(areas.length));
     });
 
-    test('a listing placed from the map counts under its first area', () {
-      final house = listingStore.all.first;
-      listingStore.add(
+    test('a listing placed from the map counts under its first area', () async {
+      final house = deps.listings.all.first;
+      await deps.listings.publish(
         House(
           name: 'Pinned flat',
           location: 'Chelstone, Lusaka, Lusaka Province',
@@ -122,28 +120,28 @@ void main() {
           type: house.type,
         ),
       );
-      expect(repository.areas, contains('Chelstone'));
-      final found = repository.filterHouses(
-        listingStore.all,
+      expect(ListingQuery.areasOf(deps.listings.all), contains('Chelstone'));
+      final found = ListingQuery.filter(
+        deps.listings.all,
         areas: {'chelstone'},
       );
       expect(found.map((h) => h.name), ['Pinned flat']);
     });
 
     test('filtering by areas keeps only listings there', () {
-      final found = repository.filterHouses(
-        listingStore.all,
+      final found = ListingQuery.filter(
+        deps.listings.all,
         areas: {'Woodlands', 'Libala'},
       );
       expect(found, isNotEmpty);
       expect(
-        found.map(HouseRepository.areaOf),
+        found.map(ListingQuery.areaOf),
         everyElement(isIn(['Woodlands', 'Libala'])),
       );
     });
 
     test('the sheet searches areas and keeps chosen ones first', () {
-      final viewModel = FilterViewModel();
+      final viewModel = FilterViewModel(listings: deps.listings);
       expect(viewModel.areaSummary, 'Any area');
 
       viewModel.toggleArea('Woodlands');
@@ -166,10 +164,14 @@ void main() {
     testWidgets('choosing an area on the sheet filters Home', (tester) async {
       phone(tester);
       final viewModel = HomeViewModel(
-        locations: LocationRepository(locator: const _NoLocation()),
+        listings: deps.listings,
+        locations: deps.locations,
       );
       await tester.pumpWidget(
-        MaterialApp(home: HomeScreen(viewModel: viewModel)),
+        withDependencies(
+          deps,
+          MaterialApp(home: HomeScreen(viewModel: viewModel)),
+        ),
       );
       await settle(tester);
       final everything = viewModel.houses.length;
@@ -188,7 +190,7 @@ void main() {
       expect(viewModel.houses, isNotEmpty);
       expect(viewModel.houses.length, lessThan(everything));
       expect(
-        viewModel.houses.map(HouseRepository.areaOf),
+        viewModel.houses.map(ListingQuery.areaOf),
         everyElement('Woodlands'),
       );
       // The chosen area shows as a removable pill.
@@ -202,15 +204,4 @@ void main() {
       await unmount(tester);
     });
   });
-}
-
-class _NoLocation implements DeviceLocator {
-  const _NoLocation();
-
-  @override
-  Future<GeoPoint> currentPosition() async =>
-      throw const DeviceLocationException(DeviceLocationProblem.unavailable);
-
-  @override
-  Future<bool> openSettingsFor(DeviceLocationProblem problem) async => false;
 }

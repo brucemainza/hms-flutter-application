@@ -12,6 +12,8 @@ import 'package:hms/features/booking/presentation/booking_viewmodel.dart';
 import 'package:hms/features/booking/presentation/widgets/payment_widgets.dart';
 import 'package:hms/features/listings/domain/room.dart';
 import 'package:hms/shared/widgets/shimmer_widgets.dart';
+import 'package:provider/provider.dart';
+import 'package:hms/features/booking/domain/payment_options.dart';
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key, required this.room, this.devMode = false});
@@ -24,7 +26,10 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  final viewModel = BookingViewModel();
+  late final viewModel = BookingViewModel(
+    payments: context.read(),
+    clock: context.read(),
+  );
   final phoneController = TextEditingController();
   final cardNumberController = TextEditingController();
   final cardExpiryController = TextEditingController();
@@ -581,16 +586,16 @@ class _PaymentStep extends StatelessWidget {
   final Room room;
   final DateTime moveInDate;
   final int total;
-  final String paymentMethod;
-  final String operator;
+  final PaymentMethod paymentMethod;
+  final MobileMoneyOperator operator;
   final bool processing;
   final PaymentSession? session;
   final TextEditingController phoneController;
   final TextEditingController cardNumberController;
   final TextEditingController cardExpiryController;
   final TextEditingController cardCvcController;
-  final ValueChanged<String> onMethodChanged;
-  final ValueChanged<String> onOperatorChanged;
+  final ValueChanged<PaymentMethod> onMethodChanged;
+  final ValueChanged<MobileMoneyOperator> onOperatorChanged;
   final VoidCallback onPay;
   final VoidCallback onRetry;
 
@@ -645,49 +650,41 @@ class _PaymentStep extends StatelessWidget {
             Expanded(
               child: _MethodButton(
                 label: 'Mobile',
-                selected: paymentMethod == 'mobile',
-                onTap: () => onMethodChanged('mobile'),
+                selected: paymentMethod == PaymentMethod.mobileMoney,
+                onTap: () => onMethodChanged(PaymentMethod.mobileMoney),
               ),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: _MethodButton(
                 label: 'Card',
-                selected: paymentMethod == 'card',
-                onTap: () => onMethodChanged('card'),
+                selected: paymentMethod == PaymentMethod.card,
+                onTap: () => onMethodChanged(PaymentMethod.card),
               ),
             ),
           ],
         ),
         const SizedBox(height: 18),
-        if (paymentMethod == 'mobile') ...[
+        if (paymentMethod == PaymentMethod.mobileMoney) ...[
           InputDecorator(
             decoration: const InputDecoration(
               labelText: 'Mobile Money Operator',
               prefixIcon: Icon(Icons.account_balance_wallet_outlined),
             ),
             child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
+              child: DropdownButton<MobileMoneyOperator>(
                 value: operator,
                 isExpanded: true,
                 icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'airtel',
-                    child: Text('Airtel Money'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'mtn',
-                    child: Text('MTN Mobile Money'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'zamtel',
-                    child: Text('Zamtel Money'),
-                  ),
+                items: [
+                  for (final option in MobileMoneyOperator.values)
+                    DropdownMenuItem(value: option, child: Text(option.label)),
                 ],
                 onChanged: processing
                     ? null
-                    : (value) => onOperatorChanged(value ?? 'airtel'),
+                    : (value) {
+                        if (value != null) onOperatorChanged(value);
+                      },
               ),
             ),
           ),
@@ -771,7 +768,7 @@ class _PaymentStep extends StatelessWidget {
             ),
           ),
         ),
-        if (session != null && session!.status != 'successful') ...[
+        if (session != null && session!.status != PaymentStatus.successful) ...[
           const SizedBox(height: 10),
           Center(
             child: TextButton(

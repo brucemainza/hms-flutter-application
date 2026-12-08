@@ -8,6 +8,8 @@ import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:hms/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:hms/features/onboarding/presentation/onboarding_viewmodel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hms/app/dependencies.dart';
+import 'helpers/test_dependencies.dart';
 
 /// A [KeyValueStore] in memory that can be told to fail.
 class MemoryStore implements KeyValueStore {
@@ -27,6 +29,8 @@ class MemoryStore implements KeyValueStore {
   }
 }
 
+late AppDependencies deps;
+
 void phone(WidgetTester tester, [Size size = const Size(412, 915)]) {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -42,7 +46,10 @@ Future<void> settle(WidgetTester tester) async {
 /// Launches the whole app from the splash screen.
 Future<void> launch(WidgetTester tester) async {
   await tester.pumpWidget(
-    const HmsApp(splashMinDisplay: Duration(milliseconds: 50)),
+    HmsApp(
+      dependencies: deps,
+      splashMinDisplay: const Duration(milliseconds: 50),
+    ),
   );
   await settle(tester);
 }
@@ -53,7 +60,11 @@ Future<bool?> savedCompletion() async => (await SharedPreferences.getInstance())
 Finder button(String text) => find.widgetWithText(ElevatedButton, text);
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    deps = testDependencies();
+    addTearDown(deps.dispose);
+    SharedPreferences.setMockInitialValues({});
+  });
 
   group('first launch', () {
     testWidgets('pages through to the end, then signs in', (tester) async {
@@ -143,7 +154,9 @@ void main() {
     testWidgets('every page fits a ${size.width.toInt()}x'
         '${size.height.toInt()} screen', (tester) async {
       phone(tester, size);
-      await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+      await tester.pumpWidget(
+        withDependencies(deps, const MaterialApp(home: OnboardingScreen())),
+      );
       await settle(tester);
       for (var i = 0; i < onboardingPages.length; i++) {
         // An overflow anywhere on the page would be reported here.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hms/app/dependencies.dart';
 import 'package:hms/app/hms_app.dart';
 import 'package:hms/core/config/app_config.dart';
 import 'package:hms/core/logging/logging.dart';
@@ -14,5 +15,5 @@ void main() {
   final config = AppConfig.fromEnvironment()..validate();
   Logger('main').info('Starting with $config');
 
-  runApp(const HmsApp());
+  runApp(HmsApp(dependencies: AppDependencies.create(config: config)));
 }

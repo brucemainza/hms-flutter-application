@@ -7,6 +7,7 @@ import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/presentation/my_listings_viewmodel.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:hms/shared/widgets/listing_image.dart';
+import 'package:provider/provider.dart';
 
 /// The "Properties" tab: everything the user has listed.
 class MyListingsScreen extends StatefulWidget {
@@ -17,7 +18,7 @@ class MyListingsScreen extends StatefulWidget {
 }
 
 class _MyListingsScreenState extends State<MyListingsScreen> {
-  final viewModel = MyListingsViewModel();
+  late final viewModel = MyListingsViewModel(listings: context.read());
 
   @override
   void initState() {
@@ -54,7 +55,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
         ],
       ),
     );
-    if (confirmed == true) viewModel.remove(listing);
+    if (confirmed == true) await viewModel.remove(listing);
   }
 
   @override

@@ -12,12 +12,9 @@ final _log = Logger('LocationPicker');
 
 /// Chooses a listing's position by searching for a place or tapping the map.
 class LocationPickerViewModel extends BaseViewModel with PlaceSearching {
-  LocationPickerViewModel({
-    PickedLocation? initial,
-    LocationRepository? locations,
-  }) : _initial = initial,
-       _selected = initial,
-       locations = locations ?? LocationRepository();
+  LocationPickerViewModel({required this.locations, PickedLocation? initial})
+    : _initial = initial,
+      _selected = initial;
 
   static const searchDelay = Duration(milliseconds: 600);
   static const minQueryLength = 3;

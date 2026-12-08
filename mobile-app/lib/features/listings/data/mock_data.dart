@@ -8,7 +8,7 @@ import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/domain/listing_type.dart';
 import 'package:hms/features/listings/domain/room.dart';
 
-const houses = [
+const sampleListings = [
   House(
     name: 'Mr Chanda BH',
     description:
@@ -213,7 +213,7 @@ const houses = [
   ),
 ];
 
-const rooms = [
+const sampleRooms = [
   Room(
     type: 'Single Room, Selfcontained',
     rent: 1200,

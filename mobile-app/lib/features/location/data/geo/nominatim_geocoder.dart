@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 ///
 /// Nominatim's usage policy (https://operations.osmfoundation.org/policies/nominatim/)
 /// asks for at most one request a second, a User-Agent that names the app, and
-/// caching of results. [openStreetMapGeocoder] wraps this class in a
+/// caching of results. AppDependencies wraps this class in a
 /// [ThrottledGeocoder] and a [CachingGeocoder] to follow it.
 class NominatimGeocoder implements Geocoder {
   NominatimGeocoder({

@@ -20,7 +20,7 @@ class HouseDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.paddingOf(context).top;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final related = const CatalogViewModel().relatedTo(house);
+    final related = CatalogViewModel.of(context).relatedTo(house);
 
     return Scaffold(
       backgroundColor: const Color(0xFFD3D3D3),

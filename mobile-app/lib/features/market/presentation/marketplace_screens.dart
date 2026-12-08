@@ -4,6 +4,7 @@ import 'package:hms/core/app_constants.dart';
 import 'package:hms/core/utils/ui_feedback.dart';
 import 'package:hms/features/market/presentation/market_viewmodel.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
+import 'package:provider/provider.dart';
 
 // Student Market reference screens.  They deliberately share a small set of
 // building blocks so each route feels like one polished product.
@@ -175,7 +176,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
                       ),
                       SizedBox(height: 5),
                       Text(
-                        'Post your service â†’',
+                        'Post your service →',
                         style: TextStyle(
                           color: brandPrimary,
                           fontWeight: FontWeight.w800,
@@ -253,9 +254,13 @@ Widget _marketListing(BuildContext context) => InkWell(
                     color: _marketMuted,
                   ),
                   SizedBox(width: 4),
-                  Text(
-                    'Matero, Lusaka (travels)',
-                    style: TextStyle(color: _marketMuted, fontSize: 13),
+                  Flexible(
+                    child: Text(
+                      'Matero, Lusaka (travels)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: _marketMuted, fontSize: 13),
+                    ),
                   ),
                 ],
               ),
@@ -280,7 +285,7 @@ Widget _marketListing(BuildContext context) => InkWell(
                   ),
                   const Spacer(),
                   const Text(
-                    'View service  â†—',
+                    'View service  ↗',
                     style: TextStyle(
                       color: brandPrimary,
                       fontWeight: FontWeight.w800,
@@ -331,9 +336,13 @@ class ServiceProfileScreen extends StatelessWidget {
           children: [
             Icon(Icons.location_on_outlined, color: _marketMuted),
             SizedBox(width: 7),
-            Text(
-              'Matero, Lusaka (travels)',
-              style: TextStyle(color: _marketMuted),
+            Flexible(
+              child: Text(
+                'Matero, Lusaka (travels)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _marketMuted),
+              ),
             ),
           ],
         ),
@@ -612,9 +621,9 @@ class ManageCatalogScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        ...const ServiceProfileViewModel().catalog.map(
-          (item) => _catalogManager(context, item),
-        ),
+        ...ServiceProfileViewModel(
+          repository: context.read(),
+        ).catalog.map((item) => _catalogManager(context, item)),
         const SizedBox(height: 24),
         _peachCard(
           child: const Row(
@@ -1303,7 +1312,7 @@ class ReviewSubmittedScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'â—‰  Submitted successfully',
+                    '◉  Submitted successfully',
                     style: TextStyle(
                       color: Color(0xFF28764E),
                       fontWeight: FontWeight.w700,
@@ -1642,7 +1651,7 @@ Widget _catalogSection(BuildContext context, {required bool showAll}) => Column(
       ],
     ),
     const SizedBox(height: 12),
-    ...const ServiceProfileViewModel().catalog.map(
+    ...ServiceProfileViewModel(repository: context.read()).catalog.map(
       (x) => Padding(
         padding: const EdgeInsets.only(bottom: 11),
         child: Container(
@@ -1900,7 +1909,7 @@ Widget _reviewsList(BuildContext context) => Column(
         ),
         Spacer(),
         Text(
-          'Most recentâŒ„',
+          'Most recent⌄',
           style: TextStyle(color: _marketMuted, fontSize: 12),
         ),
       ],
@@ -1910,7 +1919,7 @@ Widget _reviewsList(BuildContext context) => Column(
       style: TextStyle(color: _marketMuted, fontSize: 10),
     ),
     const SizedBox(height: 10),
-    ...const ServiceProfileViewModel().reviews.map(
+    ...ServiceProfileViewModel(repository: context.read()).reviews.map(
       (x) => Padding(
         padding: const EdgeInsets.only(bottom: 18),
         child: Column(

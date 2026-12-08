@@ -7,6 +7,7 @@ import 'package:hms/core/app_constants.dart';
 import 'package:hms/features/auth/presentation/widgets/login_widgets.dart';
 import 'package:hms/features/onboarding/presentation/onboarding_viewmodel.dart';
 import 'package:hms/features/onboarding/presentation/widgets/onboarding_widgets.dart';
+import 'package:provider/provider.dart';
 
 /// The first-launch introduction: a few swipeable pages, each a photo above
 /// the white rounded sheet used by the sign in screens.
@@ -22,7 +23,8 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen>
     with SingleTickerProviderStateMixin {
-  late final viewModel = widget.viewModel ?? OnboardingViewModel();
+  late final viewModel =
+      widget.viewModel ?? OnboardingViewModel(repository: context.read());
   final pageController = PageController();
   late final AnimationController entrance = AnimationController(
     vsync: this,

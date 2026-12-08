@@ -17,10 +17,10 @@ final _log = Logger('LocationRepository');
 /// inside the app's [region] and hides which provider answers.
 class LocationRepository {
   LocationRepository({
-    Geocoder? geocoder,
-    this.locator = const GeolocatorDeviceLocator(),
+    required this._geocoder,
+    required this.locator,
     this.region = hmsRegion,
-  }) : _geocoder = geocoder ?? openStreetMapGeocoder;
+  });
 
   final Geocoder _geocoder;
   final DeviceLocator locator;
@@ -28,7 +28,8 @@ class LocationRepository {
 
   /// The last area found on this run of the app, shown straight away when a
   /// screen opens while a fresh one is looked up.
-  static CurrentArea? lastKnownArea;
+  CurrentArea? get lastKnownArea => _lastKnownArea;
+  CurrentArea? _lastKnownArea;
 
   /// Where the device is now, named by its town or city.
   ///
@@ -44,7 +45,7 @@ class LocationRepository {
       _log.warning('Naming the current area failed', error);
     }
     final area = CurrentArea(point: point, name: name ?? CurrentArea.unnamed);
-    lastKnownArea = area;
+    _lastKnownArea = area;
     return area;
   }
 

@@ -13,6 +13,7 @@ import 'package:hms/features/market/presentation/post_service_viewmodel.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
 
 class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key});
@@ -21,7 +22,7 @@ class MarketScreen extends StatefulWidget {
 }
 
 class _MarketScreenState extends State<MarketScreen> {
-  final viewModel = MarketViewModel();
+  late final viewModel = MarketViewModel(repository: context.read());
 
   @override
   void initState() {
@@ -397,7 +398,7 @@ class _VendorCard extends StatelessWidget {
                         Text(
                           '★ ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews})',
                         ),
-                      Text('âŒ– ${vendor.location}'),
+                      Text('⌖ ${vendor.location}'),
                     ],
                   ),
                   const SizedBox(height: 11),
@@ -705,7 +706,7 @@ class _VendorScreen extends StatelessWidget {
                       Text(
                         '★ ${vendor.rating.toStringAsFixed(1)} (${vendor.reviews} reviews)',
                       ),
-                    Text('âŒ– ${vendor.location}'),
+                    Text('⌖ ${vendor.location}'),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -962,7 +963,10 @@ class _PostServiceScreen extends StatefulWidget {
 }
 
 class _PostServiceScreenState extends State<_PostServiceScreen> {
-  final viewModel = PostServiceViewModel();
+  late final viewModel = PostServiceViewModel(
+    repository: context.read(),
+    media: context.read(),
+  );
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(),
       _phone = TextEditingController(),

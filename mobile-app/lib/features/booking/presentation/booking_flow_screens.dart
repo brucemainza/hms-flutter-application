@@ -557,7 +557,9 @@ class BookingDetailScreen extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('US-261201-0842', style: TextStyle(color: grayText)),
           const SizedBox(height: 16),
-          _FlowHouseHeader(booking: const CatalogViewModel().defaultBooking),
+          _FlowHouseHeader(
+            booking: CatalogViewModel.of(context).defaultBooking,
+          ),
           const FlowCard(
             title: 'Your stay',
             children: [

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hms/app/hms_app.dart';
 import 'package:hms/app/routes.dart';
 import 'package:hms/core/utils/formatters.dart';
-import 'package:hms/features/listings/data/listing_store.dart';
 import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/domain/listing_type.dart';
 import 'package:hms/features/listings/presentation/add_listing_screen.dart';
@@ -16,6 +15,8 @@ import 'package:hms/features/location/presentation/location_picker_screen.dart';
 import 'package:hms/features/location/presentation/location_picker_viewmodel.dart';
 import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hms/app/dependencies.dart';
+import 'helpers/test_dependencies.dart';
 
 class FakeGeocoder implements Geocoder {
   const FakeGeocoder();
@@ -60,7 +61,10 @@ Future<void> settle(WidgetTester tester) async {
 Future<void> start(WidgetTester tester, [String? route, Object? args]) async {
   tall(tester);
   await tester.pumpWidget(
-    const HmsApp(splashMinDisplay: Duration(milliseconds: 50)),
+    HmsApp(
+      dependencies: deps,
+      splashMinDisplay: const Duration(milliseconds: 50),
+    ),
   );
   await settle(tester);
   if (route == null) return;
@@ -90,12 +94,15 @@ Future<void> fill(WidgetTester tester, String label, String value) async {
   await tester.pump();
 }
 
+late AppDependencies deps;
+
 House sample(ListingType type) =>
-    listingStore.all.firstWhere((house) => house.type == type);
+    deps.listings.all.firstWhere((house) => house.type == type);
 
 void main() {
   setUp(() {
-    listingStore.clear();
+    deps = testDependencies();
+    addTearDown(deps.dispose);
     // Start at sign in; onboarding has its own tests.
     SharedPreferences.setMockInitialValues({
       OnboardingRepository.completedKey: true,
@@ -200,7 +207,10 @@ void main() {
   for (final type in ListingType.values) {
     testWidgets('adding a ${type.name} publishes it', (tester) async {
       tall(tester);
-      final viewModel = AddListingViewModel();
+      final viewModel = AddListingViewModel(
+        listings: deps.listings,
+        media: deps.media,
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: AddListingScreen(viewModel: viewModel),
@@ -260,7 +270,7 @@ void main() {
       await tap(tester, find.widgetWithText(ElevatedButton, 'Publish listing'));
       expect(find.text('published'), findsOneWidget);
 
-      final added = listingStore.all.first;
+      final added = deps.listings.all.first;
       expect(added.isMine, isTrue);
       expect(added.type, type);
       expect(added.location, location.address);
@@ -283,7 +293,10 @@ void main() {
   testWidgets('location search, no match, then pin on the map', (tester) async {
     tall(tester);
     final viewModel = LocationPickerViewModel(
-      locations: LocationRepository(geocoder: const FakeGeocoder()),
+      locations: LocationRepository(
+        geocoder: const FakeGeocoder(),
+        locator: const NoDeviceLocation(),
+      ),
     );
     await tester.pumpWidget(
       MaterialApp(home: LocationPickerScreen(viewModel: viewModel)),

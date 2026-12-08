@@ -5,7 +5,7 @@ import 'package:hms/features/location/domain/geo.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
 
 // Decorators add behaviour to any [Geocoder] without changing it. They stack:
-// see [openStreetMapGeocoder].
+// see the shared geocoder built in AppDependencies.
 
 /// Remembers answers, so repeating a search or pinning the same spot costs no
 /// extra request. Identical lookups that are already running share one

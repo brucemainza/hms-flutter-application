@@ -1,10 +1,10 @@
+import 'package:hms/features/market/domain/market_repository.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hms/core/app_constants.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'package:hms/core/services/media_service.dart';
-import 'package:hms/features/market/data/market_repository.dart';
 import 'package:hms/features/market/domain/vendor.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -19,9 +19,7 @@ class ServiceDraft {
 }
 
 class PostServiceViewModel extends BaseViewModel {
-  PostServiceViewModel({MarketRepository? repository, MediaService? media})
-    : _repository = repository ?? const MarketRepository(),
-      _media = media ?? MediaService();
+  PostServiceViewModel({required this._repository, required this._media});
 
   static const maxItems = 12;
 

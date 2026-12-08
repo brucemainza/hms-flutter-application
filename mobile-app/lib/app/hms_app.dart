@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hms/app/dependencies.dart';
 import 'package:hms/app/routes.dart';
 import 'package:hms/core/app_constants.dart';
 import 'package:hms/features/account/presentation/account_screen.dart';
@@ -34,14 +35,44 @@ import 'package:hms/features/market/presentation/marketplace_screens.dart';
 import 'package:hms/features/notifications/presentation/notifications_screen.dart';
 import 'package:hms/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:hms/features/onboarding/presentation/splash_screen.dart';
+import 'package:provider/provider.dart';
 
-class HmsApp extends StatelessWidget {
-  const HmsApp({super.key, this.splashMinDisplay});
+class HmsApp extends StatefulWidget {
+  const HmsApp({super.key, this.dependencies, this.splashMinDisplay});
+
+  /// The app's services. If null, the app creates its own and disposes them
+  /// when it closes.
+  final AppDependencies? dependencies;
 
   final Duration? splashMinDisplay;
 
   @override
+  State<HmsApp> createState() => _HmsAppState();
+}
+
+class _HmsAppState extends State<HmsApp> {
+  AppDependencies? _owned;
+
+  AppDependencies get _dependencies =>
+      widget.dependencies ?? (_owned ??= AppDependencies.create());
+
+  @override
+  void dispose() {
+    _owned?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final dependencies = _dependencies;
+    final splashMinDisplay = widget.splashMinDisplay;
+    return MultiProvider(
+      providers: dependencies.providers,
+      child: _app(dependencies, splashMinDisplay),
+    );
+  }
+
+  Widget _app(AppDependencies dependencies, Duration? splashMinDisplay) {
     return MaterialApp(
       title: 'HMS',
       debugShowCheckedModeBanner: false,
@@ -106,7 +137,10 @@ class HmsApp extends StatelessWidget {
         ),
       ),
       onGenerateRoute: (settings) {
-        const catalog = CatalogViewModel();
+        final catalog = CatalogViewModel(
+          listings: dependencies.listings,
+          clock: dependencies.clock,
+        );
         final args = settings.arguments;
         Widget screen;
         switch (settings.name) {

@@ -16,6 +16,12 @@ import 'package:hms/features/listings/presentation/catalog_viewmodel.dart';
 import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
 import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hms/app/dependencies.dart';
+import 'helpers/test_dependencies.dart';
+import 'package:hms/features/listings/data/in_memory_listing_repository.dart';
+import 'package:hms/features/listings/data/mock_data.dart';
+
+late AppDependencies deps;
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -33,7 +39,10 @@ Future<void> openOn(
   tester.view.physicalSize = const Size(412, 915);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    const HmsApp(splashMinDisplay: Duration(milliseconds: 50)),
+    HmsApp(
+      dependencies: deps,
+      splashMinDisplay: const Duration(milliseconds: 50),
+    ),
   );
   await settle(tester);
   unawaitedPush(tester, route, arguments);
@@ -54,10 +63,15 @@ Future<void> close(WidgetTester tester) async {
 }
 
 void main() {
-  const catalog = CatalogViewModel();
-  final house = catalog.repository.sampleHouses[1];
+  final catalog = CatalogViewModel(
+    listings: InMemoryListingRepository(),
+    clock: testClock,
+  );
+  final house = sampleListings[1];
 
   setUp(() {
+    deps = testDependencies();
+    addTearDown(deps.dispose);
     SharedPreferences.setMockInitialValues({
       OnboardingRepository.completedKey: true,
     });

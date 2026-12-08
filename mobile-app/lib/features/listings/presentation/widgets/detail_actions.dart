@@ -86,7 +86,7 @@ class ListingActionBar extends StatelessWidget {
           () => Navigator.pushNamed(
             context,
             Routes.bookingCalendar,
-            arguments: const CatalogViewModel().rentalBooking(house),
+            arguments: CatalogViewModel.of(context).rentalBooking(house),
           ),
         ),
       ],

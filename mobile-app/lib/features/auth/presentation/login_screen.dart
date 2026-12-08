@@ -9,6 +9,7 @@ import 'package:hms/core/utils/ui_feedback.dart';
 import 'package:hms/features/auth/presentation/auth_viewmodel.dart';
 import 'package:hms/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:hms/features/auth/presentation/widgets/login_widgets.dart';
+import 'package:provider/provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,7 +23,7 @@ class _LoginScreenState extends State<LoginScreen>
   final phoneController = TextEditingController();
   final passwordController = TextEditingController();
   final passwordFocus = FocusNode();
-  final viewModel = AuthViewModel();
+  late final viewModel = AuthViewModel(repository: context.read());
   late final AnimationController entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1300),

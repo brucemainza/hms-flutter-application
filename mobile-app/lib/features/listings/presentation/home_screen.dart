@@ -12,6 +12,7 @@ import 'package:hms/features/listings/presentation/widgets/home_widgets.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:hms/shared/widgets/common_widgets.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.viewModel});
@@ -24,7 +25,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final viewModel = widget.viewModel ?? HomeViewModel();
+  late final viewModel =
+      widget.viewModel ??
+      HomeViewModel(listings: context.read(), locations: context.read());
   late final AppLifecycleListener _lifecycle;
 
   @override

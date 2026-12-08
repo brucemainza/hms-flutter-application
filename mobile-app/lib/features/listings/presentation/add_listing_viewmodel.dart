@@ -1,10 +1,10 @@
+import 'package:hms/features/listings/domain/listing_repository.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:hms/core/app_constants.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'package:hms/core/services/media_service.dart';
-import 'package:hms/features/listings/data/house_repository.dart';
 import 'package:hms/features/listings/domain/house.dart';
 import 'package:hms/features/listings/domain/listing_type.dart';
 import 'package:hms/features/listings/domain/room.dart';
@@ -25,9 +25,7 @@ class RoomDraft {
 
 /// The multi-step "add a property" form.
 class AddListingViewModel extends BaseViewModel {
-  AddListingViewModel({HouseRepository? repository, MediaService? media})
-    : _repository = repository ?? const HouseRepository(),
-      _media = media ?? MediaService() {
+  AddListingViewModel({required this._listings, required this._media}) {
     _rooms.add(RoomDraft(_nextRoomId++));
   }
 
@@ -52,7 +50,7 @@ class AddListingViewModel extends BaseViewModel {
     'Wall fence',
   ];
 
-  final HouseRepository _repository;
+  final ListingRepository _listings;
   final MediaService _media;
 
   ListingType? _type;
@@ -248,17 +246,34 @@ class AddListingViewModel extends BaseViewModel {
     );
   }
 
-  /// Saves the listing, or returns null after jumping to an incomplete step.
-  House? publish() {
+  bool _publishing = false;
+  String? _publishError;
+
+  /// True while the listing is being saved.
+  bool get publishing => _publishing;
+
+  /// Why the last attempt to publish failed, safe to show the user.
+  String? get publishError => _publishError;
+
+  /// Saves the listing. Returns null after jumping to an incomplete step, or
+  /// if saving failed ([publishError] says why).
+  Future<House?> publish() async {
     for (final target in steps) {
       if (validate(target) != null) {
         goTo(target);
         return null;
       }
     }
-    final listing = buildListing();
-    _repository.addListing(listing);
-    return listing;
+    if (_publishing) return null;
+    _publishing = true;
+    _publishError = null;
+    notify();
+
+    final result = await _listings.publish(buildListing());
+    _publishing = false;
+    _publishError = result.failureOrNull?.message;
+    notify();
+    return result.valueOrNull;
   }
 
   int _amount(String text) =>

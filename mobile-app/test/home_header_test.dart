@@ -16,6 +16,8 @@ import 'package:hms/features/location/domain/picked_location.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:hms/features/listings/data/in_memory_listing_repository.dart';
+import 'helpers/test_dependencies.dart';
 
 const lusaka = GeoPoint(-15.4167, 28.2833);
 
@@ -67,7 +69,9 @@ LocationRepository repositoryWith(FakeLocator locator, [AreaGeocoder? geo]) =>
     LocationRepository(geocoder: geo ?? AreaGeocoder(), locator: locator);
 
 void main() {
-  setUp(() => LocationRepository.lastKnownArea = null);
+  late InMemoryListingRepository listings;
+  setUp(() => listings = InMemoryListingRepository(latency: Duration.zero));
+  tearDown(() => listings.dispose());
 
   group('area names', () {
     test('Nominatim asks at town level and names the town', () async {
@@ -135,11 +139,12 @@ void main() {
 
   group('LocationRepository.currentArea', () {
     test('names where the device is and remembers it', () async {
-      final area = await repositoryWith(FakeLocator()).currentArea();
+      final repository = repositoryWith(FakeLocator());
+      final area = await repository.currentArea();
 
       expect(area.name, 'Lusaka');
       expect(area.point, lusaka);
-      expect(LocationRepository.lastKnownArea, area);
+      expect(repository.lastKnownArea, area);
     });
 
     test('still returns the position if naming it fails', () async {
@@ -170,7 +175,10 @@ void main() {
 
   group('HomeViewModel location', () {
     test('locating, then the town', () async {
-      final viewModel = HomeViewModel(locations: repositoryWith(FakeLocator()));
+      final viewModel = HomeViewModel(
+        listings: listings,
+        locations: repositoryWith(FakeLocator()),
+      );
       expect(viewModel.locationLabel, HomeViewModel.locatingLabel);
 
       await viewModel.loadLocation();
@@ -182,7 +190,10 @@ void main() {
 
     test('location off; tapping opens settings, then tries again', () async {
       final locator = FakeLocator(problem: DeviceLocationProblem.deniedForever);
-      final viewModel = HomeViewModel(locations: repositoryWith(locator));
+      final viewModel = HomeViewModel(
+        listings: listings,
+        locations: repositoryWith(locator),
+      );
 
       await viewModel.loadLocation();
       expect(viewModel.locationLabel, HomeViewModel.offLabel);
@@ -197,7 +208,10 @@ void main() {
 
     test('a later failure keeps the town already shown', () async {
       final locator = FakeLocator();
-      final viewModel = HomeViewModel(locations: repositoryWith(locator));
+      final viewModel = HomeViewModel(
+        listings: listings,
+        locations: repositoryWith(locator),
+      );
       await viewModel.loadLocation();
 
       locator.problem = DeviceLocationProblem.unavailable;
@@ -208,8 +222,9 @@ void main() {
     });
 
     test('a new screen shows the last town at once', () async {
-      await repositoryWith(FakeLocator()).currentArea();
-      final viewModel = HomeViewModel(locations: repositoryWith(FakeLocator()));
+      final locations = repositoryWith(FakeLocator());
+      await locations.currentArea();
+      final viewModel = HomeViewModel(listings: listings, locations: locations);
 
       expect(viewModel.locationLabel, 'Lusaka');
       viewModel.dispose();
@@ -324,9 +339,20 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(412, 915);
     addTearDown(tester.view.reset);
-    final viewModel = HomeViewModel(locations: repositoryWith(FakeLocator()));
+    final deps = testDependencies(
+      locator: FakeLocator(),
+      geocoder: AreaGeocoder(),
+    );
+    addTearDown(deps.dispose);
+    final viewModel = HomeViewModel(
+      listings: deps.listings,
+      locations: deps.locations,
+    );
     await tester.pumpWidget(
-      MaterialApp(home: HomeScreen(viewModel: viewModel)),
+      withDependencies(
+        deps,
+        MaterialApp(home: HomeScreen(viewModel: viewModel)),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));

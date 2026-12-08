@@ -4,18 +4,26 @@ import 'package:hms/app/hms_app.dart';
 import 'package:hms/features/listings/presentation/home_screen.dart';
 import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hms/app/dependencies.dart';
+import 'helpers/test_dependencies.dart';
 
 void main() {
   // These tests are about later launches; onboarding has its own tests.
-  setUp(
-    () => SharedPreferences.setMockInitialValues({
+  late AppDependencies deps;
+  setUp(() {
+    deps = testDependencies();
+    addTearDown(deps.dispose);
+    SharedPreferences.setMockInitialValues({
       OnboardingRepository.completedKey: true,
-    }),
-  );
+    });
+  });
 
   testWidgets('HMS launches to splash screen', (tester) async {
     await tester.pumpWidget(
-      const HmsApp(splashMinDisplay: Duration(milliseconds: 100)),
+      HmsApp(
+        dependencies: deps,
+        splashMinDisplay: const Duration(milliseconds: 100),
+      ),
     );
 
     expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
@@ -27,7 +35,10 @@ void main() {
 
   testWidgets('Splash navigates to login', (tester) async {
     await tester.pumpWidget(
-      const HmsApp(splashMinDisplay: Duration(milliseconds: 100)),
+      HmsApp(
+        dependencies: deps,
+        splashMinDisplay: const Duration(milliseconds: 100),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
@@ -37,7 +48,9 @@ void main() {
   });
 
   testWidgets('Home renders properties after loading', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(
+      withDependencies(deps, const MaterialApp(home: HomeScreen())),
+    );
 
     expect(find.text('Explore properties'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 350));

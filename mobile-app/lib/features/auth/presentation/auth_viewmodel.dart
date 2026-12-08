@@ -1,26 +1,13 @@
+import 'package:hms/core/presentation/base_viewmodel.dart';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:hms/app/routes.dart';
 import 'package:hms/features/auth/data/auth_repository.dart';
 
-class AuthViewModel extends ChangeNotifier {
-  AuthViewModel({AuthRepository? repository})
-    : _repository = repository ?? const AuthRepository();
+class AuthViewModel extends BaseViewModel {
+  AuthViewModel({required this._repository});
 
   final AuthRepository _repository;
-  bool _disposed = false;
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
 
   String _errorMessage = '';
   bool _loading = false;
@@ -31,7 +18,7 @@ class AuthViewModel extends ChangeNotifier {
   void clearError() {
     if (_errorMessage.isEmpty) return;
     _errorMessage = '';
-    _notify();
+    notify();
   }
 
   Future<({bool success, String? route})> login({
@@ -40,13 +27,13 @@ class AuthViewModel extends ChangeNotifier {
   }) async {
     _loading = true;
     _errorMessage = '';
-    _notify();
+    notify();
 
     final result = await _repository.login(phone: phone, password: password);
 
     _loading = false;
     _errorMessage = result.success ? '' : result.message;
-    _notify();
+    notify();
 
     if (!result.success) {
       return (success: false, route: null);
@@ -63,7 +50,7 @@ class AuthViewModel extends ChangeNotifier {
   }) async {
     _loading = true;
     _errorMessage = '';
-    _notify();
+    notify();
 
     final result = await _repository.validateRegistration(
       fullName: fullName,
@@ -75,7 +62,7 @@ class AuthViewModel extends ChangeNotifier {
 
     _loading = false;
     _errorMessage = result.success ? '' : result.message;
-    _notify();
+    notify();
 
     return result.success;
   }

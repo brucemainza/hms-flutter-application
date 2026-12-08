@@ -1,11 +1,10 @@
+import 'package:hms/features/market/domain/market_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:hms/core/presentation/base_viewmodel.dart';
-import 'package:hms/features/market/data/market_repository.dart';
 import 'package:hms/features/market/domain/vendor.dart';
 
 class MarketViewModel extends BaseViewModel {
-  MarketViewModel({MarketRepository? repository})
-    : _repository = repository ?? const MarketRepository();
+  MarketViewModel({required this._repository});
 
   final MarketRepository _repository;
   final List<Vendor> _mine = [];
@@ -69,7 +68,7 @@ class MarketplaceViewModel extends BaseViewModel {
 
 /// Catalog and reviews shown on the service profile screens.
 class ServiceProfileViewModel {
-  const ServiceProfileViewModel({this._repository = const MarketRepository()});
+  const ServiceProfileViewModel({required this._repository});
 
   final MarketRepository _repository;
 

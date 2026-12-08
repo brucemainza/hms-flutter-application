@@ -9,7 +9,7 @@ final _log = Logger('OnboardingRepository');
 
 /// The first-launch introduction: its pages, and whether it has been seen.
 class OnboardingRepository {
-  const OnboardingRepository({this.store = const SharedPreferencesStore()});
+  const OnboardingRepository({required this.store});
 
   static const completedKey = 'onboarding_completed';
 

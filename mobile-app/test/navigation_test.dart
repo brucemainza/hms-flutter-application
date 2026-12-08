@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hms/app/hms_app.dart';
 import 'package:hms/app/routes.dart';
-import 'package:hms/features/listings/data/listing_store.dart';
 import 'package:hms/features/listings/presentation/add_listing_screen.dart';
 import 'package:hms/features/listings/presentation/home_screen.dart';
 import 'package:hms/features/location/presentation/map_screen.dart';
@@ -10,6 +9,10 @@ import 'package:hms/features/location/presentation/widgets/map_widgets.dart';
 import 'package:hms/features/onboarding/data/onboarding_repository.dart';
 import 'package:hms/shared/widgets/app_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hms/app/dependencies.dart';
+import 'helpers/test_dependencies.dart';
+
+late AppDependencies deps;
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -23,7 +26,10 @@ Future<void> openOn(WidgetTester tester, String route) async {
   tester.view.physicalSize = const Size(412, 915);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    const HmsApp(splashMinDisplay: Duration(milliseconds: 50)),
+    HmsApp(
+      dependencies: deps,
+      splashMinDisplay: const Duration(milliseconds: 50),
+    ),
   );
   await settle(tester);
   tester
@@ -39,6 +45,8 @@ Future<void> close(WidgetTester tester) async {
 
 void main() {
   setUp(() {
+    deps = testDependencies();
+    addTearDown(deps.dispose);
     SharedPreferences.setMockInitialValues({
       OnboardingRepository.completedKey: true,
     });
@@ -130,8 +138,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(412, 915);
     addTearDown(tester.view.reset);
-    final house = listingStore.all.firstWhere((h) => h.hasCoordinates);
-    await tester.pumpWidget(MaterialApp(home: MapScreen(focus: house)));
+    final house = deps.listings.all.firstWhere((h) => h.hasCoordinates);
+    await tester.pumpWidget(
+      withDependencies(deps, MaterialApp(home: MapScreen(focus: house))),
+    );
     await settle(tester);
 
     expect(find.byType(HmsBottomNavigationDock), findsNothing);

@@ -20,14 +20,14 @@ class PaymentStatusPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Server payment status: ${session.status}',
+            'Payment status: ${session.status.label}',
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           Text('Reference: ${session.reference}'),
-          if (session.lencoReference != null)
-            Text('Lenco reference: ${session.lencoReference}'),
-          if (session.status == 'pay-offline')
+          if (session.providerReference != null)
+            Text('Provider reference: ${session.providerReference}'),
+          if (session.status == PaymentStatus.payOffline)
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(

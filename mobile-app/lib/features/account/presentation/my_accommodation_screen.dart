@@ -147,7 +147,7 @@ class _UpcomingBookingCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Image.network(
-              const CatalogViewModel().defaultHouse.imageUrl,
+              CatalogViewModel.of(context).defaultHouse.imageUrl,
               height: 148,
               width: double.infinity,
               fit: BoxFit.cover,

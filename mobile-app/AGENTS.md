@@ -9,7 +9,7 @@ HMS is a general accommodation platform for Zambia. One account type: anyone can
 - `ListingType.boardingHouse` and `ListingType.rental` are paid in the app by mobile money.
 - `ListingType.sale` is contact only (call, WhatsApp, SMS). Never offer payment for a sale.
 - A listing's location always comes from the map (`LocationPickerScreen`), never from free text.
-- Listings are held in memory (`features/listings/data/listing_store.dart`) until the backend provides an API.
+- Listings are held in memory (`InMemoryListingRepository`, behind the `ListingRepository` interface) until the backend provides an API.
 - Maps are Google Maps on Android and OpenStreetMap (`flutter_map`) on iOS, web and Linux, chosen by `MapProvider`. Place search is always the free OpenStreetMap Nominatim service. Do not add the `geocoding` package or the paid Google Geocoding API.
 - Older sections below that mention students or landlord screens describe the original UniStay app.
 
@@ -47,10 +47,13 @@ All Flutter code lives under `lib/`, organised by feature. Each file is its own 
 ```
 lib/
 ├── main.dart                 # Entry point only
-├── app/                      # HmsApp (MaterialApp, theme, routing) and route names
+├── app/                      # HmsApp (MaterialApp, theme, routing), route names, dependencies
 ├── core/                     # Code with no feature knowledge
 │   ├── app_constants.dart    # Brand colours, shared sizes, hmsRegion
-│   ├── network/              # HTTP API client
+│   ├── config/               # AppConfig and feature flags, from --dart-define-from-file
+│   ├── errors/               # AppFailure (user-safe messages) and Result<T>
+│   ├── logging/              # package:logging setup and the CrashReporter interface
+│   ├── network/              # ApiClient: the one HTTP client for the HMS backend
 │   ├── presentation/         # BaseViewModel
 │   ├── services/             # Device services: media picker, contact launcher
 │   ├── storage/              # KeyValueStore
@@ -69,15 +72,16 @@ lib/
 
 Inside a feature:
 
-- `domain/`: plain data classes and enums.
-- `data/`: repositories, services and sample data.
+- `domain/`: plain data classes, enums, and repository interfaces.
+- `data/`: implementations of those interfaces, services, and sample data.
 - `presentation/`: screens, view models, and `widgets/` for that feature.
 
 ### MVVM Rules
 
 - Dependencies point one way: View → ViewModel → Repository → Service / data.
 - Views never read sample data or call repositories or services directly.
-- Screen state and business logic belong in a view model. View models with mutable state extend `BaseViewModel` (the older auth, home and booking view models extend `ChangeNotifier` directly).
+- Screen state and business logic belong in a view model. View models with mutable state extend `BaseViewModel`.
+- Repositories return `Result<T>`. A failure carries an `AppFailure` whose `message` is safe to show; log the failure itself, never show raw exception text.
 - View models do not take a `BuildContext` and do not navigate; views handle navigation and snack bars.
 - Purely visual state (animations, page controllers, expanded panels, text controllers) may stay in the widget.
 
@@ -90,6 +94,15 @@ Inside a feature:
 - Currency formatting uses `kwacha(int)` from `lib/core/utils/formatters.dart`.
 - Feedback uses `showSnack(BuildContext, String)` from `lib/core/utils/ui_feedback.dart`.
 - Run `tool/check.sh` (format, analyze with `--fatal-infos`, tests) before every commit.
+
+### Dependency Injection
+
+- `lib/app/dependencies.dart` (`AppDependencies`) is the composition root: the only place that chooses concrete classes. `HmsApp` exposes them with `provider`.
+- View models take every dependency as a required constructor argument. Screens build them from the tree: `late final viewModel = widget.viewModel ?? HomeViewModel(listings: context.read(), locations: context.read());`.
+- No globals and no static state. Anything shared (the geocoder, the listing store, the last known area) is one instance owned by `AppDependencies`.
+- Use the injected `Clock` (`package:clock`), never `DateTime.now()`, so dates can be tested.
+- Tests build `testDependencies()` from `test/helpers/test_dependencies.dart` (no network, no device location, fixed clock) and pass it to `HmsApp(dependencies: …)`, or wrap a single screen with `withDependencies`.
+- To connect a backend, write a new implementation of the repository interface and choose it in `AppDependencies.create`. Nothing else changes.
 
 ## Maps and Place Search
 
@@ -104,7 +117,7 @@ Maps are drawn by Google Maps on Android and by OpenStreetMap (`flutter_map`) ev
 | Layer | File | Role |
 |-------|------|------|
 | Model | `features/location/domain/geo.dart` | `GeoPoint`, `GeoBounds`, `MapRegion`: the app's own coordinate types. `hmsRegion` (Zambia, opening on Lusaka) is in `core/app_constants.dart`. |
-| Service | `features/location/data/geo/geocoder.dart` | `Geocoder` interface, `GeocoderException`, and the shared `openStreetMapGeocoder`. |
+| Service | `features/location/data/geo/geocoder.dart` | `Geocoder` interface and `GeocoderException`. The shared instance is built in `AppDependencies`. |
 | Service | `features/location/data/geo/nominatim_geocoder.dart` | `NominatimGeocoder` (HTTP + JSON) and `AddressFormatter` (short readable addresses). |
 | Service | `features/location/data/geo/geocoder_decorators.dart` | `CachingGeocoder` (LRU cache, joins duplicate in-flight lookups) and `ThrottledGeocoder` (one request a second). |
 | Repository | `features/location/data/location_repository.dart` | The only entry point view models use; keeps results inside the region. |
@@ -118,7 +131,7 @@ Rules:
 - Outside the two renderer files, use `GeoPoint`, never a `LatLng`, and never use map package types.
 - Screens show maps with `HmsMap` and move them with `HmsMapController`.
 - View models reach place search only through `LocationRepository`. Never create a `NominatimGeocoder` in a view model.
-- Keep the single shared `openStreetMapGeocoder` so the throttle and cache cover every screen. Nominatim's policy allows at most one request a second, needs an identifying User-Agent, and expects results to be cached.
+- Keep the single geocoder built in `AppDependencies` (`CachingGeocoder(ThrottledGeocoder(NominatimGeocoder()))`) so the throttle and cache cover every screen. Nominatim's policy allows at most one request a second, needs an identifying User-Agent, and expects results to be cached.
 - The OpenStreetMap renderer must always show the `© OpenStreetMap contributors` credit; `OpenStreetMapView` does this. Google Maps shows its own logo.
 - Map widget tests that tap or measure pins set `MapProvider.debugOverride = MapProvider.openStreetMap`, because Google Maps is a native view.
 - `flutter_map` caches tiles on the device (not on web), as the OSM tile policy asks.
@@ -132,7 +145,7 @@ Design principles and patterns used:
   - *Open/closed:* a new provider or behaviour is a new `Geocoder` or decorator; existing classes do not change.
   - *Liskov substitution:* the decorators and the test fakes can each stand in for any `Geocoder`.
   - *Interface segregation:* `Geocoder` has only the two lookups callers need.
-  - *Dependency inversion:* view models depend on `LocationRepository` and `Geocoder`, injected through constructors with defaults.
+  - *Dependency inversion:* view models depend on `LocationRepository` and `Geocoder`, injected through their constructors from `AppDependencies`.
 - **GoF.**
   - *Strategy:* `Geocoder`, `MapProvider` (Google or OpenStreetMap renderer), and `MapTileSource`.
   - *Adapter:* Nominatim JSON to `PickedLocation`, and `GeoPoint` to `LatLng` inside `map_widgets.dart`.
@@ -141,7 +154,7 @@ Design principles and patterns used:
   - *Facade:* `LocationRepository`, and `HmsMap` over both map packages.
   - *Bridge:* `HmsMapController` drives either renderer's camera through `_MapCamera`.
   - *Observer:* view models are `ChangeNotifier`s.
-  - *Singleton (shared instance):* `openStreetMapGeocoder`, still injectable everywhere it is used.
+  - *Singleton (shared instance):* one geocoder per app, owned by `AppDependencies` and injected everywhere it is used.
 - **GRASP.**
   - *Information expert:* `House.point`, `GeoBounds.contains`, `MapRegion`.
   - *Creator:* screens create their view model and `HmsMapController`, and own both.

@@ -7,6 +7,7 @@ import 'package:hms/core/app_constants.dart';
 import 'package:hms/features/auth/presentation/auth_viewmodel.dart';
 import 'package:hms/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:hms/features/auth/presentation/widgets/login_widgets.dart';
+import 'package:provider/provider.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -26,7 +27,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
-  final viewModel = AuthViewModel();
+  late final viewModel = AuthViewModel(repository: context.read());
 
   @override
   void initState() {

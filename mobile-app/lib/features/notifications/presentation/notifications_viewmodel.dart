@@ -1,10 +1,8 @@
-import 'package:hms/features/notifications/data/notification_repository.dart';
+import 'package:hms/features/notifications/domain/notification_repository.dart';
 import 'package:hms/features/notifications/domain/app_notification.dart';
 
 class NotificationsViewModel {
-  const NotificationsViewModel({
-    this._repository = const NotificationRepository(),
-  });
+  const NotificationsViewModel({required this._repository});
 
   final NotificationRepository _repository;
 

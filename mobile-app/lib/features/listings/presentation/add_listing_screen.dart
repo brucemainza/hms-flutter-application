@@ -10,6 +10,7 @@ import 'package:hms/features/listings/presentation/add_listing_viewmodel.dart';
 import 'package:hms/features/location/domain/picked_location.dart';
 import 'package:hms/features/location/presentation/location_picker_screen.dart';
 import 'package:hms/shared/widgets/listing_image.dart';
+import 'package:provider/provider.dart';
 
 class AddListingScreen extends StatefulWidget {
   const AddListingScreen({super.key, this.viewModel});
@@ -22,7 +23,9 @@ class AddListingScreen extends StatefulWidget {
 }
 
 class _AddListingScreenState extends State<AddListingScreen> {
-  late final viewModel = widget.viewModel ?? AddListingViewModel();
+  late final viewModel =
+      widget.viewModel ??
+      AddListingViewModel(listings: context.read(), media: context.read());
 
   @override
   void initState() {
@@ -41,15 +44,22 @@ class _AddListingScreenState extends State<AddListingScreen> {
     super.dispose();
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     FocusScope.of(context).unfocus();
     if (viewModel.isLastStep) {
-      final listing = viewModel.publish();
-      if (listing == null) return;
-      Navigator.pushReplacementNamed(
-        context,
-        Routes.listingPublished,
-        arguments: listing,
+      final listing = await viewModel.publish();
+      if (!mounted) return;
+      if (listing == null) {
+        final error = viewModel.publishError;
+        if (error != null) showSnack(context, error);
+        return;
+      }
+      unawaited(
+        Navigator.pushReplacementNamed(
+          context,
+          Routes.listingPublished,
+          arguments: listing,
+        ),
       );
       return;
     }
