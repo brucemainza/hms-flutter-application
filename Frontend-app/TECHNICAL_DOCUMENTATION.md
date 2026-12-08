@@ -6,6 +6,8 @@
 **API Level:** Min 24 | Target 34 | Compile 36  
 **Technology Stack:** Jetpack Compose, Navigation Compose, Google Maps SDK, Flutterwave Payment SDK
 
+> **Current implementation:** the app is now built in Flutter (see `README.md` and `AGENTS.md`). This file is the original UI specification; where it disagrees with the code, the code and `AGENTS.md` are correct. The Flutter app has one account type, covers boarding houses, rentals and sales, and chooses listing locations on the map. Package name is `com.example.hms`; payment goes through Lenco Pay via `backend/`, not the Flutterwave SDK.
+
 > **Note:** this specification was written for the original Jetpack Compose design. The Flutter app uses OpenStreetMap (`flutter_map` and Nominatim) instead of the Google Maps SDK; read the Google Map sections below as describing the screens, not the map library.
 
 ---

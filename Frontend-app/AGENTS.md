@@ -210,6 +210,7 @@ flutter test
 
 - `test/widget_test.dart`: splash, login navigation and home.
 - `test/listing_test.dart`: the add listing flow for each listing type, the location picker, and a smoke test that every route builds.
+- `test/home_filters_test.dart`, `test/home_header_test.dart`, `test/onboarding_test.dart`, `test/navigation_test.dart`, `test/typing_hint_test.dart`: home filters, the scrolling header, first-run onboarding, route navigation and the search hint animation.
 - `test/map_test.dart`: the map and place search layers. The Nominatim adapter against a mocked HTTP client, the cache and throttle decorators, `LocationRepository`, both map view models, and widget tests for pins, search and tap to pin.
 
 Tests never reach the network. Pass a fake `Geocoder` through `LocationRepository(geocoder: ...)`, or a `MockClient` to `NominatimGeocoder`.

@@ -48,8 +48,10 @@ HMS/
 │   ├── manage.py
 │   └── Pipfile
 ├── Documents/               Project documentation
-├── Frontend-app/            Flutter mobile application
-│   └── backend/             Node.js payment API
+├── Frontend-app/            Flutter mobile application (MVVM, see AGENTS.md)
+│   ├── lib/                 App code: models, repositories, viewmodels, views
+│   ├── test/                Widget and unit tests
+│   └── backend/             Node.js/Express payment API (Lenco Pay, mock mode)
 └── backup_all.json          Project data backup
 ```
 
@@ -69,7 +71,7 @@ There is no single workspace-level package manager. Install backend and client d
 - Notification list, unread-count, and mark-read endpoints in the application API.
 - Payment initiation, webhook, verification, development simulation, tenant payment history, landlord payment history, and financial report endpoints.
 - Swagger and ReDoc API documentation routes.
-- Flutter mobile UI for authentication, property discovery and listing, booking and payment, and a services market (mostly on sample data; not yet connected to the Django API).
+- Flutter mobile app (`Frontend-app/`) for sign in and onboarding, discovering boarding houses, rentals and houses for sale, map-based browsing and listing, booking and mobile money payment, notifications, and a services market. It runs mostly on sample data and is **not yet connected to the Django API**; only checkout calls its own Node payment API.
 
 ### Partial or MVP-only implementation
 
@@ -103,8 +105,9 @@ There is no single workspace-level package manager. Install backend and client d
 
 ### Clients
 
-- Flutter (Material 3) for mobile
-- Dart `http` for mobile API communication
+- Flutter (Material 3), Dart 3.12+, for mobile
+- `http`, `google_maps_flutter`, `flutter_map` (OpenStreetMap), `geolocator`, `shared_preferences`, `image_picker`, `url_launcher`
+- Node.js/Express payment API (`Frontend-app/backend/`) with JWT and Lenco Pay
 
 ## Prerequisites
 
