@@ -1,0 +1,7 @@
+{
+  "HMS_ENV": "prod",
+  "HMS_API_BASE_URL": "https://api.hms.invalid/api",
+  "HMS_FLAG_CARD_PAYMENTS": "false",
+  "HMS_FLAG_MARKET": "false",
+  "HMS_FLAG_DEV_TOOLS": "false"
+}
